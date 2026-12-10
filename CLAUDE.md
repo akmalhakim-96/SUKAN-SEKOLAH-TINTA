@@ -13,6 +13,9 @@ token Telegram. Semua dalam Apps Script Script Properties. Data contoh mesti nam
   log masuk di telefon sehingga Log keluar), admin `admin.html` (kod admin).
 - Password permulaan guru sudah diberi oleh Sir Akmal (satu setiap rumah). Simpan HANYA dalam
   Script Properties (KOD_BIRU dll.), banding tanpa kira huruf besar/kecil. JANGAN tulis dalam repo.
+- Guru DAFTAR atlet dengan menaip dalam Google Sheet rumah masing-masing (keputusan Sir Akmal:
+  lebih mudah dan guru boleh nampak). Web guru hanya untuk MELIHAT (belum ada acara, kuota, mata).
+  Jangan tukar kepada pendaftaran melalui web.
 - God Master diperlukan untuk: ubah nilai mata, pinda keputusan, markah perbarisan, padam/reset.
 - Master list (Sheet "RUMAH SUKAN 2027", tab SEMUA MURID) dibaca live. Sir Akmal akan kemas kini
   kelas/kategori di situ; cari lajur ikut tajuk (bermula "KELAS", "RUMAH 2027"), bukan ikut kedudukan.
