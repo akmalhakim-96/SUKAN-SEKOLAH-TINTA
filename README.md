@@ -42,11 +42,22 @@ assets/js/demo-data.js   ← data contoh (rekaan)
 assets/js/common.js      ← warna rumah, format masa, papan markah
 assets/js/parent.js  guru.js  admin.js
 assets/img/*.svg         ← logo 4 rumah (dummy)
-docs/api.md              ← bentuk data yang mesti dipulangkan oleh Apps Script
+apps-script/Kod.gs       ← kod pelayan (tampal dalam Sheet Admin › Apps Script)
+apps-script/README.md    ← cara pasang langkah demi langkah
+docs/api.md              ← bentuk data antara web dan Apps Script
 ```
+
+## Google Sheet
+
+Lima Sheet dalam folder *Hari Sukan 2027* (ID tidak disimpan dalam repo):
+
+- **4 Sheet rumah** — guru taip NAMA dan KELAS atlet dalam tab acara. Sistem menyemak nama dengan
+  master list *RUMAH SUKAN 2027* (dibaca sahaja) dan menulis STATUS.
+- **Sheet Admin** — SENARAI ACARA, TETAPAN, INFO, PERATURAN, REKOD, KEPUTUSAN, MARKAH dan tab yang diisi sistem.
+  Apps Script dipasang di sini.
 
 ## Langkah seterusnya
 
-1. Bina Google Sheet (4 rumah + 1 admin) dan Apps Script (lihat `docs/api.md`).
+1. Pasang Apps Script ikut [`apps-script/README.md`](apps-script/README.md).
 2. Deploy Apps Script sebagai Web App, salin URL `/exec` ke `API_URL`.
-3. Hidupkan GitHub Pages dan sambung subdomain di Hostinger.
+3. Sambung subdomain di Hostinger (GitHub Pages sudah dihidupkan).

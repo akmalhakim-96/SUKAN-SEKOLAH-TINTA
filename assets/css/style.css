@@ -94,6 +94,9 @@ img { display: block; }
 .btn-ghost { background: var(--soft); color: var(--ink); }
 .btn-wa { width: 100%; margin-top: 14px; background: #E7F7EC; color: #0B5A2A; }
 .btn-sm { min-height: 40px; padding: 0 14px; font-size: 14px; border-radius: 12px; white-space: nowrap; }
+.btn:disabled { opacity: .55; cursor: not-allowed; }
+.g-sheet { width: 100%; margin-top: 14px; }
+.g-semak { margin-top: 14px; padding: 10px 12px; border-radius: 12px; background: #FFF6DA; color: #6B4500; font-size: 14px; }
 
 /* ---------- Papan markah ---------- */
 .scoreboard { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }

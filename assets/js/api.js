@@ -59,11 +59,11 @@
     RUMAH.forEach(function (r) { jumlah[r] = 0; });
     acara.forEach(function (a) {
       if (!a.keputusan || !a.keputusan.length) return;
-      if (a.status_keputusan === 'SEMENTARA') sementara++;
+      if (a.status_keputusan === 'SEMENTARA' && !a.dikunci) sementara++;
       var jadual = a.jenis === 'berpasukan' ? t.berpasukan : t.individu;
       a.keputusan.forEach(function (k) {
         k.mata = a.jenis === 'perbarisan' ? (Number(k.markah) || 0) : (Number(jadual[k.kedudukan - 1]) || 0);
-        jumlah[k.rumah] = (jumlah[k.rumah] || 0) + k.mata;
+        if (!a.dikunci) jumlah[k.rumah] = (jumlah[k.rumah] || 0) + k.mata;   // keputusan ditolak tidak dikira
       });
     });
     var rumah = RUMAH.map(function (r) { return { id: r, mata: jumlah[r] }; })
@@ -109,7 +109,8 @@
       if (!r || (rumahDiminta && rumahDiminta !== r)) return gagal('Password salah. Semak semula atau hubungi Sir Akmal.');
       var ahli = DEMO.murid.filter(function (m) { return m.rumah === r; }).map(muridAwam)
         .sort(function (a, b) { return a.nama < b.nama ? -1 : 1; });
-      return Promise.resolve({ rumah: r, ahli: ahli });
+      // sheetUrl kosong dalam mod contoh; semak = baris dalam Sheet rumah yang belum Sah (contoh)
+      return Promise.resolve({ rumah: r, ahli: ahli, semak: 2, sheetUrl: '' });
     },
     admin: function (kod) {
       if (!semakAdmin(kod)) return gagal('Kod admin tidak sah.');

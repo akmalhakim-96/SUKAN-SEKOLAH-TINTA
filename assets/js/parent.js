@@ -47,7 +47,7 @@
     }
     if (next.length) {
       html += '<div class="live-next"><span class="live-next-label">Seterusnya</span><ul>' + next.map(function (a) {
-        return '<li><time>' + esc(S.masaPapar(a.masa)) + '</time><span>' + esc(S.tajukAcara(a)) + ' · ' + esc(S.KAT_PENDEK[a.kategori] || a.kategori) + '</span></li>';
+        return '<li><time>' + esc(S.masaPapar(a.masa)) + '</time><span>' + esc(S.tajukAcara(a)) + ' · ' + esc(S.katPendek(a.kategori)) + '</span></li>';
       }).join('') + '</ul></div>';
     }
     $('#live').innerHTML = html + '</div>';
@@ -88,7 +88,7 @@
     var html = '<article class="card kid" style="' + S.hv(k.rumah) + '">' +
       '<div class="kid-head"><img src="' + h.logo + '" alt="">' +
       '<div><div class="kid-name">' + esc(k.nama) + '</div>' +
-      '<div class="kid-meta">' + esc(k.kelas || '') + (k.kategori ? ' · ' + esc(S.KAT_PENDEK[k.kategori] || k.kategori) : '') + '</div>' +
+      '<div class="kid-meta">' + esc(k.kelas || '') + (k.kategori ? ' · ' + esc(S.katPendek(k.kategori)) : '') + '</div>' +
       '<div class="kid-house">' + esc(S.namaRumah(k.rumah)) + '</div></div></div>';
     if (!ev.length) {
       html += '<p class="kid-none">Belum didaftarkan dalam mana-mana acara.</p>';
@@ -144,7 +144,7 @@
   // ---------- JADUAL ----------
   function renderPenapis() {
     var ada = {};
-    DATA.acara.forEach(function (a) { if (S.KAT_PENDEK[a.kategori] && a.kategori !== 'TERBUKA') ada[a.kategori] = 1; });
+    DATA.acara.forEach(function (a) { S.katSenarai(a.kategori).forEach(function (k) { if (S.KAT_PENDEK[k] && k !== 'TERBUKA') ada[k] = 1; }); });
     var pilihan = ['SEMUA'].concat(['LT', 'A', 'B', 'C', 'D'].filter(function (k) { return ada[k]; }));
     $('#kat-filter').innerHTML = pilihan.map(function (k) {
       return '<button type="button" class="chip" data-kat="' + k + '" aria-pressed="' + (k === filterKat) + '">' +
@@ -168,7 +168,7 @@
     var terbuka = {};
     S.$$('#jadual-list details[open]').forEach(function (d) { terbuka[d.getAttribute('data-no')] = 1; });
     var list = DATA.acara.filter(function (a) {
-      return filterKat === 'SEMUA' || a.kategori === filterKat || a.kategori === 'TERBUKA';
+      return filterKat === 'SEMUA' || S.katAda(a.kategori, filterKat) || S.katAda(a.kategori, 'TERBUKA');
     }).sort(S.ikutMasa);
     if (!list.length) { $('#jadual-list').innerHTML = '<p class="empty">Tiada acara.</p>'; return; }
     $('#jadual-list').innerHTML = '<div class="ev-list">' + list.map(function (a) {
@@ -277,12 +277,12 @@
       var ev = (k.acara || []).map(cariAcara).filter(Boolean).sort(S.ikutMasa);
       kongsiWA('Hari Sukan 2027 · Sekolah Tinta\n' + k.nama + ' (' + S.rumah(k.rumah).permata + ')\n' + ev.map(function (a) {
         var r = keputusanAnak(a, k);
-        return S.masaPapar(a.masa) + ' · ' + S.tajukAcara(a) + ' ' + (S.KAT_PENDEK[a.kategori] || '') + (r ? ' · Tempat ' + r.kedudukan : '');
+        return S.masaPapar(a.masa) + ' · ' + S.tajukAcara(a) + ' ' + S.katPendek(a.kategori) + (r ? ' · Tempat ' + r.kedudukan : '');
       }).join('\n'));
     } else if (s === 'acara') {
       var a = cariAcara(t.getAttribute('data-no'));
       if (!a || !a.keputusan) return;
-      kongsiWA('Hari Sukan 2027 · ' + S.tajukAcara(a) + ' (' + (S.KAT_PENDEK[a.kategori] || a.kategori) + ')\nKeputusan ' +
+      kongsiWA('Hari Sukan 2027 · ' + S.tajukAcara(a) + ' (' + S.katPendek(a.kategori) + ')\nKeputusan ' +
         (a.status_keputusan === 'SEMENTARA' ? 'sementara' : 'rasmi') + ':\n' +
         a.keputusan.slice().sort(function (x, y) { return x.kedudukan - y.kedudukan; }).map(function (r) {
           var h = S.rumah(r.rumah);

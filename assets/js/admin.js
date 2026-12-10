@@ -119,7 +119,7 @@
       '<button type="button" class="btn btn-ghost btn-sm mt" data-tab="keputusan">Urus acara & keputusan</button></div>';
 
     html += '<div class="card"><h2 class="mb">Menunggu kelulusan Sir Akmal</h2>' + (menunggu.length ? '<ul class="quota">' + menunggu.map(function (a) {
-      return '<li><div><strong>' + esc(S.tajukAcara(a)) + ' · ' + esc(S.KAT_PENDEK[a.kategori] || '') + '</strong><span class="sub">' + statusKelulusan(a) + '</span></div>' +
+      return '<li><div><strong>' + esc(S.tajukAcara(a)) + ' · ' + esc(S.katPendek(a.kategori)) + '</strong><span class="sub">' + statusKelulusan(a) + '</span></div>' +
         (a.dikunci ? '<span class="pill pill-bad">Ditolak</span>' : '<span class="pill pill-sementara">Sementara</span>') + '</li>';
     }).join('') + '</ul>' : '<p class="placeholder">Tiada keputusan menunggu.</p>') + '</div>';
     return html;
@@ -246,16 +246,16 @@
   // ---------- PENYERTAAN ----------
   function viewPenyertaan() {
     var ada = {};
-    DATA.acara.forEach(function (a) { if (a.kuota) ada[a.kategori] = 1; });
+    DATA.acara.forEach(function (a) { if (a.kuota) S.katSenarai(a.kategori).forEach(function (k) { ada[k] = 1; }); });
     var pilihan = ['SEMUA'].concat(['LT', 'A', 'B', 'C', 'D'].filter(function (k) { return ada[k]; }));
-    var list = DATA.acara.filter(function (a) { return a.kuota && (penyKat === 'SEMUA' || a.kategori === penyKat); }).sort(function (a, b) { return a.no - b.no; });
+    var list = DATA.acara.filter(function (a) { return a.kuota && (penyKat === 'SEMUA' || S.katAda(a.kategori, penyKat)); }).sort(function (a, b) { return a.no - b.no; });
     var tiada = MURID.filter(function (m) { return !m.acara.length; });
 
     var html = '<div class="card"><h2 class="mb-s">Acara & peserta</h2>' +
       '<div class="chips" role="group" aria-label="Tapis kategori">' + pilihan.map(function (k) {
-        return '<button type="button" class="chip" data-pk="' + k + '" aria-pressed="' + (penyKat === k) + '">' + (k === 'SEMUA' ? 'Semua' : 'Kategori ' + k) + '</button>';
+        return '<button type="button" class="chip" data-pk="' + k + '" aria-pressed="' + (penyKat === k) + '">' + (k === 'SEMUA' ? 'Semua' : (k === 'LT' ? 'LT' : 'Kategori ' + k)) + '</button>';
       }).join('') + '</div><ul class="quota">' + list.map(function (a) {
-        return '<li><div><strong>Acara ' + esc(a.no) + ' · ' + esc(S.tajukAcara(a)) + '</strong><span class="sub">' + esc(S.KAT[a.kategori] || a.kategori) + ' · kuota ' + a.kuota + ' setiap rumah</span>' +
+        return '<li><div><strong>Acara ' + esc(a.no) + ' · ' + esc(S.tajukAcara(a)) + '</strong><span class="sub">' + esc(S.katNama(a.kategori)) + ' · kuota ' + a.kuota + ' setiap rumah</span>' +
           '<span class="counts">' + S.URUTAN_RUMAH.map(function (r) {
             var n = peserta(a.no, r).length;
             return '<span class="cnt ' + (n === a.kuota ? 'ok' : (n < a.kuota ? 'bad' : 'over')) + '" style="' + S.hv(r) + '">' + houseLogo(r, 'cnt-logo') + n + '/' + a.kuota + '</span>';
@@ -284,7 +284,7 @@
     }
     $('#print-area').innerHTML = '<div class="borang"><div class="b-head"><span>HARI SUKAN 2027 · SEKOLAH TINTA</span><span>THE 4 JEWELS</span></div>' +
       '<table class="b-meta"><tr><th>NO. ACARA</th><td>' + esc(a.no) + '</td><th>ACARA</th><td>' + esc(a.nama) + '</td></tr>' +
-      '<tr><th>JANTINA</th><td>' + esc((S.JAN[a.jantina] || '').toUpperCase()) + '</td><th>KATEGORI</th><td>' + esc(S.KAT[a.kategori] || a.kategori) + '</td></tr>' +
+      '<tr><th>JANTINA</th><td>' + esc((S.JAN[a.jantina] || '').toUpperCase()) + '</td><th>KATEGORI</th><td>' + esc(S.katNama(a.kategori)) + '</td></tr>' +
       '<tr><th>MASA</th><td>' + esc(S.masaPapar(a.masa)) + '</td><th>JENIS</th><td>' + (a.jenis === 'berpasukan' ? 'Berpasukan' : 'Individu') + '</td></tr></table>' +
       '<table class="b-table"><thead><tr><th>LORONG / NO</th><th>NAMA</th><th>KELAS</th><th>RUMAH</th><th>MASA / KEDUDUKAN</th><th>MATA</th></tr></thead><tbody>' + rows + '</tbody></table>' +
       '<div class="b-sign"><span>Hakim: ______________________</span><span>Pencatat masa: ______________________</span></div></div>';

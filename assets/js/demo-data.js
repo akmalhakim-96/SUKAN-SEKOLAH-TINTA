@@ -92,7 +92,7 @@
       var ada = murid.filter(function (m) { return m.rumah === r && m.acara.indexOf(a.no) >= 0; }).length;
       var sasaran = (a.no % 5 === 0 && r === 'MERAH') ? a.kuota - 1 : a.kuota; // sengaja tak cukup
       var calon = murid.filter(function (m) {
-        return m.rumah === r && m.kategori === a.kategori && m.jantina === a.jantina &&
+        return m.rumah === r && String(a.kategori).split(',').indexOf(m.kategori) >= 0 && (a.jantina === 'C' || m.jantina === a.jantina) &&
           m.acara.indexOf(a.no) < 0 && m.keluarga === '' && m.acara.length < 3 && m.nama.indexOf(' ') > 0 && murid.indexOf(m) >= 9;
       });
       while (ada < sasaran && calon.length) {

@@ -1,0 +1,1413 @@
+/**
+ * HARI SUKAN 2027 · SEKOLAH TINTA (THE 4 JEWELS)
+ * Apps Script untuk Sheet Admin.
+ *
+ * Tampal fail ini dalam: Sheet Admin > Sambungan (Extensions) > Apps Script.
+ * Langkah pemasangan penuh: apps-script/README.md
+ *
+ * TIADA rahsia dalam fail ini. Password rumah, kod admin, God Master, token Telegram
+ * dan ID Sheet disimpan dalam Tetapan projek > Script Properties.
+ *
+ * Kandungan:
+ *   1. Tetapan & pembantu
+ *   2. Bacaan data (tetapan, senarai acara, master list, keputusan)
+ *   3. Padanan nama
+ *   4. Semakan penyertaan (Sheet rumah → SEMUA PESERTA, SEMAKAN PENYERTAAN)
+ *   5. Selaras SENARAI ACARA → Sheet rumah
+ *   6. API web (doGet / doPost)
+ *   7. Keputusan, kelulusan & auto RASMI
+ *   8. Telegram
+ *   9. Pemasangan, menu & trigger
+ */
+
+// =====================================================================
+// 1. TETAPAN & PEMBANTU
+// =====================================================================
+const TZ = 'Asia/Kuala_Lumpur';
+const RUMAH = ['BIRU', 'KUNING', 'MERAH', 'HIJAU'];
+const PERMATA = { BIRU: 'SAPPHIRE', KUNING: 'TOPAZ', MERAH: 'RUBY', HIJAU: 'EMERALD' };
+const TAB = {
+  MARKAH: 'MARKAH', SENARAI: 'SENARAI ACARA', TETAPAN: 'TETAPAN', INFO: 'INFO',
+  PERATURAN: 'PERATURAN', REKOD: 'REKOD', KEPUTUSAN: 'KEPUTUSAN', PESERTA: 'SEMUA PESERTA',
+  CETAK: 'CETAK BORANG', SEMAKAN: 'SEMAKAN PENYERTAAN', LOG_TUKAR: 'LOG PERTUKARAN', LOG: 'LOG'
+};
+const TAB_RUMAH_TETAP = ['PANDUAN', 'ACARA'];      // tab dalam Sheet rumah yang bukan tab acara
+const BARIS_MULA = 8, BARIS_AKHIR = 27;            // baris peserta dalam tab acara rumah
+const PANDUAN_MULA = 15;                           // baris pertama jadual acara dalam PANDUAN rumah
+const WARNA_SESI = { 'Hari Sukan': '#546E7A', 'Acara padang': '#8D6E63', 'Pra-acara': '#7E57C2' };
+const JAN_PENUH = { L: 'LELAKI', P: 'PEREMPUAN', C: 'CAMPURAN' };
+const JAN_AWAM = { L: 'Lelaki', P: 'Perempuan', C: 'Campuran' };
+// Status yang bermaksud murid sudah dikenal pasti dan dikira sebagai peserta
+const DIKIRA = /^(Sah|Dibetulkan|Melebihi)/;
+const SAH = /^(Sah|Dibetulkan)/;
+const MERAH_RE = /^(Tiada|Tidak|Melebihi|Rumah)/;
+
+function prop_(k) { return String(PropertiesService.getScriptProperties().getProperty(k) || '').trim(); }
+function setProp_(k, v) { PropertiesService.getScriptProperties().setProperty(k, String(v)); }
+function buangProp_(k) { PropertiesService.getScriptProperties().deleteProperty(k); }
+
+/** Ralat yang mesejnya boleh ditunjuk kepada pengguna web. */
+function ralat_(m) { const e = new Error(m); e.pengguna = true; return e; }
+
+function bersih_(s) { return String(s == null ? '' : s).replace(/\s+/g, ' ').trim().toUpperCase(); }
+function sama_(a, b) {
+  const x = String(a == null ? '' : a).trim(), y = String(b == null ? '' : b).trim();
+  return x !== '' && x.toUpperCase() === y.toUpperCase();
+}
+function esc_(s) { return String(s == null ? '' : s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c])); }
+function jam_(d) { return Utilities.formatDate(d, TZ, 'HH:mm'); }
+function dua_(n) { return ('0' + n).slice(-2); }
+
+let _admin = null, _master = null;
+const _rumahSS = {};
+
+function admin_() {
+  if (_admin) return _admin;
+  const id = prop_('ADMIN_ID');
+  _admin = id ? SpreadsheetApp.openById(id) : SpreadsheetApp.getActiveSpreadsheet();
+  if (!_admin) throw new Error('ADMIN_ID belum ditetapkan. Jalankan pasang() daripada editor Apps Script Sheet Admin.');
+  return _admin;
+}
+function tab_(nama) {
+  const sh = admin_().getSheetByName(nama);
+  if (!sh) throw new Error('Tab "' + nama + '" tiada dalam Sheet Admin.');
+  return sh;
+}
+function rumahSS_(r) {
+  if (_rumahSS[r]) return _rumahSS[r];
+  const id = prop_('SHEET_' + r);
+  if (!id) throw ralat_('SHEET_' + r + ' belum ditetapkan dalam Script Properties.');
+  _rumahSS[r] = SpreadsheetApp.openById(id);
+  return _rumahSS[r];
+}
+/** Kunci untuk keputusan & Telegram (berasingan daripada kunci semakan nama). */
+function kunciKeputusan_() {
+  let l = null;
+  try { l = LockService.getDocumentLock(); } catch (e) { l = null; }
+  return l || LockService.getScriptLock();
+}
+function log_(siapa, tindakan, butiran) {
+  try { tab_(TAB.LOG).appendRow([new Date(), siapa, tindakan, butiran || '']); } catch (e) { console.error(e); }
+}
+function buangCache_() { CacheService.getScriptCache().removeAll(['awam', 'indeks']); }
+
+// =====================================================================
+// 2. BACAAN DATA
+// =====================================================================
+function tetapan_() {
+  const sh = tab_(TAB.TETAPAN);
+  const v = sh.getLastRow() > 1 ? sh.getRange(2, 1, sh.getLastRow() - 1, 2).getValues() : [];
+  const m = {};
+  v.forEach(r => { if (r[0] !== '') m[bersih_(r[0])] = r[1]; });
+  const n = (k, d) => (m[k] === '' || m[k] == null || isNaN(Number(m[k]))) ? d : Number(m[k]);
+  return {
+    individu: [1, 2, 3, 4].map(i => n('MATA INDIVIDU ' + i, 0)),
+    berpasukan: [1, 2, 3, 4].map(i => n('MATA BERPASUKAN ' + i, 0)),
+    perbarisanPenuh: n('PERBARISAN MARKAH PENUH', 200),
+    hadAcara: n('HAD ACARA SETIAP MURID', 0),
+    autoMinit: n('AUTO RASMI (MINIT)', 30),
+    padanan: n('PADANAN NAMA AUTO (%)', 90) / 100
+  };
+}
+
+/** Masa daripada nilai paparan sel, cth. "08:00", "8:00 PG", "2:30 PTG", "2:30 PM" → "HH:mm". */
+function masaDari_(s) {
+  const t = String(s || '').trim().toUpperCase();
+  const m = t.match(/(\d{1,2})[:.](\d{2})/);
+  if (!m) return '';
+  let h = Number(m[1]);
+  if (/(PM|PTG|PETANG|MALAM)/.test(t) && h < 12) h += 12;
+  if (/(AM|PG|PAGI)/.test(t) && h === 12) h = 0;
+  return dua_(h) + ':' + m[2];
+}
+
+function senaraiAcara_() {
+  const sh = tab_(TAB.SENARAI);
+  const n = sh.getLastRow() - 1;
+  if (n < 1) return [];
+  const rg = sh.getRange(2, 1, n, 11);
+  const v = rg.getValues(), d = rg.getDisplayValues();
+  const out = [];
+  v.forEach((r, i) => {
+    if (r[0] === '' || r[1] === '' || isNaN(Number(r[0]))) return;
+    out.push({
+      no: Number(r[0]), nama: String(r[1]).replace(/\s+/g, ' ').trim(), jantina: bersih_(r[2]),   // nama acara: ejaan asal (cth. "4 x 100M")
+      kategori: bersih_(r[3]).replace(/\s+/g, ''), jenis: String(r[4]).trim().toLowerCase(),
+      kuota: Number(r[5]) || 0, sesi: String(r[6]).trim(), tarikh: String(d[i][7]).trim(),
+      masa: masaDari_(d[i][8]), status: String(r[9]).trim().toLowerCase() || 'akan',
+      catatan: String(r[10]).trim(), baris: i + 2
+    });
+  });
+  return out;
+}
+function petaAcara_(acara) { const p = {}; acara.forEach(a => { p[a.no] = a; }); return p; }
+function katSenarai_(k) { return String(k || '').split(',').map(x => x.trim()).filter(Boolean); }
+/** Label pendek untuk Sheet: "50M LELAKI (A)". */
+function tajuk_(a) { return (a.nama + ' ' + (JAN_PENUH[a.jantina] || '')).trim() + (a.kategori && a.kategori !== 'TERBUKA' ? ' (' + a.kategori + ')' : ''); }
+/** Label untuk ibu bapa: "80M Perempuan · Kategori B". */
+function tajukAwam_(a) {
+  const k = katSenarai_(a.kategori).filter(x => x !== 'TERBUKA').map(x => x === 'LT' ? 'LT' : 'Kategori ' + x).join(' & ');
+  return (a.nama + ' ' + (JAN_AWAM[a.jantina] || '')).trim() + (k ? ' · ' + k : '');
+}
+function namaTab_(a) { return dua_(a.no) + ' ' + a.nama + ' ' + a.jantina + ' ' + a.kategori; }
+
+function kategoriDari_(s) {
+  s = bersih_(s);
+  const m = s.match(/KATEGORI\s*([A-D])\b/);
+  if (m) return m[1];
+  if (/^LT\b/.test(s)) return 'LT';
+  if (/^[A-D]$/.test(s)) return s;
+  if (/Y\s*1\s*-\s*2/.test(s)) return 'A';
+  if (/Y\s*3\s*-\s*4/.test(s)) return 'B';
+  if (/Y\s*5\s*-\s*6/.test(s)) return 'C';   // keputusan Sir Akmal: Y5-6 = Kategori C
+  if (/SECONDARY|MENENGAH/.test(s)) return 'D';
+  return '';
+}
+function jantinaDari_(s) {
+  s = bersih_(s);
+  if (/^L/.test(s)) return 'L';
+  if (/^P/.test(s)) return 'P';
+  return '';
+}
+
+/**
+ * Master list "RUMAH SUKAN 2027" (baca sahaja). Lajur dicari ikut tajuk, bukan kedudukan.
+ * KELAS: lajur bertajuk "KELAS…" yang mengandungi 2027 jika ada, jika tidak yang pertama.
+ */
+function master_(segar) {
+  if (_master && !segar) return _master;
+  const cache = CacheService.getScriptCache();
+  let data = null;
+  if (!segar) { const c = cache.get('master_v1'); if (c) data = JSON.parse(c); }
+  if (!data) {
+    const id = prop_('MASTER_ID');
+    if (!id) throw ralat_('MASTER_ID belum ditetapkan dalam Script Properties.');
+    const ss = SpreadsheetApp.openById(id);
+    const sh = ss.getSheetByName('SEMUA MURID');
+    if (!sh) throw new Error('Tab SEMUA MURID tiada dalam master list.');
+    const v = sh.getDataRange().getDisplayValues();
+    let hr = 0;
+    while (hr < Math.min(5, v.length - 1) && !v[hr].some(x => bersih_(x) === 'NAMA')) hr++;
+    const h = v[hr].map(bersih_);
+    const iNama = h.findIndex(x => x === 'NAMA' || x === 'NAMA MURID');
+    const kelas = []; h.forEach((x, i) => { if (x.indexOf('KELAS') === 0) kelas.push(i); });
+    const k27 = kelas.filter(i => h[i].indexOf('2027') >= 0);
+    const iKelas = k27.length ? k27[0] : (kelas.length ? kelas[0] : -1);
+    const iKat = h.findIndex(x => x.indexOf('KATEGORI') === 0);
+    const iJan = h.findIndex(x => x.indexOf('JANTINA') === 0);
+    const iRumah = h.findIndex(x => x.indexOf('RUMAH 2027') === 0);
+    if (iNama < 0 || iKelas < 0 || iRumah < 0) throw new Error('Master list: lajur NAMA, KELAS atau RUMAH 2027 tidak dijumpai.');
+    const murid = [];
+    for (let r = hr + 1; r < v.length; r++) {
+      const nama = bersih_(v[r][iNama]);
+      if (!nama) continue;
+      const rumah = bersih_(v[r][iRumah]);
+      murid.push([nama, bersih_(v[r][iKelas]), iKat >= 0 ? kategoriDari_(v[r][iKat]) : '',
+        iJan >= 0 ? jantinaDari_(v[r][iJan]) : '', RUMAH.indexOf(rumah) >= 0 ? rumah : '']);
+    }
+    const keluarga = {};
+    const sa = ss.getSheetByName('ADIK-BERADIK');
+    if (sa) {
+      const a = sa.getDataRange().getDisplayValues();
+      const ha = (a[0] || []).map(bersih_);
+      const iId = ha.indexOf('ID'), iN = ha.indexOf('NAMA');
+      if (iId >= 0 && iN >= 0) a.slice(1).forEach(x => { const n = bersih_(x[iN]), f = bersih_(x[iId]); if (n && f) keluarga[n] = f; });
+    }
+    data = { murid: murid, keluarga: keluarga };
+    try { cache.put('master_v1', JSON.stringify(data), 600); } catch (e) { console.warn('Cache master: ' + e); }
+  }
+  _master = {
+    murid: data.murid.map(x => {
+      const tok = token_(x[0]);
+      return { nama: x[0], kelas: x[1], kategori: x[2], jantina: x[3], rumah: x[4], tok: tok.join(' '), tokArr: tok, kk: kelasKunci_(x[1]), key: x[0] + '|' + x[1] };
+    }),
+    keluarga: data.keluarga
+  };
+  return _master;
+}
+
+/** Semua baris KEPUTUSAN. Lajur B, H, I ialah ARRAYFORMULA dan tidak ditulis oleh skrip. */
+function bacaKeputusan_() {
+  const sh = tab_(TAB.KEPUTUSAN);
+  const n = sh.getLastRow() - 1;
+  if (n < 1) return [];
+  return sh.getRange(2, 1, n, 14).getValues().filter(r => r[0] !== '').map(r => ({
+    no: Number(r[0]), kedudukan: Number(r[2]), rumah: bersih_(r[3]), nama: String(r[4]), catatan: String(r[5]),
+    markah: r[6], status: bersih_(r[9]), dikunci: r[10] === true, dihantar: r[11], disahkan: r[12], oleh: String(r[13])
+  }));
+}
+function tulisKeputusan_(list) {
+  const sh = tab_(TAB.KEPUTUSAN);
+  list.sort((a, b) => a.no - b.no || a.kedudukan - b.kedudukan);
+  const lama = sh.getLastRow() - 1;
+  if (lama > 0) {
+    sh.getRange(2, 1, lama, 1).clearContent();
+    sh.getRange(2, 3, lama, 5).clearContent();
+    sh.getRange(2, 10, lama, 5).clearContent();
+  }
+  if (!list.length) return;
+  const n = list.length;
+  if (n + 1 > sh.getMaxRows()) sh.insertRowsAfter(sh.getMaxRows(), n + 1 - sh.getMaxRows());
+  sh.getRange(2, 1, n, 1).setValues(list.map(k => [k.no]));
+  sh.getRange(2, 3, n, 5).setValues(list.map(k => [k.kedudukan, k.rumah, k.nama || '', k.catatan || '',
+    (k.markah === '' || k.markah == null) ? '' : k.markah]));
+  sh.getRange(2, 10, n, 5).setValues(list.map(k => [k.status, k.dikunci ? true : '', k.dihantar || '', k.disahkan || '', k.oleh || '']));
+}
+function mataUntuk_(a, k, t) {
+  if (a.jenis === 'perbarisan') return Number(k.markah) || 0;
+  const j = a.jenis === 'berpasukan' ? t.berpasukan : t.individu;
+  return Number(j[k.kedudukan - 1]) || 0;
+}
+
+/** Baris SEMUA PESERTA. */
+function bacaPeserta_() {
+  const sh = tab_(TAB.PESERTA);
+  const n = sh.getLastRow() - 1;
+  if (n < 1) return [];
+  return sh.getRange(2, 1, n, 7).getValues().filter(r => r[0] !== '').map(r => ({
+    rumah: bersih_(r[0]), no: Number(r[1]), tajuk: r[2], nama: bersih_(r[3]), kelas: bersih_(r[4]), status: String(r[5]), masa: r[6]
+  }));
+}
+/** { "NAMA|KELAS": [no acara…] } untuk murid yang sudah dikenal pasti. Disimpan 60 saat dalam cache. */
+function indeksPeserta_() {
+  const cache = CacheService.getScriptCache();
+  const c = cache.get('indeks');
+  if (c) return JSON.parse(c);
+  const idx = {};
+  bacaPeserta_().forEach(p => {
+    if (!DIKIRA.test(p.status)) return;
+    const k = p.nama + '|' + p.kelas;
+    if (!idx[k]) idx[k] = [];
+    if (idx[k].indexOf(p.no) < 0) idx[k].push(p.no);
+  });
+  Object.keys(idx).forEach(k => idx[k].sort((a, b) => a - b));
+  try { cache.put('indeks', JSON.stringify(idx), 60); } catch (e) { console.warn('Cache indeks: ' + e); }
+  return idx;
+}
+
+// =====================================================================
+// 3. PADANAN NAMA
+// =====================================================================
+const SINONIM = {
+  MOHD: 'MUHAMMAD', MUHD: 'MUHAMMAD', MOHAMAD: 'MUHAMMAD', MOHAMMAD: 'MUHAMMAD', MUHAMAD: 'MUHAMMAD',
+  MOHAMED: 'MUHAMMAD', MOHAMMED: 'MUHAMMAD', MUHAMMED: 'MUHAMMAD', MUHAMED: 'MUHAMMAD', MHD: 'MUHAMMAD',
+  MUHAMMAD: 'MUHAMMAD', MD: 'MUHAMMAD', NOR: 'NUR', NOOR: 'NUR', NOUR: 'NUR', ABD: 'ABDUL', ABDOL: 'ABDUL',
+  BT: 'BINTI', BTE: 'BINTI', BINTE: 'BINTI', BN: 'BIN', B: 'BIN'
+};
+/** Token nama untuk padanan: huruf besar, tanpa tanda baca, sinonim disatukan, BIN/BINTI dibuang. */
+function token_(s) {
+  return String(s || '').toUpperCase().replace(/\bA\s*\/\s*[LP]\b/g, ' ').replace(/[^A-Z0-9]+/g, ' ').trim().split(' ')
+    .filter(Boolean).map(t => SINONIM[t] || t).filter(t => t !== 'BIN' && t !== 'BINTI');
+}
+function kelasKunci_(s) {
+  return String(s || '').toUpperCase().replace(/^\s*(TAHUN|TINGKATAN|TING|YEAR|FORM|T|Y|F)\s*\.?\s*(?=\d)/, '').replace(/[^A-Z0-9]/g, '');
+}
+function kelasPadan_(k, mk) {
+  if (!k || !mk) return false;
+  if (k === mk) return true;
+  if (k.length >= 2 && mk.indexOf(k) === 0) return true;   // "1EXP", "1E"
+  if (k.length >= 4 && mk.indexOf(k) >= 0) return true;    // "EXPLORER"
+  return false;
+}
+function lev_(a, b) {
+  if (a === b) return 0;
+  const m = a.length, n = b.length;
+  if (!m) return n;
+  if (!n) return m;
+  let prev = new Array(n + 1), cur = new Array(n + 1);
+  for (let j = 0; j <= n; j++) prev[j] = j;
+  for (let i = 1; i <= m; i++) {
+    cur[0] = i;
+    for (let j = 1; j <= n; j++) {
+      cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a.charCodeAt(i - 1) === b.charCodeAt(j - 1) ? 0 : 1));
+    }
+    const t = prev; prev = cur; cur = t;
+  }
+  return prev[n];
+}
+function simToken_(t, c) {
+  if (t === c) return 1;
+  if (t.length >= 3 && c.indexOf(t) === 0) return t.length >= 5 ? 0.9 : 0.85;   // singkatan, cth. "ALIY" → "ALIYA"
+  return Math.max(0, 1 - lev_(t, c) / Math.max(t.length, c.length));
+}
+/**
+ * Keyakinan (0–1) bahawa nama yang ditaip (tt) ialah murid dengan token ct.
+ * Guru boleh taip sebahagian nama sahaja (cth. tanpa nama bapa) — setiap token yang ditaip
+ * dipadankan dengan token terbaik dalam nama penuh. Satu perkataan sahaja tidak melebihi 85%.
+ */
+function skor_(tt, ct) {
+  if (!tt.length || !ct.length) return 0;
+  if (tt.join(' ') === ct.join(' ')) return 1;
+  if (tt.join('') === ct.join('')) return 0.99;
+  const pool = ct.map((t, i) => ({ t: t, i: [i] }));
+  for (let i = 0; i + 1 < ct.length; i++) pool.push({ t: ct[i] + ct[i + 1], i: [i, i + 1] });
+  const guna = {};
+  let jum = 0, berat = 0;
+  tt.forEach(t => {
+    let best = 0, pilih = null;
+    pool.forEach(p => {
+      if (p.i.some(i => guna[i])) return;
+      const s = simToken_(t, p.t);
+      if (s > best) { best = s; pilih = p; }
+    });
+    if (pilih && best >= 0.6) pilih.i.forEach(i => { guna[i] = 1; });
+    jum += best * t.length;
+    berat += t.length;
+  });
+  let s = berat ? jum / berat : 0;
+  if (tt.length === 1) s = Math.min(s, 0.85);
+  return s;
+}
+function terbaik_(tt, senarai) {
+  const s = senarai.map(m => ({ m: m, skor: skor_(tt, m.tokArr) })).sort((a, b) => b.skor - a.skor);
+  return { best: s[0] || null, dua: s[1] || null };
+}
+function hampir_(r) { return !!(r.best && r.dua && r.best.skor - r.dua.skor < 0.06); }
+
+/**
+ * Kenal pasti murid daripada nama & kelas yang ditaip guru dalam Sheet rumah r.
+ * jenis: tepat | auto | cadangan | rumahLain | tiada
+ */
+function kenalPasti_(nama, kelas, r, M, ambang) {
+  const tt = token_(nama);
+  if (!tt.length) return { jenis: 'tiada' };
+  const tj = tt.join(' ');
+  const kk = kelasKunci_(kelas);
+  const ahli = M.murid.filter(m => m.rumah === r);
+
+  // 1. Nama penuh tepat dalam rumah ini (kelas dibetulkan jika berbeza)
+  const tepat = ahli.filter(m => m.tok === tj);
+  if (tepat.length === 1) return { jenis: 'tepat', murid: tepat[0], skor: 1 };
+  if (tepat.length > 1) {
+    const k = tepat.filter(m => kelasPadan_(kk, m.kk));
+    if (k.length === 1) return { jenis: 'tepat', murid: k[0], skor: 1 };
+    return { jenis: 'cadangan', murid: k[0] || tepat[0], skor: 0.95, lain: k[1] || tepat[1] };
+  }
+
+  // 2. Dalam kelas yang sama sahaja: betulkan terus jika yakin
+  const sekelas = kk ? ahli.filter(m => kelasPadan_(kk, m.kk)) : [];
+  const a = terbaik_(tt, sekelas);
+  if (a.best && a.best.skor >= ambang && !hampir_(a)) return { jenis: 'auto', murid: a.best.m, skor: a.best.skor };
+
+  // 3. Murid rumah lain (nama penuh tepat, atau sangat hampir dalam kelas sama)
+  const b = terbaik_(tt, ahli);
+  const terbaikRumah = Math.max(a.best ? a.best.skor : 0, b.best ? b.best.skor : 0);
+  const luar = M.murid.filter(m => m.rumah && m.rumah !== r);
+  const lt = luar.filter(m => m.tok === tj);
+  if (lt.length === 1 && terbaikRumah < 0.95) return { jenis: 'rumahLain', murid: lt[0] };
+  if (kk && tt.length >= 2) {
+    const c = terbaik_(tt, luar.filter(m => kelasPadan_(kk, m.kk)));
+    if (c.best && c.best.skor >= ambang && !hampir_(c) && c.best.skor > terbaikRumah + 0.05) return { jenis: 'rumahLain', murid: c.best.m };
+  }
+
+  // 4. Cadangan untuk guru semak (kelas sama, atau seluruh rumah jika kelas kosong/salah)
+  let pilih = null;
+  if (a.best && a.best.skor >= 0.6) pilih = { m: a.best.m, skor: a.best.skor, lain: hampir_(a) ? a.dua.m : null };
+  if (b.best && b.best.skor >= 0.7 && (!pilih || b.best.skor > pilih.skor + 0.05)) {
+    pilih = { m: b.best.m, skor: Math.min(b.best.skor, 0.89), lain: hampir_(b) ? b.dua.m : null };
+  }
+  if (pilih) return { jenis: 'cadangan', murid: pilih.m, skor: pilih.skor, lain: pilih.lain };
+  return { jenis: 'tiada' };
+}
+
+/** Semak kelayakan murid untuk acara. Pulangkan mesej, atau '' jika layak. */
+function layak_(a, m) {
+  const kat = katSenarai_(a.kategori);
+  if (kat.length && kat.indexOf('TERBUKA') < 0 && m.kategori && kat.indexOf(m.kategori) < 0) {
+    return 'Tidak layak: acara ' + kat.join('/') + ', murid Kategori ' + m.kategori + '.';
+  }
+  if (a.jantina === 'L' && m.jantina === 'P') return 'Tidak layak: acara lelaki.';
+  if (a.jantina === 'P' && m.jantina === 'L') return 'Tidak layak: acara perempuan.';
+  return '';
+}
+
+// =====================================================================
+// 4. SEMAKAN PENYERTAAN
+// =====================================================================
+
+/**
+ * Trigger 15 minit: semak semua Sheet rumah dan kemas kini tab Admin.
+ * Dilangkau jika master list dan Sheet rumah tidak berubah sejak semakan lepas (jimat kuota
+ * masa trigger harian), tetapi semakan penuh tetap berjalan sekurang-kurangnya setiap 3 jam.
+ * prosesPenyertaan(true) = paksa (menu / pasang).
+ */
+function prosesPenyertaan(paksa) {
+  paksa = paksa === true;
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(60000)) { console.warn('prosesPenyertaan: sedang berjalan, langkau.'); return; }
+  try {
+    if (!paksa && !perluSemak_()) return;
+    const mula = Date.now();
+    const M = master_(true);
+    const t = tetapan_();
+    const acara = senaraiAcara_();
+    const peta = petaAcara_(acara);
+    selaraskanAcara_(acara, false);
+    let semua = [], tukar = [];
+    RUMAH.forEach(r => {
+      const h = prosesRumah_(r, rumahSS_(r), M, peta, t, null, null);
+      semua = semua.concat(h.baris);
+      tukar = tukar.concat(h.log);
+    });
+    tulisPeserta_(semua, new Date());
+    tulisSemakan_(semua, M, t);
+    tulisLogTukar_(tukar);
+    buangCache_();
+    try { semakLengkap_(semua, acara); } catch (e) { console.error('semakLengkap_: ' + e); }
+    setProp_('SEMAK_MULA', mula);
+    setProp_('TERAKHIR_SEMAK', new Date().toISOString());
+  } finally {
+    lock.releaseLock();
+  }
+}
+/** Ada perubahan dalam master list atau mana-mana Sheet rumah sejak semakan lepas bermula? */
+function perluSemak_() {
+  const lalu = Number(prop_('SEMAK_MULA')) || 0;
+  if (Date.now() - lalu > 3 * 3600000) return true;
+  return ['MASTER_ID'].concat(RUMAH.map(r => 'SHEET_' + r)).some(k => {
+    try { return DriveApp.getFileById(prop_(k)).getLastUpdated().getTime() > lalu; } catch (e) { return true; }
+  });
+}
+
+/** Trigger onEdit untuk Sheet rumah: semak tab yang diedit sahaja supaya guru nampak STATUS serta-merta. */
+function bilaRumahDiedit(e) {
+  if (!e || !e.range || !e.source) return;
+  const sh = e.range.getSheet();
+  if (TAB_RUMAH_TETAP.indexOf(sh.getName()) >= 0) return;
+  const r1 = e.range.getRow(), r2 = e.range.getLastRow(), c1 = e.range.getColumn(), c2 = e.range.getLastColumn();
+  if (r2 < BARIS_MULA || r1 > BARIS_AKHIR || c2 < 2 || c1 > 6) return;
+  const id = e.source.getId();
+  const r = RUMAH.filter(x => prop_('SHEET_' + x) === id)[0];
+  if (!r) return;
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(25000)) return;   // trigger 15 minit akan menyemak nanti
+  try {
+    _rumahSS[r] = e.source;
+    const M = master_();
+    const t = tetapan_();
+    const peta = petaAcara_(senaraiAcara_());
+    const a2 = sh.getRange('A2').getValue();
+    if (a2 === '' || isNaN(Number(a2))) return;
+    const no = Number(a2);
+    const semuaP = bacaPeserta_();
+    const lain = semuaP.filter(p => p.rumah === r && p.no !== no);
+    const kiraLain = {};
+    lain.forEach(p => { if (DIKIRA.test(p.status)) { const k = p.nama + '|' + p.kelas; kiraLain[k] = (kiraLain[k] || 0) + 1; } });
+    const h = prosesRumah_(r, e.source, M, peta, t, sh, kiraLain);
+    const kini = new Date();
+    const kekal = semuaP.filter(p => !(p.rumah === r && p.no === no));
+    tulisPeserta_(kekal.concat(h.baris), kini);
+    tulisLogTukar_(h.log);
+    buangCache_();
+  } catch (err) {
+    console.error('bilaRumahDiedit: ' + err.stack);
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/**
+ * Semak tab acara dalam satu Sheet rumah. hanya = satu tab sahaja (onEdit).
+ * kiraLain = bilangan acara murid dalam tab lain (untuk had acara semasa onEdit).
+ */
+function prosesRumah_(r, ss, M, peta, t, hanya, kiraLain) {
+  const ahli = M.murid.filter(m => m.rumah === r);
+  const sheets = hanya ? [hanya] : ss.getSheets().filter(sh => TAB_RUMAH_TETAP.indexOf(sh.getName()) < 0);
+  const tabs = [];
+  sheets.forEach(sh => {
+    const v = sh.getRange(1, 1, BARIS_AKHIR, 6).getValues();
+    const no = v[1][0];
+    if (no === '' || isNaN(Number(no))) return;
+    tabs.push({ sh: sh, no: Number(no), a: peta[Number(no)] || null, v: v });
+  });
+
+  const semua = [], log = [], kini = new Date();
+  tabs.forEach(tb => {
+    const dalamTab = {};
+    for (let i = BARIS_MULA - 1; i < BARIS_AKHIR; i++) {
+      const row = tb.v[i];
+      const x = {
+        tb: tb, i: i, pos: Number(row[0]) || (i - BARIS_MULA + 2),
+        asalNama: String(row[1]).trim(), asalKelas: String(row[2]).trim(),
+        lamaStatus: String(row[3]), lamaCad: String(row[4]), lulus: row[5] === true,
+        status: '', cadangan: '', murid: null
+      };
+      x.nama = x.asalNama; x.kelas = x.asalKelas;
+      semua.push(x);
+      if (!x.asalNama) continue;
+      if (!tb.a) { x.status = 'Tiada acara ini dalam SENARAI ACARA. Hubungi Sir Akmal.'; continue; }
+
+      let k = null;
+      if (x.lulus && x.lamaCad) {
+        const calon = ahli.filter(m => m.nama === bersih_(x.lamaCad));
+        if (calon.length) {
+          const kk = kelasKunci_(x.asalKelas);
+          k = { jenis: 'lulus', murid: calon.filter(m => kelasPadan_(kk, m.kk))[0] || calon[0], skor: 1 };
+        }
+      }
+      if (!k) k = kenalPasti_(x.asalNama, x.asalKelas, r, M, t.padanan);
+
+      if (k.jenis === 'tepat' || k.jenis === 'auto' || k.jenis === 'lulus') {
+        const m = k.murid;
+        x.murid = m; x.nama = m.nama; x.kelas = m.kelas;
+        const namaBerubah = bersih_(x.asalNama) !== m.nama;
+        if (!namaBerubah) {
+          x.status = kelasKunci_(x.asalKelas) === m.kk ? 'Sah' : 'Sah (kelas dikemas kini)';
+        } else {
+          x.status = 'Dibetulkan daripada "' + x.asalNama + '"' + (k.jenis === 'lulus' ? ' (LULUS)' : '');
+          log.push([kini, r, tb.sh.getName(), x.asalNama, m.nama, m.kelas, Math.round(k.skor * 100) + '%', k.jenis === 'lulus' ? 'LULUS' : 'AUTO']);
+        }
+        const tak = layak_(tb.a, m);
+        if (tak) x.status = tak;
+        else if (dalamTab[m.key]) x.status = 'Tidak sah: nama berulang dalam acara ini.';
+        else dalamTab[m.key] = 1;
+      } else if (k.jenis === 'cadangan') {
+        const m = k.murid;
+        x.cadangan = m.nama;
+        x.status = k.lain
+          ? 'Semak: lebih daripada seorang murid sepadan (' + m.nama + ', ' + m.kelas + ' / ' + k.lain.nama + ', ' + k.lain.kelas +
+            '). Tanda LULUS jika cadangan betul, atau taip nama penuh.'
+          : 'Semak cadangan (' + Math.round(k.skor * 100) + '%' + (kelasKunci_(x.asalKelas) !== m.kk ? ', kelas ' + m.kelas : '') +
+            '). Tanda LULUS jika betul.';
+      } else if (k.jenis === 'rumahLain') {
+        x.status = 'Rumah lain: ' + k.murid.nama + ' ialah ahli rumah ' + k.murid.rumah + '.';
+      } else {
+        x.status = 'Tiada dalam senarai murid. Semak ejaan nama dan kelas.';
+      }
+    }
+  });
+
+  // Had acara setiap murid
+  if (t.hadAcara > 0) {
+    const kira = Object.assign({}, kiraLain || {});
+    semua.forEach(x => { if (x.murid && SAH.test(x.status)) kira[x.murid.key] = (kira[x.murid.key] || 0) + 1; });
+    semua.forEach(x => {
+      if (x.murid && SAH.test(x.status) && kira[x.murid.key] > t.hadAcara) {
+        x.status = 'Melebihi had acara (' + kira[x.murid.key] + '/' + t.hadAcara + '). Kekalkan ' + t.hadAcara + ' acara sahaja.';
+      }
+    });
+  }
+
+  // Tulis hanya sel yang berubah
+  tabs.forEach(tb => {
+    const rows = semua.filter(x => x.tb === tb);
+    const lama = rows.map(x => [x.lamaStatus, x.lamaCad]);
+    const baru = rows.map(x => [x.status, x.cadangan]);
+    if (JSON.stringify(lama) !== JSON.stringify(baru)) tb.sh.getRange(BARIS_MULA, 4, rows.length, 2).setValues(baru);
+    rows.forEach(x => {
+      const row = x.i + 1;
+      if (x.nama !== x.asalNama) tb.sh.getRange(row, 2).setValue(x.nama);
+      if (x.kelas !== x.asalKelas) tb.sh.getRange(row, 3).setValue(x.kelas);
+      if (x.lulus) tb.sh.getRange(row, 6).setValue(false);
+    });
+  });
+
+  const baris = semua.filter(x => x.asalNama).map(x => ({
+    rumah: r, no: x.tb.no, tajuk: x.tb.a ? tajuk_(x.tb.a) : x.tb.sh.getName(), nama: x.nama, kelas: x.kelas,
+    status: x.status + (x.tb.a && x.tb.a.kuota && x.pos > x.tb.a.kuota ? ' · lebih kuota' : ''),
+    key: x.murid ? x.murid.key : ''
+  }));
+  return { baris: baris, log: log };
+}
+
+function tulisPeserta_(baris, kini) {
+  const sh = tab_(TAB.PESERTA);
+  baris.sort((a, b) => a.no - b.no || RUMAH.indexOf(a.rumah) - RUMAH.indexOf(b.rumah));
+  const v = baris.map(b => [b.rumah, b.no, b.tajuk, b.nama, b.kelas, b.status, b.masa || kini]);
+  const lama = sh.getLastRow() - 1;
+  if (lama > 0) sh.getRange(2, 1, lama, 7).clearContent();
+  if (!v.length) return;
+  if (v.length + 1 > sh.getMaxRows()) sh.insertRowsAfter(sh.getMaxRows(), v.length + 1 - sh.getMaxRows());
+  sh.getRange(2, 1, v.length, 7).setValues(v);
+}
+
+/** Murid yang belum ada acara, dan yang melebihi had. */
+function tulisSemakan_(semua, M, t) {
+  const kira = {};
+  semua.forEach(p => { if (p.key && DIKIRA.test(p.status)) { (kira[p.key] = kira[p.key] || []); if (kira[p.key].indexOf(p.no) < 0) kira[p.key].push(p.no); } });
+  const rows = [];
+  M.murid.forEach(m => {
+    if (!m.rumah) return;
+    const ev = (kira[m.key] || []).sort((a, b) => a - b);
+    let st = '';
+    if (!ev.length) st = 'Belum ada acara';
+    else if (t.hadAcara > 0 && ev.length > t.hadAcara) st = 'Melebihi had ' + t.hadAcara + ' acara';
+    if (st) rows.push([m.rumah, m.nama, m.kelas, m.kategori, m.jantina, ev.length, ev.join(', '), st]);
+  });
+  rows.sort((a, b) => RUMAH.indexOf(a[0]) - RUMAH.indexOf(b[0]) || String(a[2]).localeCompare(String(b[2])) || String(a[1]).localeCompare(String(b[1])));
+  const sh = tab_(TAB.SEMAKAN);
+  const lama = sh.getLastRow() - 1;
+  if (lama > 0) sh.getRange(2, 1, lama, 8).clearContent();
+  if (!rows.length) return;
+  if (rows.length + 1 > sh.getMaxRows()) sh.insertRowsAfter(sh.getMaxRows(), rows.length + 1 - sh.getMaxRows());
+  sh.getRange(2, 1, rows.length, 8).setValues(rows);
+}
+function tulisLogTukar_(rows) {
+  if (!rows.length) return;
+  const sh = tab_(TAB.LOG_TUKAR);
+  const akhir = sh.getLastRow();
+  if (akhir + rows.length > sh.getMaxRows()) sh.insertRowsAfter(sh.getMaxRows(), akhir + rows.length - sh.getMaxRows());
+  sh.getRange(akhir + 1, 1, rows.length, 8).setValues(rows);
+}
+
+/**
+ * Acara yang cukup kuota (4 rumah) → backup PDF ke Telegram (sekali).
+ * Jika acara lengkap kemudian diubah atau dipadam → amaran segera.
+ */
+function semakLengkap_(semua, acara) {
+  if (!prop_('TELEGRAM_TOKEN') || !prop_('TELEGRAM_CHAT_ID')) return;
+  let hantar = 0;
+  acara.filter(a => a.kuota > 0).forEach(a => {
+    const p = semua.filter(x => x.no === a.no && DIKIRA.test(x.status));
+    const lengkap = RUMAH.every(r => p.filter(x => x.rumah === r).length >= a.kuota);
+    const tanda = lengkap ? Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5,
+      p.map(x => x.rumah + '|' + x.nama).sort().join(';'))).slice(0, 12) : '';
+    const kunci = 'LENGKAP_' + a.no, lama = prop_(kunci);
+    if (lengkap && lama === tanda) return;
+    if (!lengkap) {
+      if (lama) {
+        tgHantar_('<b>Amaran</b> · Acara ' + a.no + ' ' + esc_(tajuk_(a)) + ' tidak lengkap lagi. Nama peserta telah diubah atau dipadam.');
+        buangProp_(kunci);
+      }
+      return;
+    }
+    if (hantar >= 4) return;   // selebihnya pada pusingan seterusnya
+    hantar++;
+    const kapsyen = lama
+      ? 'Amaran: Acara ' + a.no + ' ' + tajuk_(a) + ' diubah selepas lengkap. Borang terkini dilampirkan.'
+      : 'Backup: Acara ' + a.no + ' ' + tajuk_(a) + ' cukup kuota untuk 4 rumah.';
+    if (hantarBorangPdf_(a, kapsyen)) setProp_(kunci, tanda);
+  });
+}
+
+// =====================================================================
+// 5. SELARAS SENARAI ACARA → SHEET RUMAH
+// =====================================================================
+function tabAcaraRumah_(ss) {
+  const peta = {};
+  ss.getSheets().forEach(sh => {
+    if (TAB_RUMAH_TETAP.indexOf(sh.getName()) >= 0) return;
+    const no = sh.getRange('A2').getValue();
+    if (no !== '' && !isNaN(Number(no)) && !peta[Number(no)]) peta[Number(no)] = sh;
+  });
+  return peta;
+}
+
+/**
+ * Salin SENARAI ACARA (Admin) ke tab ACARA setiap Sheet rumah, namakan semula tab acara,
+ * cipta tab untuk acara baharu dan bina semula jadual PANDUAN. Tab acara yang dibuang
+ * TIDAK dipadam (data guru kekal); STATUS akan menunjukkan acara tiada dalam senarai.
+ */
+function selaraskanAcara_(acara, paksa) {
+  const senarai = acara.filter(a => a.jenis !== 'perbarisan' && a.no > 0).sort((x, y) => x.no - y.no);
+  const baris = senarai.map(a => [a.no, a.nama, a.jantina, a.kategori, a.jenis, a.kuota, a.sesi, a.catatan]);
+  const teks = rows => JSON.stringify(rows.map(r => r.map(c => String(c).trim())));
+  const laporan = [];
+  RUMAH.forEach(r => {
+    const ss = rumahSS_(r);
+    const shA = ss.getSheetByName('ACARA');
+    if (!shA) { laporan.push(r + ': tab ACARA tiada'); return; }
+    const akhir = shA.getLastRow();
+    const lama = akhir > 1 ? shA.getRange(2, 1, akhir - 1, 8).getValues().filter(x => x[0] !== '') : [];
+    const tabs = tabAcaraRumah_(ss);
+    const perluTab = senarai.some(a => !tabs[a.no] || tabs[a.no].getName() !== namaTab_(a));
+    const samaData = teks(lama) === teks(baris);
+    if (samaData && !perluTab && !paksa) return;
+
+    if (!samaData || paksa) {
+      if (akhir > 1) shA.getRange(2, 1, akhir - 1, 8).clearContent();
+      if (baris.length) {
+        if (baris.length + 1 > shA.getMaxRows()) shA.insertRowsAfter(shA.getMaxRows(), baris.length + 1 - shA.getMaxRows());
+        shA.getRange(2, 1, baris.length, 8).setValues(baris);
+        const f = shA.getRange(2, 9, 1, 3).getFormulasR1C1()[0];
+        const ada = shA.getRange(2, 9, shA.getMaxRows() - 1, 1).getFormulas().filter(x => x[0]).length;
+        if (f[0] && baris.length > ada) {
+          shA.getRange(2, 9, baris.length, 3).setFormulasR1C1(baris.map(() => f.slice()));
+        }
+      }
+    }
+    let dicipta = 0;
+    senarai.forEach(a => {
+      let sh = tabs[a.no];
+      if (!sh) { sh = buatTabAcara_(ss, tabs, a); tabs[a.no] = sh; dicipta++; return; }
+      if (sh.getName() !== namaTab_(a)) {
+        try { sh.setName(namaTab_(a)); } catch (e) { console.warn('Nama tab ' + namaTab_(a) + ': ' + e); }
+      }
+      if ((!samaData || paksa) && WARNA_SESI[a.sesi]) sh.setTabColor(WARNA_SESI[a.sesi]);
+    });
+    binaPanduan_(ss, senarai, tabs);
+    laporan.push(r + ': dikemas kini' + (dicipta ? ', ' + dicipta + ' tab baharu' : ''));
+  });
+  return laporan;
+}
+
+function buatTabAcara_(ss, tabs, a) {
+  const contoh = Object.keys(tabs).map(k => tabs[k])[0];
+  if (!contoh) throw new Error('Tiada tab acara untuk dijadikan contoh dalam ' + ss.getName());
+  const sh = contoh.copyTo(ss);
+  sh.setName(namaTab_(a));
+  sh.getRange('A2').setValue(a.no);
+  sh.getRange(BARIS_MULA, 2, BARIS_AKHIR - BARIS_MULA + 1, 4).clearContent();
+  sh.getRange(BARIS_MULA, 6, BARIS_AKHIR - BARIS_MULA + 1, 1).setValue(false);
+  if (WARNA_SESI[a.sesi]) sh.setTabColor(WARNA_SESI[a.sesi]);
+  // Letak selepas tab acara bernombor lebih kecil
+  const semua = ss.getSheets();
+  let pos = semua.length;
+  for (let i = 0; i < semua.length; i++) {
+    const nm = semua[i].getName();
+    if (nm === 'ACARA') { pos = i + 1; break; }
+    const n = Number(semua[i].getRange('A2').getValue());
+    if (TAB_RUMAH_TETAP.indexOf(nm) < 0 && semua[i].getSheetId() !== sh.getSheetId() && n > a.no) { pos = i + 1; break; }
+  }
+  ss.setActiveSheet(sh);
+  ss.moveActiveSheet(pos);
+  const p = sh.protect().setDescription('Guru isi NAMA, KELAS dan LULUS sahaja.');
+  p.setUnprotectedRanges([sh.getRange(BARIS_MULA, 2, BARIS_AKHIR - BARIS_MULA + 1, 2), sh.getRange(BARIS_MULA, 6, BARIS_AKHIR - BARIS_MULA + 1, 1)]);
+  const saya = Session.getEffectiveUser().getEmail();
+  p.removeEditors(p.getEditors().filter(u => u.getEmail() !== saya));
+  if (p.canDomainEdit()) p.setDomainEdit(false);
+  return sh;
+}
+
+function binaPanduan_(ss, senarai, tabs) {
+  const sh = ss.getSheetByName('PANDUAN');
+  if (!sh) return;
+  const n = senarai.length, mula = PANDUAN_MULA, akhir = mula + n - 1;
+  const f = senarai.map((a, i) => {
+    const ar = i + 2, pr = mula + i, t = tabs[a.no];
+    return ['=ACARA!A' + ar, '=HYPERLINK("#gid=' + t.getSheetId() + '",ACARA!I' + ar + ')', '=ACARA!D' + ar, '=ACARA!F' + ar,
+      "='" + t.getName().replace(/'/g, "''") + "'!E2", '=MAX(0,D' + pr + '-E' + pr + ')', '=ACARA!G' + ar];
+  });
+  const akhirLama = Math.max(sh.getLastRow(), mula);
+  const lama = sh.getRange(mula, 1, akhirLama - mula + 1, 7).getFormulas();
+  if (JSON.stringify(lama.slice(0, n)) === JSON.stringify(f) && lama.slice(n).every(r => r.every(c => !c))) return;
+  if (akhir > sh.getMaxRows()) sh.insertRowsAfter(sh.getMaxRows(), akhir - sh.getMaxRows());
+  sh.getRange(mula, 1, akhirLama - mula + 1, 7).clearContent();
+  if (n) sh.getRange(mula, 1, n, 7).setFormulas(f);
+  const rg = (c) => c + mula + ':' + c + Math.max(akhir, mula);
+  sh.getRange('D12').setFormula('=SUMPRODUCT((' + rg('A') + '<>"")*(' + rg('E') + '>=' + rg('D') + '))&" / "&COUNTA(' + rg('A') + ')');
+}
+
+/** Menu: paksa selaras senarai acara ke semua Sheet rumah. */
+function menuSelaras() {
+  const l = selaraskanAcara_(senaraiAcara_(), true);
+  log_('ADMIN (menu)', 'Selaras senarai acara', l.join('; '));
+  maklum_('Senarai acara diselaraskan.\n' + l.join('\n'));
+}
+
+// =====================================================================
+// 6. API WEB
+// =====================================================================
+function json_(o) { return ContentService.createTextOutput(typeof o === 'string' ? o : JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
+function jawapanRalat_(err) {
+  if (!err.pengguna) console.error(err && err.stack ? err.stack : err);
+  return json_({ ralat: err.pengguna ? err.message : 'Ralat sistem: ' + err.message });
+}
+
+function doGet(e) {
+  const p = (e && e.parameter) || {};
+  try {
+    if (p.action === 'awam') return json_(awamJSON_());
+    if (p.action === 'cari') return json_(cari_(p.q));
+    return json_({ ok: true, nama: 'Hari Sukan 2027 · Sekolah Tinta' });
+  } catch (err) {
+    return jawapanRalat_(err);
+  }
+}
+
+function doPost(e) {
+  let b;
+  try { b = JSON.parse((e && e.postData && e.postData.contents) || '{}'); } catch (x) { return json_({ ralat: 'Permintaan tidak sah.' }); }
+  try {
+    switch (b.action) {
+      case 'guru': return json_(guru_(b));
+      case 'admin': semakAdmin_(b); return json_(adminMurid_());
+      case 'statusAcara': semakAdmin_(b); return json_(statusAcara_(b));
+      case 'keputusan': semakAdmin_(b); return json_(hantarKeputusan_(b));
+      case 'perbarisan': semakAdmin_(b); return json_(perbarisan_(b));
+      case 'tetapanMata': semakAdmin_(b); return json_(ubahTetapan_(b));
+      default: return json_({ ralat: 'Tindakan tidak dikenali.' });
+    }
+  } catch (err) {
+    return jawapanRalat_(err);
+  }
+}
+
+function semakAdmin_(b) {
+  if (!sama_(b.kod, prop_('KOD_ADMIN'))) { Utilities.sleep(1200); throw ralat_('Kod admin tidak sah.'); }
+}
+function semakGod_(p) {
+  const g = prop_('GOD_MASTER');
+  if (!g || String(p || '').trim() !== g) { Utilities.sleep(1200); throw ralat_('Password God Master salah.'); }
+}
+function rumahDariKod_(kod) { return RUMAH.filter(r => sama_(kod, prop_('KOD_' + r)))[0] || ''; }
+
+/** Data awam untuk ibu bapa (tanpa senarai murid). Disimpan 30 saat dalam cache. */
+function awamJSON_() {
+  const cache = CacheService.getScriptCache();
+  const c = cache.get('awam');
+  if (c) return c;
+  const t = tetapan_();
+  const acara = senaraiAcara_();
+  const kumpul = {};
+  bacaKeputusan_().forEach(k => { (kumpul[k.no] = kumpul[k.no] || []).push(k); });
+  const jumlah = {};
+  RUMAH.forEach(r => { jumlah[r] = 0; });
+  let sementara = 0;
+  const senarai = acara.map(a => {
+    const o = { no: a.no, nama: a.nama, jantina: a.jantina, kategori: a.kategori, jenis: a.jenis, masa: a.masa,
+      tarikh: a.tarikh, sesi: a.sesi, kuota: a.kuota, status: a.status, catatan: a.catatan, keputusan: null };
+    const ks = (kumpul[a.no] || []).sort((x, y) => x.kedudukan - y.kedudukan);
+    if (ks.length) {
+      const ditolak = ks.some(k => k.status === 'DITOLAK' || k.dikunci);
+      o.keputusan = ks.map(k => {
+        const mata = mataUntuk_(a, k, t);
+        if (!ditolak && jumlah[k.rumah] != null) jumlah[k.rumah] += mata;   // keputusan ditolak tidak dikira
+        const r = { kedudukan: k.kedudukan, rumah: k.rumah, nama: a.jenis === 'individu' ? k.nama : '', catatan: k.catatan, mata: mata };
+        if (a.jenis === 'perbarisan') r.markah = Number(k.markah) || 0;
+        return r;
+      });
+      o.status_keputusan = ditolak || ks.some(k => k.status === 'SEMENTARA') ? 'SEMENTARA' : 'RASMI';
+      o.dikunci = ditolak;
+      o.dihantar = (o.status_keputusan === 'SEMENTARA' && !o.dikunci && ks[0].dihantar instanceof Date) ? ks[0].dihantar.toISOString() : null;
+      if (o.status_keputusan === 'SEMENTARA' && !ditolak) sementara++;
+    }
+    return o;
+  });
+  const rumah = RUMAH.map(r => ({ id: r, mata: jumlah[r] })).sort((a, b) => b.mata - a.mata);
+  rumah.forEach((r, i) => { r.kedudukan = (i > 0 && r.mata === rumah[i - 1].mata) ? rumah[i - 1].kedudukan : i + 1; });
+  const s = JSON.stringify({
+    dikemaskini: new Date().toISOString(),
+    info: info_(),
+    tetapanMata: { individu: t.individu, berpasukan: t.berpasukan, perbarisanPenuh: t.perbarisanPenuh, hadAcara: t.hadAcara },
+    rumah: rumah, sementara: sementara, acara: senarai,
+    peraturan: peraturan_(), rekod: rekod_(acara, kumpul)
+  });
+  try { cache.put('awam', s, 30); } catch (e) { console.warn('Cache awam: ' + e); }
+  return s;
+}
+
+function tarikhMelayu_(d) {
+  const hari = ['Ahad', 'Isnin', 'Selasa', 'Rabu', 'Khamis', 'Jumaat', 'Sabtu'];
+  const bulan = ['Januari', 'Februari', 'Mac', 'April', 'Mei', 'Jun', 'Julai', 'Ogos', 'September', 'Oktober', 'November', 'Disember'];
+  const tz = admin_().getSpreadsheetTimeZone();
+  const u = Number(Utilities.formatDate(d, tz, 'u')) % 7;   // 1 = Isnin … 7 = Ahad
+  return hari[u] + ', ' + Number(Utilities.formatDate(d, tz, 'd')) + ' ' + bulan[Number(Utilities.formatDate(d, tz, 'M')) - 1] + ' ' + Utilities.formatDate(d, tz, 'yyyy');
+}
+function info_() {
+  const sh = tab_(TAB.INFO);
+  if (sh.getLastRow() < 2) return { tarikh: null, masa: null, lokasi: null, petaUrl: null, pakaian: { BIRU: null, KUNING: null, MERAH: null, HIJAU: null }, nota: [] };
+  const rg = sh.getRange(2, 1, sh.getLastRow() - 1, 2);
+  const v = rg.getValues(), d = rg.getDisplayValues();
+  const info = { tarikh: null, masa: null, lokasi: null, petaUrl: null, pakaian: { BIRU: null, KUNING: null, MERAH: null, HIJAU: null }, nota: [] };
+  v.forEach((r, i) => {
+    const k = bersih_(r[0]);
+    const val = r[1] instanceof Date && k === 'TARIKH' ? tarikhMelayu_(r[1]) : String(d[i][1]).trim();
+    if (!k || !val) return;
+    if (k === 'TARIKH') info.tarikh = val;
+    else if (k === 'MASA') info.masa = val;
+    else if (k === 'LOKASI') info.lokasi = val;
+    else if (k.indexOf('PETA') === 0) info.petaUrl = val;
+    else if (k.indexOf('PAKAIAN ') === 0) { const h = k.slice(8).trim(); if (RUMAH.indexOf(h) >= 0) info.pakaian[h] = val; }
+    else if (k.indexOf('NOTA') === 0) info.nota.push(val);
+  });
+  return info;
+}
+function peraturan_() {
+  const sh = tab_(TAB.PERATURAN);
+  const n = sh.getLastRow() - 1;
+  if (n < 1) return [];
+  const out = [], idx = {};
+  sh.getRange(2, 1, n, 2).getDisplayValues().forEach(r => {
+    const tajuk = String(r[0]).trim(), isi = String(r[1]).trim();
+    if (!tajuk || !isi) return;
+    if (idx[tajuk] == null) { idx[tajuk] = out.length; out.push({ tajuk: tajuk, isi: [] }); }
+    out[idx[tajuk]].isi.push(isi);
+  });
+  return out;
+}
+/** Nilai ukuran daripada teks: "12.4s" → 12.4, "1:05.3" → 65.3, "3.45m" → 3.45. */
+function ukuran_(s) {
+  s = String(s == null ? '' : s).trim().replace(',', '.');
+  if (!s) return NaN;
+  let m = s.match(/^(\d+):(\d+(?:\.\d+)?)/);
+  if (m) return Number(m[1]) * 60 + Number(m[2]);
+  m = s.match(/\d+(?:\.\d+)?/);
+  return m ? Number(m[0]) : NaN;
+}
+function rekod_(acara, kumpul) {
+  const sh = tab_(TAB.REKOD);
+  const n = sh.getLastRow() - 1;
+  if (n < 1) return [];
+  const peta = petaAcara_(acara);
+  const out = [];
+  sh.getRange(2, 1, n, 7).getDisplayValues().forEach(r => {
+    if (r[0] === '' || r[2] === '') return;
+    const a = peta[Number(r[0])];
+    const o = { acara: a ? tajukAwam_(a) : String(r[1]), catatan: String(r[2]).trim(), nama: String(r[3]).trim(),
+      rumah: bersih_(r[4]), tahun: String(r[5]).trim(), baru: null };
+    let arah = bersih_(r[6]);
+    if (!arah && a) arah = /LOMPAT|LONTAR|LEMPAR|REJAM/.test(a.nama.toUpperCase()) ? 'TINGGI' : 'RENDAH';
+    const juara = (kumpul[Number(r[0])] || []).filter(k => k.kedudukan === 1 && k.status === 'RASMI')[0];
+    const lama = ukuran_(o.catatan), baru = juara ? ukuran_(juara.catatan) : NaN;
+    if (a && juara && !isNaN(lama) && !isNaN(baru) && (arah === 'TINGGI' ? baru > lama : baru < lama)) {
+      o.baru = { catatan: juara.catatan, nama: a.jenis === 'individu' ? juara.nama : 'Pasukan ' + PERMATA[juara.rumah], rumah: juara.rumah };
+    }
+    out.push(o);
+  });
+  return out;
+}
+
+/** Carian ibu bapa: sekurang-kurangnya 3 huruf, paling banyak 5 murid. */
+function cari_(q) {
+  q = String(q || '').trim();
+  if (q.replace(/[^A-Za-z]/g, '').length < 3) throw ralat_('Taip sekurang-kurangnya 3 huruf.');
+  const M = master_(), idx = indeksPeserta_();
+  const qt = token_(q);
+  if (!qt.length) return { hasil: [] };
+  const padan = m => qt.every(t => (' ' + m.tok).indexOf(' ' + t) >= 0);
+  const keluar = m => ({ nama: m.nama, kelas: m.kelas, kategori: m.kategori, jantina: m.jantina, rumah: m.rumah, acara: idx[m.key] || [] });
+  const hasil = M.murid.filter(m => m.rumah && padan(m))
+    .sort((a, b) => Number(qt.every(t => b.tokArr.indexOf(t) >= 0)) - Number(qt.every(t => a.tokArr.indexOf(t) >= 0)) || a.nama.localeCompare(b.nama))
+    .slice(0, 5).map(m => {
+      const o = keluar(m);
+      const f = M.keluarga[m.nama];
+      o.adikBeradik = f ? M.murid.filter(x => x !== m && x.rumah && M.keluarga[x.nama] === f).map(keluar) : [];
+      return o;
+    });
+  return { hasil: hasil };
+}
+
+/** Guru: password menentukan rumah. Pulangkan ahli rumah itu sahaja. */
+function guru_(b) {
+  const r = rumahDariKod_(b.kod);
+  const minta = bersih_(b.rumah);
+  if (!r || (minta && minta !== r)) { Utilities.sleep(1200); throw ralat_('Password salah. Semak semula atau hubungi Sir Akmal.'); }
+  const M = master_(), idx = indeksPeserta_();
+  const ahli = M.murid.filter(m => m.rumah === r)
+    .map(m => ({ nama: m.nama, kelas: m.kelas, kategori: m.kategori, jantina: m.jantina, acara: idx[m.key] || [] }))
+    .sort((a, b) => a.nama.localeCompare(b.nama));
+  const semak = bacaPeserta_().filter(p => p.rumah === r && !SAH.test(p.status)).length;
+  return { rumah: r, ahli: ahli, semak: semak, sheetUrl: 'https://docs.google.com/spreadsheets/d/' + prop_('SHEET_' + r) + '/edit' };
+}
+
+function adminMurid_() {
+  const M = master_(), idx = indeksPeserta_();
+  return { murid: M.murid.filter(m => m.rumah).map(m => ({ nama: m.nama, kelas: m.kelas, kategori: m.kategori, jantina: m.jantina, rumah: m.rumah, acara: idx[m.key] || [] })) };
+}
+
+function statusAcara_(b) {
+  const status = String(b.status || '').toLowerCase();
+  if (['akan', 'berlangsung', 'selesai'].indexOf(status) < 0) throw ralat_('Status tidak sah.');
+  const lock = kunciKeputusan_();
+  if (!lock.tryLock(20000)) throw ralat_('Sistem sibuk. Cuba lagi.');
+  try {
+    const acara = senaraiAcara_();
+    const a = acara.filter(x => x.no === Number(b.no))[0];
+    if (!a) throw ralat_('Acara tiada.');
+    const sh = tab_(TAB.SENARAI);
+    const ada = {};
+    bacaKeputusan_().forEach(k => { ada[k.no] = 1; });
+    if (status === 'berlangsung') {
+      acara.forEach(x => { if (x.status === 'berlangsung' && x.no !== a.no) sh.getRange(x.baris, 10).setValue(ada[x.no] ? 'selesai' : 'akan'); });
+    }
+    sh.getRange(a.baris, 10).setValue(status);
+    buangCache_();
+    log_('ADMIN (web)', 'Status acara', 'Acara ' + a.no + ' → ' + status);
+    return { ok: true };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+// =====================================================================
+// 7. KEPUTUSAN, KELULUSAN & AUTO RASMI
+// =====================================================================
+function hantarKeputusan_(b) {
+  const no = Number(b.no);
+  const a = senaraiAcara_().filter(x => x.no === no)[0];
+  if (!a) throw ralat_('Acara tiada.');
+  if (a.jenis === 'perbarisan') throw ralat_('Guna tab Perbarisan untuk markah perbarisan.');
+  const baris = (b.keputusan || []).map((k, i) => ({
+    kedudukan: i + 1, rumah: bersih_(k.rumah), nama: a.jenis === 'individu' ? bersih_(k.nama).slice(0, 120) : '',
+    catatan: String(k.catatan || '').trim().slice(0, 40)
+  }));
+  if (!baris.length || baris.length > 4) throw ralat_('Masukkan keputusan Tempat 1 hingga 4.');
+  if (baris.some(k => RUMAH.indexOf(k.rumah) < 0)) throw ralat_('Rumah tidak sah.');
+  if (a.jenis === 'berpasukan' && new Set(baris.map(k => k.rumah)).size !== baris.length) throw ralat_('Acara berpasukan: setiap rumah hanya satu tempat.');
+
+  const lock = kunciKeputusan_();
+  if (!lock.tryLock(20000)) throw ralat_('Sistem sibuk. Cuba lagi.');
+  try {
+    const t = tetapan_();
+    const semua = bacaKeputusan_();
+    const lama = semua.filter(k => k.no === no);
+    const pinda = lama.length > 0;
+    if (pinda) {
+      if (!String(b.godMaster || '').trim()) throw ralat_('Keputusan acara ini sudah dihantar. Perlu password God Master untuk pinda.');
+      semakGod_(b.godMaster);
+    }
+    const kini = new Date();
+    const baru = baris.map(k => ({
+      no: no, kedudukan: k.kedudukan, rumah: k.rumah, nama: k.nama, catatan: k.catatan, markah: '',
+      status: pinda ? 'RASMI' : 'SEMENTARA', dikunci: false, dihantar: pinda ? '' : kini,
+      disahkan: pinda ? kini : '', oleh: pinda ? 'GOD MASTER (pindaan admin)' : ''
+    }));
+    tulisKeputusan_(semua.filter(k => k.no !== no).concat(baru));
+    if (!pinda) setProp_('ADA_SEMENTARA', '1');
+    const shS = tab_(TAB.SENARAI);
+    if (a.status !== 'selesai') shS.getRange(a.baris, 10).setValue('selesai');
+    buangCache_();
+    const ringkas = baru.map(k => k.kedudukan + '. ' + k.rumah + (k.nama ? ' ' + k.nama : '') + (k.catatan ? ' (' + k.catatan + ')' : '')).join('; ');
+    log_('ADMIN (web)', pinda ? 'Pinda keputusan (God Master)' : 'Hantar keputusan', 'Acara ' + no + ': ' + ringkas);
+
+    if (pinda) {
+      tutupMesejTelegram_(no, 'Keputusan ini telah dipinda oleh admin dengan God Master.');
+      tgHantar_('<b>Keputusan dipinda</b> (God Master) · Acara ' + no + ' ' + esc_(tajuk_(a)) + '\n' + senaraiTg_(a, baru, t) + '\nTerus RASMI.');
+      return { ok: true, mesej: 'Keputusan dipinda dan terus RASMI (God Master).' };
+    }
+    const tamat = new Date(kini.getTime() + t.autoMinit * 60000);
+    const cap = Math.floor(kini.getTime() / 1000);
+    const id = tgHantar_('<b>Keputusan SEMENTARA</b> · Acara ' + no + '\n' + esc_(tajuk_(a)) + '\n' + senaraiTg_(a, baru, t) +
+      '\n\nDihantar ' + jam_(kini) + '. Auto RASMI ' + jam_(tamat) + ' jika tiada tindakan.',
+      [[{ text: 'Lulus', callback_data: 'L|' + no + '|' + cap }, { text: 'Gagal', callback_data: 'G|' + no + '|' + cap }]]);
+    if (id) setProp_('TG_MSG_' + no, id);
+    return {
+      ok: true, mesej: id
+        ? 'Keputusan SEMENTARA dihantar kepada Sir Akmal di Telegram. Auto RASMI selepas ' + t.autoMinit + ' minit jika tiada tindakan.'
+        : 'Keputusan SEMENTARA disimpan. Telegram belum disambung; keputusan auto RASMI selepas ' + t.autoMinit + ' minit.'
+    };
+  } finally {
+    lock.releaseLock();
+  }
+}
+function senaraiTg_(a, baris, t) {
+  return baris.map(k => k.kedudukan + '. ' + PERMATA[k.rumah] + ' (' + k.rumah + ')' + (k.nama ? ' · ' + esc_(k.nama) : '') +
+    (k.catatan ? ' · ' + esc_(k.catatan) : '') + ' · +' + mataUntuk_(a, k, t)).join('\n');
+}
+
+function perbarisan_(b) {
+  semakGod_(b.godMaster);
+  const a = senaraiAcara_().filter(x => x.jenis === 'perbarisan')[0];
+  if (!a) throw ralat_('Acara perbarisan tiada dalam SENARAI ACARA.');
+  const t = tetapan_();
+  const penuh = t.perbarisanPenuh || 200;
+  const m = b.markah || {};
+  const nilai = RUMAH.map(r => {
+    const x = Number(m[r]);
+    if (m[r] === '' || m[r] == null || isNaN(x)) throw ralat_('Markah rumah ' + r + ' tidak sah.');
+    return { rumah: r, markah: Math.max(0, Math.min(penuh, Math.round(x * 100) / 100)) };
+  }).sort((x, y) => y.markah - x.markah);
+  nilai.forEach((v, i) => { v.kedudukan = (i > 0 && v.markah === nilai[i - 1].markah) ? nilai[i - 1].kedudukan : i + 1; });
+  const lock = kunciKeputusan_();
+  if (!lock.tryLock(20000)) throw ralat_('Sistem sibuk. Cuba lagi.');
+  try {
+    const kini = new Date();
+    const semua = bacaKeputusan_().filter(k => k.no !== a.no);
+    nilai.forEach(v => semua.push({ no: a.no, kedudukan: v.kedudukan, rumah: v.rumah, nama: '', catatan: v.markah + '/' + penuh,
+      markah: v.markah, status: 'RASMI', dikunci: false, dihantar: '', disahkan: kini, oleh: 'GOD MASTER (perbarisan)' }));
+    tulisKeputusan_(semua);
+    tab_(TAB.SENARAI).getRange(a.baris, 10).setValue('selesai');
+    buangCache_();
+    const ringkas = nilai.map(v => v.rumah + ' ' + v.markah).join(', ');
+    log_('ADMIN (web)', 'Markah perbarisan (God Master)', ringkas);
+    tgHantar_('<b>Markah perbarisan disimpan</b> (God Master)\n' + nilai.map(v => v.kedudukan + '. ' + PERMATA[v.rumah] + ' · ' + v.markah + '/' + penuh).join('\n'));
+    return { ok: true, mesej: 'Markah perbarisan disimpan dan masuk ke jumlah mata.' };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function ubahTetapan_(b) {
+  semakGod_(b.godMaster);
+  const x = b.tetapan || {};
+  const empat = (arr, nama) => {
+    if (!Array.isArray(arr) || arr.length !== 4 || arr.some(v => v === '' || v == null || isNaN(Number(v)) || Number(v) < 0)) throw ralat_('Nilai mata ' + nama + ' tidak sah.');
+    return arr.map(Number);
+  };
+  const ind = empat(x.individu, 'individu'), ber = empat(x.berpasukan, 'berpasukan');
+  const penuh = Number(x.perbarisanPenuh), had = Number(x.hadAcara);
+  if (!(penuh >= 1)) throw ralat_('Markah penuh perbarisan tidak sah.');
+  if (!(had >= 0)) throw ralat_('Had acara tidak sah.');
+  const lock = kunciKeputusan_();
+  if (!lock.tryLock(20000)) throw ralat_('Sistem sibuk. Cuba lagi.');
+  try {
+    const sebelum = tetapan_();
+    const sh = tab_(TAB.TETAPAN);
+    const v = sh.getLastRow() > 1 ? sh.getRange(2, 1, sh.getLastRow() - 1, 1).getValues() : [];
+    const baris = {};
+    v.forEach((r, i) => { if (r[0] !== '') baris[bersih_(r[0])] = i + 2; });
+    const tulis = (k, val) => { if (baris[k]) sh.getRange(baris[k], 2).setValue(val); };
+    ind.forEach((n, i) => tulis('MATA INDIVIDU ' + (i + 1), n));
+    ber.forEach((n, i) => tulis('MATA BERPASUKAN ' + (i + 1), n));
+    tulis('PERBARISAN MARKAH PENUH', penuh);
+    tulis('HAD ACARA SETIAP MURID', had);
+    buangCache_();
+    log_('ADMIN (web)', 'Ubah nilai mata (God Master)',
+      'Individu ' + sebelum.individu.join('/') + ' → ' + ind.join('/') + '; berpasukan ' + sebelum.berpasukan.join('/') + ' → ' + ber.join('/') +
+      '; perbarisan ' + sebelum.perbarisanPenuh + ' → ' + penuh + '; had ' + sebelum.hadAcara + ' → ' + had);
+    return { ok: true, mesej: 'Nilai mata dikemas kini. Semua markah dikira semula.' };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/**
+ * Lulus / Gagal daripada Telegram. cap = masa hantar (saat) dalam butang, supaya butang
+ * daripada mesej lama tidak terpakai selepas keputusan dipinda. Dipanggil dalam kunci.
+ */
+function putuskan_(no, tindakan, cap) {
+  const semua = bacaKeputusan_();
+  const ks = semua.filter(k => k.no === no);
+  const a = senaraiAcara_().filter(x => x.no === no)[0];
+  const nama = 'Acara ' + no + (a ? ' ' + tajuk_(a) : '');
+  if (!ks.length) return { pendek: 'Keputusan tiada.', teks: nama + ': keputusan tiada (mungkin telah dipadam).' };
+  const h = ks[0];
+  if (cap && !(h.dihantar instanceof Date && Math.abs(Math.floor(h.dihantar.getTime() / 1000) - cap) <= 2)) {
+    return { pendek: 'Mesej lama.', teks: nama + ': mesej ini sudah lama. Keputusan telah dipinda; rujuk mesej terbaharu.' };
+  }
+  if (h.status === 'DITOLAK' || h.dikunci) return { pendek: 'Sudah ditolak.', teks: nama + ': keputusan sudah ditolak dan dikunci.' };
+  if (h.status !== 'SEMENTARA') return { pendek: 'Sudah RASMI.', teks: nama + ': keputusan sudah RASMI.' };
+  const kini = new Date();
+  if (tindakan === 'LULUS') ks.forEach(k => { k.status = 'RASMI'; k.disahkan = kini; k.oleh = 'SIR AKMAL (Telegram)'; });
+  else ks.forEach(k => { k.status = 'DITOLAK'; k.dikunci = true; k.oleh = 'SIR AKMAL (Telegram)'; });
+  tulisKeputusan_(semua);
+  buangCache_();
+  buangProp_('TG_MSG_' + no);
+  log_('SIR AKMAL (Telegram)', tindakan === 'LULUS' ? 'Lulus keputusan' : 'Gagal keputusan', nama);
+  return tindakan === 'LULUS'
+    ? { pendek: 'Lulus. Keputusan RASMI.', teks: '<b>LULUS</b> · ' + esc_(nama) + '\nKeputusan kini RASMI (' + jam_(kini) + ').' }
+    : { pendek: 'Gagal. Keputusan dikunci.', teks: '<b>GAGAL</b> · ' + esc_(nama) + '\nKeputusan dikunci. Admin perlu semak semula dan pinda dengan password God Master.' };
+}
+
+/** Keputusan SEMENTARA yang tidak ditolak menjadi RASMI selepas AUTO RASMI (MINIT). Dipanggil dalam kunci. */
+function autoRasmi_() {
+  if (!prop_('ADA_SEMENTARA')) return;   // tiada keputusan menunggu: tidak perlu baca Sheet setiap minit
+  const semua = bacaKeputusan_();
+  if (!semua.some(k => k.status === 'SEMENTARA' && !k.dikunci)) { buangProp_('ADA_SEMENTARA'); return; }
+  const t = tetapan_();
+  const kini = new Date();
+  const sedia = {};
+  semua.forEach(k => {
+    if (k.status === 'SEMENTARA' && !k.dikunci && k.dihantar instanceof Date && kini.getTime() - k.dihantar.getTime() >= t.autoMinit * 60000) sedia[k.no] = 1;
+  });
+  const nos = Object.keys(sedia).map(Number);
+  if (!nos.length) return;
+  semua.forEach(k => { if (sedia[k.no]) { k.status = 'RASMI'; k.disahkan = kini; k.oleh = 'AUTO (' + t.autoMinit + ' minit)'; } });
+  tulisKeputusan_(semua);
+  buangCache_();
+  const peta = petaAcara_(senaraiAcara_());
+  nos.forEach(no => {
+    const nama = 'Acara ' + no + (peta[no] ? ' ' + tajuk_(peta[no]) : '');
+    tutupMesejTelegram_(no, 'Auto RASMI ' + jam_(kini) + ' (tiada tindakan dalam ' + t.autoMinit + ' minit).');
+    tgHantar_('<b>Auto RASMI</b> · ' + esc_(nama) + '\nTiada tindakan dalam ' + t.autoMinit + ' minit.');
+    log_('SISTEM', 'Auto RASMI', nama);
+  });
+}
+
+// =====================================================================
+// 8. TELEGRAM (bot peribadi Sir Akmal; hanya akaun TELEGRAM_CHAT_ID diterima)
+// =====================================================================
+function tg_(method, payload) {
+  const token = prop_('TELEGRAM_TOKEN');
+  if (!token) return null;
+  const opt = { method: 'post', muteHttpExceptions: true };
+  const adaFail = payload && Object.keys(payload).some(k => payload[k] && typeof payload[k].getBytes === 'function');
+  if (adaFail) opt.payload = payload;
+  else { opt.contentType = 'application/json'; opt.payload = JSON.stringify(payload || {}); }
+  try {
+    const res = UrlFetchApp.fetch('https://api.telegram.org/bot' + token + '/' + method, opt);
+    const j = JSON.parse(res.getContentText() || '{}');
+    if (!j.ok) console.warn('Telegram ' + method + ': ' + res.getContentText().slice(0, 300));
+    return j;
+  } catch (e) {
+    console.warn('Telegram ' + method + ': ' + e);
+    return null;
+  }
+}
+function tgHantar_(teks, butang) {
+  const chat = prop_('TELEGRAM_CHAT_ID');
+  if (!chat) return null;
+  const p = { chat_id: chat, text: teks, parse_mode: 'HTML', disable_web_page_preview: true };
+  if (butang) p.reply_markup = { inline_keyboard: butang };
+  const j = tg_('sendMessage', p);
+  return j && j.ok ? j.result.message_id : null;
+}
+function tutupMesejTelegram_(no, nota) {
+  const id = prop_('TG_MSG_' + no), chat = prop_('TELEGRAM_CHAT_ID');
+  if (!id || !chat) return;
+  tg_('editMessageReplyMarkup', { chat_id: chat, message_id: Number(id), reply_markup: { inline_keyboard: [[{ text: nota.slice(0, 60), callback_data: 'X' }]] } });
+  buangProp_('TG_MSG_' + no);
+}
+
+/** Ambil butang & mesej daripada Telegram (polling; tiada webhook). Dipanggil dalam kunci. */
+function semakTelegram_() {
+  if (!prop_('TELEGRAM_TOKEN') || !prop_('TELEGRAM_CHAT_ID')) return;
+  const offset = Number(prop_('TG_OFFSET')) || 0;
+  const j = tg_('getUpdates', { offset: offset, timeout: 0, allowed_updates: ['message', 'callback_query'] });
+  if (!j || !j.ok || !j.result || !j.result.length) return;
+  let max = offset;
+  j.result.forEach(u => { max = Math.max(max, u.update_id + 1); });
+  setProp_('TG_OFFSET', max);
+  j.result.forEach(u => {
+    try { prosesUpdate_(u); } catch (e) { console.error('Telegram update: ' + e.stack); }
+  });
+}
+function prosesUpdate_(u) {
+  const chat = prop_('TELEGRAM_CHAT_ID');
+  if (u.callback_query) {
+    const q = u.callback_query;
+    if (String(q.from && q.from.id) !== chat) { tg_('answerCallbackQuery', { callback_query_id: q.id, text: 'Tiada kebenaran.' }); return; }
+    const p = String(q.data || '').split('|');
+    if (p[0] !== 'L' && p[0] !== 'G') { tg_('answerCallbackQuery', { callback_query_id: q.id }); return; }
+    const h = putuskan_(Number(p[1]), p[0] === 'L' ? 'LULUS' : 'GAGAL', Number(p[2]) || 0);
+    tg_('answerCallbackQuery', { callback_query_id: q.id, text: h.pendek });
+    if (q.message) tg_('editMessageText', { chat_id: q.message.chat.id, message_id: q.message.message_id, text: h.teks, parse_mode: 'HTML' });
+    return;
+  }
+  if (u.message && String(u.message.chat && u.message.chat.id) === chat) {
+    const t = String(u.message.text || '').trim().toLowerCase();
+    if (t.indexOf('/markah') === 0) tgHantar_(teksMarkah_());
+    else if (t.indexOf('/status') === 0) tgHantar_(laporan_());
+    else tgHantar_('Arahan:\n/markah · papan markah semasa\n/status · kemajuan penyertaan');
+  }
+}
+function teksMarkah_() {
+  const d = JSON.parse(awamJSON_());
+  return '<b>Papan markah</b>\n' + d.rumah.map(r => r.kedudukan + '. ' + PERMATA[r.id] + ' (' + r.id + ') · ' + r.mata).join('\n') +
+    (d.sementara ? '\nTermasuk ' + d.sementara + ' keputusan sementara.' : '');
+}
+/** Laporan kemajuan penyertaan (harian & /status). */
+function laporan_() {
+  const acara = senaraiAcara_().filter(a => a.kuota > 0);
+  const p = bacaPeserta_();
+  const lengkap = acara.filter(a => RUMAH.every(r => p.filter(x => x.no === a.no && x.rumah === r && DIKIRA.test(x.status)).length >= a.kuota)).length;
+  const sh = tab_(TAB.SEMAKAN);
+  const n = sh.getLastRow() - 1;
+  const s = n > 0 ? sh.getRange(2, 1, n, 8).getValues() : [];
+  const belum = {}; RUMAH.forEach(r => { belum[r] = 0; });
+  let lebih = 0;
+  s.forEach(r => { if (r[7] === 'Belum ada acara') belum[r[0]] = (belum[r[0]] || 0) + 1; else if (String(r[7]).indexOf('Melebihi') === 0) lebih++; });
+  const jumBelum = RUMAH.reduce((x, r) => x + belum[r], 0);
+  const kuning = p.filter(x => /^Semak/.test(x.status)).length;
+  const merah = p.filter(x => MERAH_RE.test(x.status)).length;
+  return '<b>Hari Sukan 2027 · Kemajuan penyertaan</b>\n' +
+    'Acara cukup kuota (4 rumah): ' + lengkap + '/' + acara.length + '\n' +
+    'Murid belum ada acara: ' + jumBelum + ' (' + RUMAH.map(r => r.charAt(0) + r.slice(1).toLowerCase() + ' ' + belum[r]).join(', ') + ')\n' +
+    'Melebihi had acara: ' + lebih + '\n' +
+    'Nama perlu disemak (kuning): ' + kuning + '\n' +
+    'Nama bermasalah (merah): ' + merah;
+}
+/** Trigger harian. */
+function laporanHarian() { tgHantar_(laporan_()); }
+
+/** Eksport CETAK BORANG untuk satu acara sebagai PDF dan hantar ke Telegram. */
+function hantarBorangPdf_(a, kapsyen) {
+  const chat = prop_('TELEGRAM_CHAT_ID');
+  if (!chat) return false;
+  const sh = tab_(TAB.CETAK);
+  const sel = sh.getRange('B2');
+  const asal = sel.getValue();
+  try {
+    sel.setValue(a.no);
+    SpreadsheetApp.flush();
+    const url = 'https://docs.google.com/spreadsheets/d/' + admin_().getId() + '/export?format=pdf&gid=' + sh.getSheetId() +
+      '&size=A4&portrait=true&fitw=true&gridlines=false&printtitle=false&sheetnames=false&pagenum=UNDEFINED&fzr=false' +
+      '&top_margin=0.5&bottom_margin=0.5&left_margin=0.5&right_margin=0.5';
+    const res = UrlFetchApp.fetch(url, { headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }, muteHttpExceptions: true });
+    if (res.getResponseCode() !== 200) { console.warn('Eksport PDF ' + res.getResponseCode()); return false; }
+    const blob = res.getBlob().setName('Acara ' + dua_(a.no) + ' ' + tajuk_(a).replace(/[^A-Za-z0-9 ,()]/g, '') + '.pdf');
+    const j = tg_('sendDocument', { chat_id: chat, document: blob, caption: kapsyen.slice(0, 1000) });
+    return !!(j && j.ok);
+  } finally {
+    sel.setValue(asal);
+  }
+}
+
+// =====================================================================
+// 9. PEMASANGAN, MENU & TRIGGER
+// =====================================================================
+
+/** Trigger setiap minit: butang Telegram & auto RASMI. */
+function tiapMinit() {
+  const lock = kunciKeputusan_();
+  if (!lock.tryLock(10000)) return;
+  try {
+    try { semakTelegram_(); } catch (e) { console.error('semakTelegram_: ' + e.stack); }
+    autoRasmi_();
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function onOpen() {
+  SpreadsheetApp.getUi().createMenu('Hari Sukan')
+    .addItem('Semak nama sekarang', 'menuSemak')
+    .addItem('Selaraskan senarai acara ke Sheet rumah', 'menuSelaras')
+    .addSeparator()
+    .addItem('Sambung / uji Telegram', 'ujiTelegram')
+    .addItem('Pasang (atau pasang semula)', 'pasang')
+    .addToUi();
+}
+function maklum_(m) {
+  console.log(m);
+  try { SpreadsheetApp.getUi().alert(m); } catch (e) { /* dijalankan dari editor */ }
+}
+function menuSemak() {
+  const mula = Date.now();
+  prosesPenyertaan(true);
+  maklum_('Semakan nama selesai dalam ' + Math.round((Date.now() - mula) / 1000) + ' saat. Lihat SEMUA PESERTA dan SEMAKAN PENYERTAAN.');
+}
+
+/**
+ * Jalankan sekali selepas Script Properties diisi (atau selepas kod dikemas kini).
+ * Menyemak tetapan, mencipta semua trigger dan menjalankan semakan pertama.
+ */
+function pasang() {
+  const aktif = SpreadsheetApp.getActiveSpreadsheet();
+  if (aktif) setProp_('ADMIN_ID', aktif.getId());
+  const perlu = ['KOD_BIRU', 'KOD_KUNING', 'KOD_MERAH', 'KOD_HIJAU', 'KOD_ADMIN', 'GOD_MASTER', 'MASTER_ID', 'SHEET_BIRU', 'SHEET_KUNING', 'SHEET_MERAH', 'SHEET_HIJAU'];
+  const tiada = perlu.filter(k => !prop_(k));
+  if (tiada.length) throw new Error('Script Properties belum lengkap: ' + tiada.join(', '));
+  const kod = RUMAH.map(r => prop_('KOD_' + r).toUpperCase());
+  if (new Set(kod).size !== kod.length) throw new Error('Password rumah mesti berbeza bagi setiap rumah.');
+
+  master_(true);
+  RUMAH.forEach(r => rumahSS_(r).getName());
+  DriveApp.getFileById(admin_().getId()).getName();   // keizinan Drive untuk eksport PDF borang
+
+  ScriptApp.getProjectTriggers().forEach(t => ScriptApp.deleteTrigger(t));
+  ScriptApp.newTrigger('tiapMinit').timeBased().everyMinutes(1).create();
+  ScriptApp.newTrigger('prosesPenyertaan').timeBased().everyMinutes(15).create();
+  ScriptApp.newTrigger('laporanHarian').timeBased().everyDays(1).atHour(7).nearMinute(10).inTimezone(TZ).create();
+  RUMAH.forEach(r => ScriptApp.newTrigger('bilaRumahDiedit').forSpreadsheet(prop_('SHEET_' + r)).onEdit().create());
+
+  if (prop_('TELEGRAM_TOKEN')) tg_('deleteWebhook', {});
+  setProp_('ADA_SEMENTARA', '1');   // autoRasmi_ menyemak semula sekali
+  prosesPenyertaan(true);
+  log_('SIR AKMAL (editor)', 'Pasang', 'Trigger dicipta');
+  maklum_('Pemasangan selesai.\n\n' +
+    '• Semakan nama: serta-merta bila guru menaip, dan setiap 15 minit.\n' +
+    '• Telegram: ' + (prop_('TELEGRAM_CHAT_ID') ? 'bersambung.' : 'belum. Isi TELEGRAM_TOKEN, hantar /start kepada bot, kemudian jalankan ujiTelegram.') + '\n' +
+    '• Seterusnya: Deploy > New deployment > Web app (Execute as: Me, Who has access: Anyone), salin URL /exec ke config.js.');
+}
+
+/**
+ * Sambung Telegram. Jika TELEGRAM_CHAT_ID kosong: hantar /start kepada bot dahulu,
+ * kemudian jalankan fungsi ini — chat ID Sir Akmal disimpan secara automatik.
+ */
+function ujiTelegram() {
+  if (!prop_('TELEGRAM_TOKEN')) { maklum_('Isi TELEGRAM_TOKEN dalam Script Properties dahulu.'); return; }
+  tg_('deleteWebhook', {});
+  if (!prop_('TELEGRAM_CHAT_ID')) {
+    const j = tg_('getUpdates', { timeout: 0, allowed_updates: ['message'] });
+    const msj = ((j && j.result) || []).filter(u => u.message && u.message.chat && u.message.chat.type === 'private');
+    if (!msj.length) { maklum_('Tiada mesej ditemui. Buka bot anda di Telegram, tekan Start (atau hantar /start), kemudian jalankan ujiTelegram sekali lagi.'); return; }
+    const m = msj[msj.length - 1].message;
+    setProp_('TELEGRAM_CHAT_ID', m.chat.id);
+    setProp_('TG_OFFSET', msj[msj.length - 1].update_id + 1);
+    log_('SIR AKMAL (editor)', 'Sambung Telegram', 'Chat: ' + (m.from && (m.from.first_name || m.from.username) || ''));
+  }
+  const id = tgHantar_('<b>Bot Hari Sukan 2027 bersambung.</b>\nAnda akan menerima keputusan untuk Lulus/Gagal, backup borang dan laporan harian.\n\n/markah · papan markah\n/status · kemajuan penyertaan');
+  maklum_(id ? 'Telegram bersambung. Semak mesej daripada bot.' : 'Gagal menghantar mesej. Semak TELEGRAM_TOKEN dan TELEGRAM_CHAT_ID.');
+}

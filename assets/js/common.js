@@ -44,9 +44,17 @@
     var h = d.getHours(), m = d.getMinutes();
     return 'Dikemas kini ' + ((h % 12) || 12) + ':' + (m < 10 ? '0' : '') + m + ' ' + bahagianHari(h);
   }
+  // Acara boleh ada lebih daripada satu kategori, cth. "LT,A" (Sukaneka).
+  function katSenarai(k) { return String(k || '').split(',').map(function (x) { return x.trim(); }).filter(Boolean); }
+  function katPendek(k) { return katSenarai(k).map(function (x) { return KAT_PENDEK[x] || x; }).join(' & '); }
+  function katNama(k) {
+    var l = katSenarai(k);
+    return l.length === 1 ? (KAT[l[0]] || l[0]) : katPendek(k);
+  }
+  function katAda(k, x) { return katSenarai(k).indexOf(x) >= 0; }
   function tajukAcara(a) { return a.jenis === 'perbarisan' ? a.nama : (a.nama + ' ' + (JAN[a.jantina] || '')).trim(); }
   function subAcara(a) {
-    return [KAT[a.kategori] || a.kategori, a.jenis !== 'perbarisan' && a.no != null ? 'Acara ' + a.no : ''].filter(Boolean).join(' · ');
+    return [katNama(a.kategori), a.jenis !== 'perbarisan' && a.no != null ? 'Acara ' + a.no : ''].filter(Boolean).join(' · ');
   }
   function ikutMasa(a, b) { return String(a.masa || '99').localeCompare(String(b.masa || '99')) || (a.no - b.no); }
   function chevron() {
@@ -74,6 +82,7 @@
 
   window.Sukan = {
     RUMAH: RUMAH, URUTAN_RUMAH: URUTAN_RUMAH, KAT: KAT, KAT_PENDEK: KAT_PENDEK, JAN: JAN,
+    katSenarai: katSenarai, katPendek: katPendek, katNama: katNama, katAda: katAda,
     $: $, $$: $$, esc: esc, rumah: rumah, hv: hv, namaRumah: namaRumah,
     masaPapar: masaPapar, masaHTML: masaHTML, jamKemaskini: jamKemaskini,
     tajukAcara: tajukAcara, subAcara: subAcara, ikutMasa: ikutMasa, chevron: chevron,

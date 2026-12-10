@@ -11,7 +11,7 @@
   var KUNCI_SESI = 'sukan_guru';
 
   var DATA = null;          // data awam (acara, mata)
-  var guru = null;          // { rumah, ahli }
+  var guru = null;          // { rumah, ahli, semak, sheetUrl }
   var gFilter = 'belum', gCari = '', gHad = 30;
 
   function cariAcara(no) {
@@ -83,7 +83,11 @@
       '<div class="stats"><div class="stat"><strong>' + ahli.length + '</strong><span>Ahli</span></div>' +
       '<div class="stat' + (ahli.length - sudah ? ' warn' : ' good') + '"><strong>' + (ahli.length - sudah) + '</strong><span>Belum ada acara</span></div>' +
       '<div class="stat' + (cukup < acaraKuota.length ? ' warn' : ' good') + '"><strong>' + cukup + '/' + acaraKuota.length + '</strong><span>Acara cukup kuota</span></div></div>' +
-      '<p class="note">Untuk daftar atau tukar peserta, isi dalam Google Sheet rumah ' + h.warna + '. Paparan ini dikemas kini secara automatik.</p></div>';
+      (guru.semak ? '<p class="g-semak" role="status"><strong>' + guru.semak + ' nama</strong> dalam Google Sheet perlu disemak. Lihat lajur STATUS (kuning atau merah).</p>' : '') +
+      (guru.sheetUrl
+        ? '<a class="btn btn-dark g-sheet" href="' + esc(guru.sheetUrl) + '" target="_blank" rel="noopener">Buka Google Sheet rumah ' + h.warna + '</a>'
+        : (API.demo ? '<button type="button" class="btn btn-dark g-sheet" disabled>Buka Google Sheet (mod contoh)</button>' : '')) +
+      '<p class="note">Daftar atau tukar peserta dalam Google Sheet rumah ' + h.warna + '. Nama disemak secara automatik dan paparan ini dikemas kini.</p></div>';
 
     html += '<div class="card"><h2 class="mb-s">Ahli rumah</h2>' +
       '<div class="chips" role="group" aria-label="Tapis ahli">' +
@@ -99,7 +103,7 @@
         var pill = n === a.kuota ? '<span class="pill pill-ok">' + n + '/' + a.kuota + ' cukup</span>'
           : (n < a.kuota ? '<span class="pill pill-bad">' + n + '/' + a.kuota + ' kurang ' + (a.kuota - n) + '</span>'
             : '<span class="pill pill-sementara">' + n + '/' + a.kuota + ' lebih ' + (n - a.kuota) + '</span>');
-        return '<li><div><strong>Acara ' + esc(a.no) + ' · ' + esc(S.tajukAcara(a)) + '</strong><span class="sub">' + esc(S.KAT[a.kategori] || a.kategori) + '</span></div>' + pill + '</li>';
+        return '<li><div><strong>Acara ' + esc(a.no) + ' · ' + esc(S.tajukAcara(a)) + '</strong><span class="sub">' + esc(S.katNama(a.kategori)) + '</span></div>' + pill + '</li>';
       }).join('') + '</ul></div>';
 
     $('#guru-app').innerHTML = html;
@@ -122,7 +126,7 @@
         return '<span class="pill pill-done" title="' + esc(a ? S.tajukAcara(a) : '') + '">#' + esc(no) + '</span>';
       }).join('') : '<span class="pill pill-bad">Tiada acara</span>';
       return '<li class="mem"><div><strong>' + esc(m.nama) + '</strong><span class="sub">' + esc(m.kelas) + ' · ' +
-        esc(S.KAT_PENDEK[m.kategori] || m.kategori) + ' · ' + esc(S.JAN[m.jantina] || m.jantina) + '</span></div><div class="mem-ev">' + ev + '</div></li>';
+        esc(S.katPendek(m.kategori)) + ' · ' + esc(S.JAN[m.jantina] || m.jantina) + '</span></div><div class="mem-ev">' + ev + '</div></li>';
     }).join('') : '<li class="empty">' + (gFilter === 'belum' && !q ? 'Semua ahli sudah masuk sekurang-kurangnya satu acara.' : 'Tiada nama.') + '</li>';
     $('#g-more').innerHTML = list.length > gHad
       ? '<button type="button" class="btn btn-ghost btn-sm more" id="g-lagi">Tunjuk lagi (' + (list.length - gHad) + ')</button>' : '';

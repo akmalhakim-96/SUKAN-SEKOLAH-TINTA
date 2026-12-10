@@ -1,6 +1,7 @@
 # Kontrak data web ↔ Apps Script
 
 Web memanggil satu Apps Script Web App (`API_URL`, berakhir `/exec`).
+Kod pelayan: [`apps-script/Kod.gs`](../apps-script/Kod.gs). Cara pasang: [`apps-script/README.md`](../apps-script/README.md).
 Semua jawapan JSON. Ralat: `{ "ralat": "mesej untuk pengguna" }`.
 
 - Bacaan awam guna **GET** `?action=...`
@@ -14,8 +15,13 @@ Semua jawapan JSON. Ralat: `{ "ralat": "mesej untuk pengguna" }`.
 | `KOD_BIRU`, `KOD_KUNING`, `KOD_MERAH`, `KOD_HIJAU` | Password rumah untuk guru (banding tanpa kira huruf besar/kecil) |
 | `KOD_ADMIN` | Kod admin |
 | `GOD_MASTER` | Password God Master |
-| `TELEGRAM_TOKEN`, `TELEGRAM_CHAT_ID` | Bot peribadi Sir Akmal |
-| `MASTER_ID`, `ADMIN_ID`, `SHEET_BIRU`… | ID Google Sheet |
+| `TELEGRAM_TOKEN` | Token bot peribadi Sir Akmal (daripada BotFather) |
+| `TELEGRAM_CHAT_ID` | Diisi automatik oleh `ujiTelegram()`; hanya akaun ini boleh tekan Lulus/Gagal |
+| `MASTER_ID` | ID master list "RUMAH SUKAN 2027" (baca sahaja) |
+| `SHEET_BIRU`, `SHEET_KUNING`, `SHEET_MERAH`, `SHEET_HIJAU` | ID Sheet rumah |
+| `ADMIN_ID` | Diisi automatik oleh `pasang()` |
+
+Kunci lain (`TG_OFFSET`, `TG_MSG_<no>`, `LENGKAP_<no>`, `ADA_SEMENTARA`, `SEMAK_MULA`, `TERAKHIR_SEMAK`) diurus oleh skrip.
 
 ## GET `?action=awam`
 
@@ -28,9 +34,9 @@ Semua jawapan JSON. Ralat: `{ "ralat": "mesej untuk pengguna" }`.
   "rumah": [ { "id": "BIRU", "mata": 237, "kedudukan": 1 } ],
   "sementara": 1,
   "acara": [ {
-    "no": 1, "nama": "50M", "jantina": "L|P|C", "kategori": "LT|A|B|C|D|TERBUKA",
-    "jenis": "individu|berpasukan|perbarisan", "masa": "08:00", "kuota": 2,
-    "status": "akan|berlangsung|selesai",
+    "no": 1, "nama": "50M", "jantina": "L|P|C", "kategori": "LT|A|B|C|D|TERBUKA atau gabungan, cth. \"LT,A\"",
+    "jenis": "individu|berpasukan|perbarisan", "masa": "08:00", "tarikh": "", "sesi": "Hari Sukan",
+    "kuota": 2, "catatan": "", "status": "akan|berlangsung|selesai",
     "status_keputusan": "SEMENTARA|RASMI", "dikunci": false, "dihantar": "ISO masa dihantar ke Telegram",
     "keputusan": [ { "kedudukan": 1, "rumah": "HIJAU", "nama": "…", "catatan": "8.9s", "mata": 10, "markah": 182 } ]
   } ],
@@ -41,6 +47,9 @@ Semua jawapan JSON. Ralat: `{ "ralat": "mesej untuk pengguna" }`.
 ```
 
 `mata` dikira oleh pelayan daripada `tetapanMata` (perbarisan: `markah`).
+Jumlah `rumah[].mata` termasuk keputusan SEMENTARA (bilangannya dalam `sementara`), tetapi **tidak**
+termasuk keputusan yang Sir Akmal tekan **Gagal** (STATUS `DITOLAK` dalam Sheet; di web
+`status_keputusan: "SEMENTARA"` dengan `dikunci: true`). Disimpan 30 saat dalam cache pelayan.
 **Jangan** pulangkan senarai murid dalam `awam`.
 
 ## GET `?action=cari&q=…`
@@ -58,8 +67,13 @@ Cari rumah yang password-nya sepadan dengan `kod` (tanpa kira huruf besar/kecil)
 kosong (satu pautan untuk semua guru); jika diberi, mesti sepadan. Pulangkan ahli rumah itu sahaja.
 
 ```json
-{ "rumah": "BIRU", "ahli": [ { "nama": "…", "kelas": "…", "kategori": "A", "jantina": "L", "acara": [1, 7] } ] }
+{ "rumah": "BIRU", "ahli": [ { "nama": "…", "kelas": "…", "kategori": "A", "jantina": "L", "acara": [1, 7] } ],
+  "semak": 3, "sheetUrl": "https://docs.google.com/spreadsheets/d/…/edit" }
 ```
+
+`acara` hanya mengandungi penyertaan yang sudah **Sah** (nama dikenal pasti dalam master list).
+`semak` = bilangan baris dalam Sheet rumah yang belum Sah (kuning/merah). `sheetUrl` membuka Sheet rumah;
+guru hanya boleh membukanya jika Sir Akmal sudah berkongsi Sheet itu dengan mereka.
 
 ## POST tindakan admin (semua perlu `kod` = `KOD_ADMIN`)
 
@@ -71,4 +85,11 @@ kosong (satu pautan untuk semua guru); jika diberi, mesti sepadan. Pulangkan ahl
 | `perbarisan` | `godMaster`, `markah{BIRU..}` | Perlu `godMaster` |
 | `tetapanMata` | `godMaster`, `tetapan{}` | Perlu `godMaster`; kira semula semua |
 
-Setiap tindakan sensitif dicatat dalam tab Log (siapa, apa, bila).
+Setiap tindakan sensitif dicatat dalam tab LOG (siapa, apa, bila). Kod admin atau God Master yang salah
+dilambatkan 1.2 saat.
+
+## Telegram (bukan API web)
+
+Skrip menyemak bot setiap minit (polling, tiada webhook), jadi butang **Lulus/Gagal** mengambil masa
+sehingga ~1 minit. Hanya akaun `TELEGRAM_CHAT_ID` diterima. Arahan bot: `/markah`, `/status`.
+Mesej lama (keputusan sudah dipinda) tidak lagi berkesan.
