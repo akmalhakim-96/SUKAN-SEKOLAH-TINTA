@@ -11,7 +11,7 @@ Semua jawapan JSON. Ralat: `{ "ralat": "mesej untuk pengguna" }`.
 
 | Kunci | Isi |
 |---|---|
-| `KOD_BIRU`, `KOD_KUNING`, `KOD_MERAH`, `KOD_HIJAU` | Kod rumah untuk guru |
+| `KOD_BIRU`, `KOD_KUNING`, `KOD_MERAH`, `KOD_HIJAU` | Password rumah untuk guru (banding tanpa kira huruf besar/kecil) |
 | `KOD_ADMIN` | Kod admin |
 | `GOD_MASTER` | Password God Master |
 | `TELEGRAM_TOKEN`, `TELEGRAM_CHAT_ID` | Bot peribadi Sir Akmal |
@@ -54,7 +54,8 @@ Minimum 3 huruf. Pulangkan **paling banyak 5** murid.
 
 ## POST `{ action: "guru", kod, rumah }`
 
-`rumah` (dari pautan) mesti sepadan dengan kod. Pulangkan ahli rumah itu sahaja.
+Cari rumah yang password-nya sepadan dengan `kod` (tanpa kira huruf besar/kecil). `rumah` biasanya
+kosong (satu pautan untuk semua guru); jika diberi, mesti sepadan. Pulangkan ahli rumah itu sahaja.
 
 ```json
 { "rumah": "BIRU", "ahli": [ { "nama": "…", "kelas": "…", "kategori": "A", "jantina": "L", "acara": [1, 7] } ] }

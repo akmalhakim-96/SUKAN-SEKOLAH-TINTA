@@ -106,7 +106,7 @@
     },
     guru: function (kod, rumahDiminta) {
       var r = DEMO.kodGuru[String(kod || '').trim().toUpperCase()];
-      if (!r || (rumahDiminta && rumahDiminta !== r)) return gagal('Kod tidak sah. Semak semula atau hubungi Sir Akmal.');
+      if (!r || (rumahDiminta && rumahDiminta !== r)) return gagal('Password salah. Semak semula atau hubungi Sir Akmal.');
       var ahli = DEMO.murid.filter(function (m) { return m.rumah === r; }).map(muridAwam)
         .sort(function (a, b) { return a.nama < b.nama ? -1 : 1; });
       return Promise.resolve({ rumah: r, ahli: ahli });

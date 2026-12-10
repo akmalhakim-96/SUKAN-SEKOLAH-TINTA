@@ -1,4 +1,5 @@
-/* Halaman GURU RUMAH — perlu kod rumah. Hanya data rumah sendiri. */
+/* Halaman GURU RUMAH — satu pautan untuk semua guru. Guru taip password rumah;
+   password itu sendiri menentukan rumah. Hanya data rumah sendiri dipaparkan. */
 (function () {
   'use strict';
   var API = window.SukanAPI;
@@ -7,7 +8,7 @@
   var param = new URLSearchParams(location.search);
   var RUMAH_PAUTAN = (param.get('rumah') || '').toUpperCase();
   if (!S.RUMAH[RUMAH_PAUTAN]) RUMAH_PAUTAN = '';
-  var KUNCI_SESI = 'sukan_guru_' + (RUMAH_PAUTAN || 'umum');
+  var KUNCI_SESI = 'sukan_guru';
 
   var DATA = null;          // data awam (acara, mata)
   var guru = null;          // { rumah, ahli }
@@ -28,14 +29,22 @@
     document.title = 'Guru ' + h.permata + ' · Hari Sukan 2027';
   }
 
+  function temaAsal() {
+    document.body.removeAttribute('style');
+    $('#g-logo').hidden = true; $('#g-gems').hidden = false;
+    $('#g-title').textContent = 'GURU RUMAH'; $('#g-title').style.color = '';
+    $('#g-kicker').textContent = 'Hari Sukan 2027 · Sekolah Tinta';
+    document.title = 'Guru Rumah · Hari Sukan 2027';
+  }
+
   // ---------- Log masuk ----------
   function renderLogin(ralat) {
     var h = RUMAH_PAUTAN ? S.rumah(RUMAH_PAUTAN) : null;
     var demoKod = RUMAH_PAUTAN ? ['DEMO-' + RUMAH_PAUTAN] : ['DEMO-BIRU', 'DEMO-KUNING', 'DEMO-MERAH', 'DEMO-HIJAU'];
     $('#guru-app').innerHTML = '<div class="card"><form id="guru-form" class="login">' +
       (h ? '<p><strong>Rumah ' + h.warna + ' · ' + h.permata + '</strong></p>' : '') +
-      '<p>Masukkan kod rumah yang diberi oleh Sir Akmal. Anda hanya akan nampak data rumah anda sahaja.</p>' +
-      '<label for="guru-kod">Kod rumah</label>' +
+      '<p>Masukkan password rumah anda. Anda akan terus dibawa ke laman rumah anda.</p>' +
+      '<label for="guru-kod">Password</label>' +
       '<input id="guru-kod" type="password" autocomplete="off" autocapitalize="characters" spellcheck="false" required>' +
       (ralat ? '<p class="err" role="alert">' + esc(ralat) + '</p>' : '') +
       '<button type="submit" class="btn btn-dark">Masuk</button>' +
@@ -46,12 +55,12 @@
     $('#guru-app').innerHTML = '<p class="empty">Memuatkan…</p>';
     return Promise.all([API.guru(kod, RUMAH_PAUTAN), DATA ? Promise.resolve(DATA) : API.awam()]).then(function (r) {
       guru = r[0]; DATA = r[1]; gFilter = 'belum'; gCari = ''; gHad = 30;
-      try { sessionStorage.setItem(KUNCI_SESI, kod); } catch (e) { /* abaikan */ }
+      try { localStorage.setItem(KUNCI_SESI, kod); } catch (e) { /* abaikan */ }
       temaRumah(guru.rumah);
       $('#guru-keluar').hidden = false;
       renderGuru();
     }).catch(function (e) {
-      try { sessionStorage.removeItem(KUNCI_SESI); } catch (x) { /* abaikan */ }
+      try { localStorage.removeItem(KUNCI_SESI); } catch (x) { /* abaikan */ }
       guru = null; renderLogin(e.message);
     });
   }
@@ -130,7 +139,8 @@
     } else if (t.id === 'g-lagi') { gHad += 50; renderAhli(); }
     else if (t.id === 'guru-keluar') {
       guru = null; t.hidden = true;
-      try { sessionStorage.removeItem(KUNCI_SESI); } catch (x) { /* abaikan */ }
+      try { localStorage.removeItem(KUNCI_SESI); } catch (x) { /* abaikan */ }
+      if (RUMAH_PAUTAN) temaRumah(RUMAH_PAUTAN); else temaAsal();
       renderLogin();
     }
   });
@@ -148,6 +158,6 @@
   if (API.demo) $('#demo-bar').hidden = false;
   if (RUMAH_PAUTAN) temaRumah(RUMAH_PAUTAN);
   var simpanan = null;
-  try { simpanan = sessionStorage.getItem(KUNCI_SESI); } catch (e) { /* abaikan */ }
+  try { simpanan = localStorage.getItem(KUNCI_SESI); } catch (e) { /* abaikan */ }
   if (simpanan) masuk(simpanan); else renderLogin();
 })();

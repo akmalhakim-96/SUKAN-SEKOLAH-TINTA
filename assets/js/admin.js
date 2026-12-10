@@ -326,10 +326,9 @@
 
     html += '<div class="card"><h2 class="mb-s">Pautan untuk diedarkan</h2><ul class="links">' +
       '<li><span><strong>Ibu bapa</strong><small>' + esc(asas) + '</small></span><button type="button" class="btn btn-ghost btn-sm" data-salin="' + esc(asas) + '">Salin</button></li>' +
-      S.URUTAN_RUMAH.map(function (r) {
-        var u = asas + 'guru.html?rumah=' + r.toLowerCase();
-        return '<li style="' + S.hv(r) + '"><span><strong>Guru ' + S.rumah(r).permata + '</strong><small>' + esc(u) + '</small></span><button type="button" class="btn btn-ghost btn-sm" data-salin="' + esc(u) + '">Salin</button></li>';
-      }).join('') + '</ul><p class="note">Kod rumah dan kod admin tidak ada dalam pautan. Beri kod secara berasingan.</p></div>';
+      '<li><span><strong>Guru (semua rumah)</strong><small>' + esc(asas + 'guru.html') + '</small></span><button type="button" class="btn btn-ghost btn-sm" data-salin="' + esc(asas + 'guru.html') + '">Salin</button></li>' +
+      '<li><span><strong>Admin</strong><small>' + esc(asas + 'admin.html') + '</small></span><button type="button" class="btn btn-ghost btn-sm" data-salin="' + esc(asas + 'admin.html') + '">Salin</button></li>' +
+      '</ul><p class="note">Password tidak ada dalam pautan. Beri password rumah kepada guru rumah masing-masing secara berasingan.</p></div>';
 
     if (API.demo) {
       html += '<div class="card"><h2 class="mb-s">Mod contoh</h2><p class="note mb">Perubahan dalam mod contoh hanya disimpan dalam pelayar ini.</p>' +

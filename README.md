@@ -5,7 +5,7 @@ Web Hari Sukan 2027. Tiga pautan, tiga paparan:
 | Pautan | Untuk | Login |
 |---|---|---|
 | `index.html` | Ibu bapa (awam) | Tiada |
-| `guru.html?rumah=biru` (atau `kuning`, `merah`, `hijau`) | Guru rumah | Kod rumah |
+| `guru.html` | Guru rumah (satu pautan untuk semua) | Password rumah — password menentukan rumah, terus ke laman rumah itu |
 | `admin.html` | Admin | Kod admin + password God Master untuk tindakan sensitif |
 
 ## Mod contoh
@@ -14,6 +14,7 @@ Selagi `API_URL` dalam `assets/js/config.js` kosong, web guna **data contoh** (n
 dan bar hitam "Paparan contoh" dipaparkan di atas. Kod contoh:
 
 - Guru: `DEMO-BIRU`, `DEMO-KUNING`, `DEMO-MERAH`, `DEMO-HIJAU`
+  (password sebenar disimpan dalam Script Properties, bukan di sini)
 - Admin: `DEMO-ADMIN`, God Master: `DEMO-GOD`
 
 Perubahan admin dalam mod contoh disimpan dalam pelayar sahaja (boleh set semula di tab Tetapan).
@@ -27,7 +28,7 @@ python3 -m http.server 8000
 
 ## Penting: repo ini AWAM
 
-Jangan letak dalam repo: ID Google Sheet, nama murid, kod rumah, kod admin, password God Master
+Jangan letak dalam repo: ID Google Sheet, nama murid, password rumah, kod admin, password God Master
 atau token Telegram. Semua itu disimpan dalam **Script Properties** Apps Script.
 
 ## Struktur

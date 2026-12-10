@@ -1,5 +1,5 @@
 /* Tetapan web Hari Sukan 2027.
-   Repo ini AWAM: jangan letak kata laluan, kod rumah, token atau ID Sheet di sini. */
+   Repo ini AWAM: jangan letak password rumah, kod admin, token atau ID Sheet di sini. */
 window.SUKAN_CONFIG = {
   // URL Web App Apps Script (berakhir dengan /exec).
   // Kosongkan untuk guna data contoh.

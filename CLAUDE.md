@@ -4,12 +4,15 @@ Bahasa antara muka: Bahasa Melayu. Mesra telefon, ringkas, tidak serabut.
 Pemilik: Sir Akmal (Penolong Kanan Kokurikulum). Perkara janggal → tanya Sir Akmal untuk diputuskan.
 
 ## Repo ini AWAM
-Jangan commit: ID Google Sheet, nama murid sebenar, kod rumah/admin, password God Master,
+Jangan commit: ID Google Sheet, nama murid sebenar, password rumah/kod admin, password God Master,
 token Telegram. Semua dalam Apps Script Script Properties. Data contoh mesti nama rekaan.
 
 ## Keputusan yang sudah dibuat
-- Tiga pautan, tiga paparan: ibu bapa `index.html` (tanpa login), guru `guru.html?rumah=…`
-  (kod rumah, satu kod setiap rumah, nampak rumah sendiri sahaja), admin `admin.html` (kod admin).
+- Tiga pautan, tiga paparan: ibu bapa `index.html` (tanpa login), guru `guru.html` (satu pautan;
+  guru taip password rumah sahaja → password menentukan rumah → terus ke laman rumah itu; kekal
+  log masuk di telefon sehingga Log keluar), admin `admin.html` (kod admin).
+- Password permulaan guru sudah diberi oleh Sir Akmal (satu setiap rumah). Simpan HANYA dalam
+  Script Properties (KOD_BIRU dll.), banding tanpa kira huruf besar/kecil. JANGAN tulis dalam repo.
 - God Master diperlukan untuk: ubah nilai mata, pinda keputusan, markah perbarisan, padam/reset.
 - Master list (Sheet "RUMAH SUKAN 2027", tab SEMUA MURID) dibaca live. Sir Akmal akan kemas kini
   kelas/kategori di situ; cari lajur ikut tajuk (bermula "KELAS", "RUMAH 2027"), bukan ikut kedudukan.
