@@ -1,0 +1,197 @@
+/* Lapisan data. Jika API_URL kosong → guna data contoh (demo-data.js).
+   Bentuk data dan tindakan: lihat docs/api.md */
+(function () {
+  'use strict';
+  var C = window.SUKAN_CONFIG || {};
+  var DEMO = window.SUKAN_DEMO;
+  var URL_API = (C.API_URL || '').trim();
+  var RUMAH = ['BIRU', 'KUNING', 'MERAH', 'HIJAU'];
+
+  function norm(s) {
+    return String(s || '').toUpperCase()
+      .replace(/\bBTE?\b\.?/g, 'BINTI').replace(/\bB\.\s/g, 'BIN ')
+      .replace(/[^A-Z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
+  }
+  function padan(nama, q) {
+    var n = norm(nama);
+    return norm(q).split(' ').every(function (t) { return t && n.indexOf(t) >= 0; });
+  }
+  function salin(o) { return JSON.parse(JSON.stringify(o)); }
+  function gagal(m) { return Promise.reject(new Error(m)); }
+
+  // =========================================================
+  // MOD CONTOH — perubahan admin disimpan dalam pelayar ini sahaja
+  // =========================================================
+  var KUNCI = 'sukan_demo_v1';
+  var DEMO_ADMIN = 'DEMO-ADMIN', DEMO_GOD = 'DEMO-GOD';
+
+  function simpan() {
+    try {
+      var s = { tetapanMata: DEMO.tetapanMata, acara: {} };
+      DEMO.acara.forEach(function (a) {
+        s.acara[a.no] = { status: a.status, keputusan: a.keputusan, status_keputusan: a.status_keputusan, dikunci: !!a.dikunci, dihantar: a.dihantar || null };
+      });
+      localStorage.setItem(KUNCI, JSON.stringify(s));
+    } catch (e) { /* storan tidak tersedia */ }
+  }
+  function pulih() {
+    if (!DEMO) return;
+    try {
+      var s = JSON.parse(localStorage.getItem(KUNCI) || 'null');
+      if (!s) return;
+      if (s.tetapanMata) DEMO.tetapanMata = s.tetapanMata;
+      DEMO.acara.forEach(function (a) {
+        var o = s.acara && s.acara[a.no];
+        if (!o) return;
+        a.status = o.status; a.keputusan = o.keputusan; a.status_keputusan = o.status_keputusan;
+        a.dikunci = o.dikunci; a.dihantar = o.dihantar;
+      });
+    } catch (e) { /* abaikan */ }
+  }
+  pulih();
+
+  function cariDemo(no) {
+    for (var i = 0; i < DEMO.acara.length; i++) if (String(DEMO.acara[i].no) === String(no)) return DEMO.acara[i];
+    return null;
+  }
+  function kiraSemua(acara, t) {
+    var jumlah = {}, sementara = 0;
+    RUMAH.forEach(function (r) { jumlah[r] = 0; });
+    acara.forEach(function (a) {
+      if (!a.keputusan || !a.keputusan.length) return;
+      if (a.status_keputusan === 'SEMENTARA') sementara++;
+      var jadual = a.jenis === 'berpasukan' ? t.berpasukan : t.individu;
+      a.keputusan.forEach(function (k) {
+        k.mata = a.jenis === 'perbarisan' ? (Number(k.markah) || 0) : (Number(jadual[k.kedudukan - 1]) || 0);
+        jumlah[k.rumah] = (jumlah[k.rumah] || 0) + k.mata;
+      });
+    });
+    var rumah = RUMAH.map(function (r) { return { id: r, mata: jumlah[r] }; })
+      .sort(function (a, b) { return b.mata - a.mata; });
+    rumah.forEach(function (r, i) {
+      r.kedudukan = (i > 0 && r.mata === rumah[i - 1].mata) ? rumah[i - 1].kedudukan : i + 1;
+    });
+    return { rumah: rumah, sementara: sementara };
+  }
+  function muridAwam(m) {
+    return { nama: m.nama, kelas: m.kelas, kategori: m.kategori, jantina: m.jantina, rumah: m.rumah, acara: m.acara.slice() };
+  }
+  function semakAdmin(kod) { return String(kod || '').trim().toUpperCase() === DEMO_ADMIN; }
+  function semakGod(p) { return String(p || '').trim() === DEMO_GOD; }
+
+  var demo = {
+    awam: function () {
+      pulih();
+      var acara = salin(DEMO.acara);
+      var m = kiraSemua(acara, DEMO.tetapanMata);
+      return Promise.resolve({
+        dikemaskini: new Date().toISOString(),
+        info: salin(DEMO.info),
+        tetapanMata: salin(DEMO.tetapanMata),
+        rumah: m.rumah,
+        sementara: m.sementara,
+        acara: acara,
+        peraturan: salin(DEMO.peraturan),
+        rekod: salin(DEMO.rekod)
+      });
+    },
+    cari: function (q) {
+      var hasil = DEMO.murid.filter(function (m) { return padan(m.nama, q); }).slice(0, 5).map(function (m) {
+        var o = muridAwam(m);
+        o.adikBeradik = !m.keluarga ? [] : DEMO.murid
+          .filter(function (x) { return x.keluarga === m.keluarga && x !== m; }).map(muridAwam);
+        return o;
+      });
+      return Promise.resolve({ hasil: hasil });
+    },
+    guru: function (kod, rumahDiminta) {
+      var r = DEMO.kodGuru[String(kod || '').trim().toUpperCase()];
+      if (!r || (rumahDiminta && rumahDiminta !== r)) return gagal('Kod tidak sah. Semak semula atau hubungi Sir Akmal.');
+      var ahli = DEMO.murid.filter(function (m) { return m.rumah === r; }).map(muridAwam)
+        .sort(function (a, b) { return a.nama < b.nama ? -1 : 1; });
+      return Promise.resolve({ rumah: r, ahli: ahli });
+    },
+    admin: function (kod) {
+      if (!semakAdmin(kod)) return gagal('Kod admin tidak sah.');
+      return Promise.resolve({ murid: DEMO.murid.map(muridAwam) });
+    },
+    statusAcara: function (kod, no, status) {
+      if (!semakAdmin(kod)) return gagal('Kod admin tidak sah.');
+      var a = cariDemo(no); if (!a) return gagal('Acara tiada.');
+      if (status === 'berlangsung') DEMO.acara.forEach(function (x) { if (x.status === 'berlangsung' && x !== a) x.status = x.keputusan ? 'selesai' : 'akan'; });
+      a.status = status; simpan();
+      return Promise.resolve({ ok: true });
+    },
+    keputusan: function (kod, no, baris, godMaster) {
+      if (!semakAdmin(kod)) return gagal('Kod admin tidak sah.');
+      var a = cariDemo(no); if (!a) return gagal('Acara tiada.');
+      var pinda = a.keputusan && a.keputusan.length;
+      if (pinda && !semakGod(godMaster)) return gagal('Keputusan acara ini sudah dihantar. Perlu password God Master untuk pinda.');
+      a.keputusan = baris.map(function (b) { return { kedudukan: b.kedudukan, rumah: b.rumah, nama: b.nama || '', catatan: b.catatan || '' }; });
+      a.status = 'selesai';
+      a.dikunci = false;
+      if (pinda) { a.status_keputusan = 'RASMI'; a.dihantar = null; }
+      else { a.status_keputusan = 'SEMENTARA'; a.dihantar = new Date().toISOString(); }
+      simpan();
+      return Promise.resolve({ ok: true, mesej: pinda ? 'Keputusan dipinda dan terus RASMI (God Master).' : 'Keputusan SEMENTARA dihantar kepada Sir Akmal di Telegram. Auto RASMI selepas 30 minit jika tiada tindakan.' });
+    },
+    perbarisan: function (kod, godMaster, markah) {
+      if (!semakAdmin(kod)) return gagal('Kod admin tidak sah.');
+      if (!semakGod(godMaster)) return gagal('Password God Master salah.');
+      var a = DEMO.acara.filter(function (x) { return x.jenis === 'perbarisan'; })[0];
+      if (!a) return gagal('Acara perbarisan tiada.');
+      var penuh = DEMO.tetapanMata.perbarisanPenuh || 200;
+      var baris = RUMAH.map(function (r) { return { rumah: r, markah: Math.max(0, Math.min(penuh, Number(markah[r]) || 0)) }; })
+        .sort(function (x, y) { return y.markah - x.markah; });
+      a.keputusan = baris.map(function (b, i) { return { kedudukan: i + 1, rumah: b.rumah, nama: '', catatan: b.markah + '/' + penuh, markah: b.markah }; });
+      a.status = 'selesai'; a.status_keputusan = 'RASMI'; a.dikunci = false; a.dihantar = null;
+      simpan();
+      return Promise.resolve({ ok: true, mesej: 'Markah perbarisan disimpan dan masuk ke jumlah mata.' });
+    },
+    tetapanMata: function (kod, godMaster, t) {
+      if (!semakAdmin(kod)) return gagal('Kod admin tidak sah.');
+      if (!semakGod(godMaster)) return gagal('Password God Master salah.');
+      DEMO.tetapanMata = t; simpan();
+      return Promise.resolve({ ok: true, mesej: 'Nilai mata dikemas kini. Semua markah dikira semula.' });
+    },
+    // Hanya untuk mod contoh: meniru butang Lulus/Gagal di Telegram Sir Akmal
+    simulasiTelegram: function (no, tindakan) {
+      var a = cariDemo(no); if (!a) return gagal('Acara tiada.');
+      if (tindakan === 'LULUS') { a.status_keputusan = 'RASMI'; a.dikunci = false; a.dihantar = null; }
+      if (tindakan === 'GAGAL') { a.dikunci = true; a.dihantar = null; }
+      simpan();
+      return Promise.resolve({ ok: true });
+    },
+    resetContoh: function () { try { localStorage.removeItem(KUNCI); } catch (e) { /* abaikan */ } location.reload(); }
+  };
+
+  // =========================================================
+  // MOD SEBENAR — Apps Script Web App
+  // =========================================================
+  function jawapan(r) {
+    if (!r.ok) throw new Error('Rangkaian bermasalah (' + r.status + ')');
+    return r.json().then(function (d) { if (d && d.ralat) throw new Error(d.ralat); return d; });
+  }
+  function get(params) {
+    var qs = Object.keys(params).map(function (k) { return k + '=' + encodeURIComponent(params[k]); }).join('&');
+    return fetch(URL_API + (URL_API.indexOf('?') >= 0 ? '&' : '?') + qs, { cache: 'no-store' }).then(jawapan);
+  }
+  function post(body) {
+    // text/plain supaya tiada "preflight" CORS dengan Apps Script
+    return fetch(URL_API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) }).then(jawapan);
+  }
+  var sebenar = {
+    awam: function () { return get({ action: 'awam' }); },
+    cari: function (q) { return get({ action: 'cari', q: q }); },
+    guru: function (kod, rumah) { return post({ action: 'guru', kod: kod, rumah: rumah || '' }); },
+    admin: function (kod) { return post({ action: 'admin', kod: kod }); },
+    statusAcara: function (kod, no, status) { return post({ action: 'statusAcara', kod: kod, no: no, status: status }); },
+    keputusan: function (kod, no, baris, godMaster) { return post({ action: 'keputusan', kod: kod, no: no, keputusan: baris, godMaster: godMaster || '' }); },
+    perbarisan: function (kod, godMaster, markah) { return post({ action: 'perbarisan', kod: kod, godMaster: godMaster, markah: markah }); },
+    tetapanMata: function (kod, godMaster, t) { return post({ action: 'tetapanMata', kod: kod, godMaster: godMaster, tetapan: t }); }
+  };
+
+  window.SukanAPI = URL_API ? sebenar : demo;
+  window.SukanAPI.demo = !URL_API;
+  window.SukanAPI.norm = norm;
+})();

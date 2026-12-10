@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#15161A">
+<meta name="description" content="Hari Sukan 2027 Sekolah Tinta — The 4 Jewels. Papan markah, jadual acara dan carian nama anak.">
+<title>Hari Sukan 2027 · Sekolah Tinta</title>
+<link rel="icon" href="assets/img/sapphire.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@700;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+
+<div id="demo-bar" class="demo-bar" hidden>Paparan contoh — data sebenar belum disambung</div>
+
+<header class="top">
+  <div class="wrap top-inner">
+    <a class="brand" href="#utama" aria-label="Laman utama">
+      <span class="gems" aria-hidden="true">
+        <img src="assets/img/sapphire.svg" alt="">
+        <img src="assets/img/topaz.svg" alt="">
+        <img src="assets/img/ruby.svg" alt="">
+        <img src="assets/img/emerald.svg" alt="">
+      </span>
+      <span class="brand-text">
+        <span class="kicker">Sekolah Tinta · The 4 Jewels</span>
+        <span class="brand-title">HARI SUKAN 2027</span>
+      </span>
+    </a>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <!-- UTAMA -->
+  <section id="v-utama" class="view" aria-labelledby="h-utama">
+    <h1 id="h-utama" class="sr-only">Laman utama</h1>
+    <div id="live"></div>
+    <div class="card">
+      <div class="card-head">
+        <h2>Papan Markah</h2>
+        <span id="updated" class="updated"></span>
+      </div>
+      <ol id="scoreboard" class="scoreboard"></ol>
+      <p id="sb-note" class="note" hidden></p>
+      <button type="button" class="btn btn-wa" data-share="markah">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.3-3.9A8 8 0 1 1 8 19z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+        Kongsi ke WhatsApp
+      </button>
+    </div>
+    <a class="card cta" href="#cari">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M20 20l-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span><strong>Cari nama anak</strong><span>Lihat acara, masa dan keputusan</span></span>
+    </a>
+    <div id="info-mini"></div>
+  </section>
+
+  <!-- CARI -->
+  <section id="v-cari" class="view" aria-labelledby="h-cari" hidden>
+    <h1 id="h-cari" class="view-title">Cari nama anak</h1>
+    <form id="cari-form" class="search" role="search" autocomplete="off">
+      <label for="cari-input" class="sr-only">Nama anak</label>
+      <input id="cari-input" type="search" inputmode="search" placeholder="Contoh: Aisyah binti" minlength="3">
+      <button type="submit" class="btn btn-dark">Cari</button>
+    </form>
+    <p class="hint">Taip sekurang-kurangnya 3 huruf daripada nama anak.</p>
+    <div id="cari-hasil" aria-live="polite"></div>
+  </section>
+
+  <!-- JADUAL -->
+  <section id="v-jadual" class="view" aria-labelledby="h-jadual" hidden>
+    <h1 id="h-jadual" class="view-title">Jadual acara</h1>
+    <div id="kat-filter" class="chips" role="group" aria-label="Tapis ikut kategori"></div>
+    <div id="jadual-list"></div>
+  </section>
+
+  <!-- INFO -->
+  <section id="v-info" class="view" aria-labelledby="h-info" hidden>
+    <h1 id="h-info" class="view-title">Info penting</h1>
+    <div id="info-full"></div>
+  </section>
+
+
+</main>
+
+<nav class="tabbar" aria-label="Menu utama">
+  <a href="#utama" data-tab="utama">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+    <span>Utama</span>
+  </a>
+  <a href="#cari" data-tab="cari">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M20 20l-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    <span>Cari anak</span>
+  </a>
+  <a href="#jadual" data-tab="jadual">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 10h16M9 3v4M15 3v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    <span>Jadual</span>
+  </a>
+  <a href="#info" data-tab="info">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 11v5M12 8h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    <span>Info</span>
+  </a>
+</nav>
+
+<script src="assets/js/config.js"></script>
+<script src="assets/js/demo-data.js"></script>
+<script src="assets/js/api.js"></script>
+<script src="assets/js/common.js"></script>
+<script src="assets/js/parent.js"></script>
+</body>
+</html>

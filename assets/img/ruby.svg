@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" role="img" aria-label="Logo Ruby">
+<circle cx="100" cy="100" r="96" fill="#6E0A1E"/>
+<circle cx="100" cy="100" r="86" fill="none" stroke="#F2546E" stroke-width="2" stroke-dasharray="2 6"/>
+<circle cx="100" cy="100" r="76" fill="#FFEAEE"/>
+<polygon points="48,82 70,56 86,82" fill="#F2546E"/>
+<polygon points="70,56 130,56 114,82 86,82" fill="#FFC7D1"/>
+<polygon points="130,56 152,82 114,82" fill="#C8143C"/>
+<polygon points="48,82 86,82 100,150" fill="#C8143C"/>
+<polygon points="86,82 114,82 100,150" fill="#E8324F"/>
+<polygon points="114,82 152,82 100,150" fill="#8E0F28"/>
+<polygon points="86,82 100,56 114,82" fill="#FF8FA2"/>
+<path d="M150 34 L153.5 46.5 L166 50 L153.5 53.5 L150 66 L146.5 53.5 L134 50 L146.5 46.5 Z" fill="#FFFFFF"/>
+</svg>

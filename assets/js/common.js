@@ -1,0 +1,82 @@
+/* Bahagian bersama untuk ketiga-tiga halaman (ibu bapa, guru, admin). */
+(function () {
+  'use strict';
+
+  var RUMAH = {
+    BIRU:   { id: 'BIRU',   permata: 'SAPPHIRE', warna: 'Biru',   gelap: '#0B2E7A', utama: '#1E5BD8', latar: '#EAF1FF', logo: 'assets/img/sapphire.svg' },
+    KUNING: { id: 'KUNING', permata: 'TOPAZ',    warna: 'Kuning', gelap: '#7A4800', utama: '#E39A00', latar: '#FFF6DA', logo: 'assets/img/topaz.svg' },
+    MERAH:  { id: 'MERAH',  permata: 'RUBY',     warna: 'Merah',  gelap: '#6E0A1E', utama: '#C8143C', latar: '#FFEAEE', logo: 'assets/img/ruby.svg' },
+    HIJAU:  { id: 'HIJAU',  permata: 'EMERALD',  warna: 'Hijau',  gelap: '#064E33', utama: '#0E9F63', latar: '#E4F8EE', logo: 'assets/img/emerald.svg' }
+  };
+  var URUTAN_RUMAH = ['BIRU', 'KUNING', 'MERAH', 'HIJAU'];
+  var KAT = { LT: 'LT', A: 'Kategori A · Tahun 1–2', B: 'Kategori B · Tahun 3–4', C: 'Kategori C · Tahun 5–6', D: 'Kategori D · Menengah', TERBUKA: 'Semua rumah' };
+  var KAT_PENDEK = { LT: 'LT', A: 'Kat. A', B: 'Kat. B', C: 'Kat. C', D: 'Kat. D', TERBUKA: 'Terbuka' };
+  var JAN = { L: 'Lelaki', P: 'Perempuan', C: 'Campuran' };
+
+  function $(s, el) { return (el || document).querySelector(s); }
+  function $$(s, el) { return Array.prototype.slice.call((el || document).querySelectorAll(s)); }
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function rumah(id) {
+    return RUMAH[String(id || '').toUpperCase()] ||
+      { id: id, permata: id || '?', warna: id || '', gelap: '#15161A', utama: '#555966', latar: '#EEF0F4', logo: 'assets/img/sapphire.svg' };
+  }
+  function hv(id) { var r = rumah(id); return '--h-dark:' + r.gelap + ';--h-main:' + r.utama + ';--h-bg:' + r.latar; }
+  function namaRumah(id) { var r = rumah(id); return r.permata + ' · Rumah ' + r.warna; }
+
+  function bahagianHari(h) { return h < 12 ? 'pagi' : (h < 14 ? 'tengah hari' : 'petang'); }
+  function masaPapar(t) {
+    if (!t) return '';
+    var p = String(t).split(':'), h = +p[0];
+    return ((h % 12) || 12) + ':' + p[1] + ' ' + bahagianHari(h);
+  }
+  function masaHTML(t) {
+    if (!t) return '<time class="t"></time>';
+    var p = String(t).split(':'), h = +p[0];
+    return '<time class="t" datetime="' + esc(t) + '"><b>' + ((h % 12) || 12) + ':' + esc(p[1]) + '</b><small>' + bahagianHari(h) + '</small></time>';
+  }
+  function jamKemaskini(iso) {
+    var d = iso ? new Date(iso) : new Date();
+    if (isNaN(d)) return '';
+    var h = d.getHours(), m = d.getMinutes();
+    return 'Dikemas kini ' + ((h % 12) || 12) + ':' + (m < 10 ? '0' : '') + m + ' ' + bahagianHari(h);
+  }
+  function tajukAcara(a) { return a.jenis === 'perbarisan' ? a.nama : (a.nama + ' ' + (JAN[a.jantina] || '')).trim(); }
+  function subAcara(a) {
+    return [KAT[a.kategori] || a.kategori, a.jenis !== 'perbarisan' && a.no != null ? 'Acara ' + a.no : ''].filter(Boolean).join(' · ');
+  }
+  function ikutMasa(a, b) { return String(a.masa || '99').localeCompare(String(b.masa || '99')) || (a.no - b.no); }
+  function chevron() {
+    return '<svg class="ev-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  }
+  function pillKeputusan(a) {
+    if (!a.keputusan || !a.keputusan.length) return '';
+    return a.status_keputusan === 'SEMENTARA'
+      ? '<span class="pill pill-sementara">Sementara</span>'
+      : '<span class="pill pill-rasmi">Rasmi</span>';
+  }
+  function papanMarkahHTML(rows) {
+    rows = (rows || []).slice().sort(function (a, b) { return a.kedudukan - b.kedudukan; });
+    var max = Math.max.apply(null, rows.map(function (r) { return r.mata; }).concat([1]));
+    return rows.map(function (r) {
+      var h = rumah(r.id), lead = r.kedudukan === 1 && r.mata > 0;
+      return '<li class="sb-row' + (lead ? ' lead' : '') + '" style="' + hv(r.id) + '">' +
+        '<span class="sb-pos" aria-label="Kedudukan ' + r.kedudukan + '">' + r.kedudukan + '</span>' +
+        '<img class="sb-logo" src="' + h.logo + '" alt="">' +
+        '<div class="sb-name"><strong>' + h.permata + '</strong><span>Rumah ' + h.warna + '</span></div>' +
+        '<div class="sb-pts"><strong>' + esc(r.mata) + '</strong><span>mata</span></div>' +
+        '<div class="sb-bar" aria-hidden="true"><i style="width:' + Math.round(Math.max(0, r.mata) / max * 100) + '%"></i></div></li>';
+    }).join('');
+  }
+
+  window.Sukan = {
+    RUMAH: RUMAH, URUTAN_RUMAH: URUTAN_RUMAH, KAT: KAT, KAT_PENDEK: KAT_PENDEK, JAN: JAN,
+    $: $, $$: $$, esc: esc, rumah: rumah, hv: hv, namaRumah: namaRumah,
+    masaPapar: masaPapar, masaHTML: masaHTML, jamKemaskini: jamKemaskini,
+    tajukAcara: tajukAcara, subAcara: subAcara, ikutMasa: ikutMasa, chevron: chevron,
+    pillKeputusan: pillKeputusan, papanMarkahHTML: papanMarkahHTML
+  };
+})();

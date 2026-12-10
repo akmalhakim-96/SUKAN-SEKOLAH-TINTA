@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" role="img" aria-label="Logo Sapphire">
+<circle cx="100" cy="100" r="96" fill="#0B2E7A"/>
+<circle cx="100" cy="100" r="86" fill="none" stroke="#6FA3FF" stroke-width="2" stroke-dasharray="2 6"/>
+<circle cx="100" cy="100" r="76" fill="#EAF1FF"/>
+<polygon points="150.8,121.1 121.1,150.8 110.7,125.9 125.9,110.7" fill="#0B2E7A"/>
+<polygon points="121.1,150.8 78.9,150.8 89.3,125.9 110.7,125.9" fill="#1E5BD8"/>
+<polygon points="78.9,150.8 49.2,121.1 74.1,110.7 89.3,125.9" fill="#0B2E7A"/>
+<polygon points="49.2,121.1 49.2,78.9 74.1,89.3 74.1,110.7" fill="#1E5BD8"/>
+<polygon points="49.2,78.9 78.9,49.2 89.3,74.1 74.1,89.3" fill="#6FA3FF"/>
+<polygon points="78.9,49.2 121.1,49.2 110.7,74.1 89.3,74.1" fill="#CFE0FF"/>
+<polygon points="121.1,49.2 150.8,78.9 125.9,89.3 110.7,74.1" fill="#6FA3FF"/>
+<polygon points="150.8,78.9 150.8,121.1 125.9,110.7 125.9,89.3" fill="#1E5BD8"/>
+<polygon points="125.9,110.7 110.7,125.9 89.3,125.9 74.1,110.7 74.1,89.3 89.3,74.1 110.7,74.1 125.9,89.3" fill="#3D7BF0"/>
+<polygon points="89.3,74.1 110.7,74.1 100,100" fill="#9CC0FF"/>
+<path d="M150 34 L153.5 46.5 L166 50 L153.5 53.5 L150 66 L146.5 53.5 L134 50 L146.5 46.5 Z" fill="#FFFFFF"/>
+</svg>

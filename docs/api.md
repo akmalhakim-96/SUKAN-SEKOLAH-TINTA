@@ -1,0 +1,73 @@
+# Kontrak data web ↔ Apps Script
+
+Web memanggil satu Apps Script Web App (`API_URL`, berakhir `/exec`).
+Semua jawapan JSON. Ralat: `{ "ralat": "mesej untuk pengguna" }`.
+
+- Bacaan awam guna **GET** `?action=...`
+- Tindakan guru/admin guna **POST** dengan badan JSON dan `Content-Type: text/plain`
+  (elak CORS preflight).
+
+## Rahsia (Script Properties, bukan dalam repo)
+
+| Kunci | Isi |
+|---|---|
+| `KOD_BIRU`, `KOD_KUNING`, `KOD_MERAH`, `KOD_HIJAU` | Kod rumah untuk guru |
+| `KOD_ADMIN` | Kod admin |
+| `GOD_MASTER` | Password God Master |
+| `TELEGRAM_TOKEN`, `TELEGRAM_CHAT_ID` | Bot peribadi Sir Akmal |
+| `MASTER_ID`, `ADMIN_ID`, `SHEET_BIRU`… | ID Google Sheet |
+
+## GET `?action=awam`
+
+```json
+{
+  "dikemaskini": "2027-03-14T02:43:00Z",
+  "info": { "tarikh": "…", "masa": "…", "lokasi": "…", "petaUrl": "https://…",
+            "pakaian": { "BIRU": "…", "KUNING": "…", "MERAH": "…", "HIJAU": "…" }, "nota": ["…"] },
+  "tetapanMata": { "individu": [10,7,5,3], "berpasukan": [20,14,10,6], "perbarisanPenuh": 200, "hadAcara": 3 },
+  "rumah": [ { "id": "BIRU", "mata": 237, "kedudukan": 1 } ],
+  "sementara": 1,
+  "acara": [ {
+    "no": 1, "nama": "50M", "jantina": "L|P|C", "kategori": "LT|A|B|C|D|TERBUKA",
+    "jenis": "individu|berpasukan|perbarisan", "masa": "08:00", "kuota": 2,
+    "status": "akan|berlangsung|selesai",
+    "status_keputusan": "SEMENTARA|RASMI", "dikunci": false, "dihantar": "ISO masa dihantar ke Telegram",
+    "keputusan": [ { "kedudukan": 1, "rumah": "HIJAU", "nama": "…", "catatan": "8.9s", "mata": 10, "markah": 182 } ]
+  } ],
+  "peraturan": [ { "tajuk": "…", "isi": ["…"] } ],
+  "rekod": [ { "acara": "…", "catatan": "12.4s", "nama": "…", "rumah": "", "tahun": "2023",
+               "baru": { "catatan": "12.1s", "nama": "…", "rumah": "MERAH" } } ]
+}
+```
+
+`mata` dikira oleh pelayan daripada `tetapanMata` (perbarisan: `markah`).
+**Jangan** pulangkan senarai murid dalam `awam`.
+
+## GET `?action=cari&q=…`
+
+Minimum 3 huruf. Pulangkan **paling banyak 5** murid.
+
+```json
+{ "hasil": [ { "nama": "…", "kelas": "…", "kategori": "A", "jantina": "L", "rumah": "BIRU",
+               "acara": [1, 7], "adikBeradik": [ { "nama": "…", "kelas": "…", "kategori": "B", "jantina": "P", "rumah": "MERAH", "acara": [6] } ] } ] }
+```
+
+## POST `{ action: "guru", kod, rumah }`
+
+`rumah` (dari pautan) mesti sepadan dengan kod. Pulangkan ahli rumah itu sahaja.
+
+```json
+{ "rumah": "BIRU", "ahli": [ { "nama": "…", "kelas": "…", "kategori": "A", "jantina": "L", "acara": [1, 7] } ] }
+```
+
+## POST tindakan admin (semua perlu `kod` = `KOD_ADMIN`)
+
+| action | Medan lain | Nota |
+|---|---|---|
+| `admin` | — | `{ "murid": [ …semua murid, dengan "rumah" dan "acara" ] }` |
+| `statusAcara` | `no`, `status` | Tanda acara `berlangsung` (yang lain automatik berhenti) |
+| `keputusan` | `no`, `keputusan[]`, `godMaster` | Kali pertama: SEMENTARA → Telegram (Lulus/Gagal, auto RASMI 30 minit). Pinda: perlu `godMaster` |
+| `perbarisan` | `godMaster`, `markah{BIRU..}` | Perlu `godMaster` |
+| `tetapanMata` | `godMaster`, `tetapan{}` | Perlu `godMaster`; kira semula semua |
+
+Setiap tindakan sensitif dicatat dalam tab Log (siapa, apa, bila).

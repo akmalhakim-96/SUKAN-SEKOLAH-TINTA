@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" role="img" aria-label="Logo Emerald">
+<circle cx="100" cy="100" r="96" fill="#064E33"/>
+<circle cx="100" cy="100" r="86" fill="none" stroke="#46D195" stroke-width="2" stroke-dasharray="2 6"/>
+<circle cx="100" cy="100" r="76" fill="#E4F8EE"/>
+<polygon points="72,45 128,45 114,63 86,63" fill="#C6F5DE"/>
+<polygon points="140,57 140,143 122,129 122,71" fill="#0E9F63"/>
+<polygon points="128,155 72,155 86,137 114,137" fill="#064E33"/>
+<polygon points="60,143 60,57 78,71 78,129" fill="#46D195"/>
+<polygon points="128,45 140,57 122,71 114,63" fill="#7FE3B6"/>
+<polygon points="140,143 128,155 114,137 122,129" fill="#0A7A4B"/>
+<polygon points="72,155 60,143 78,129 86,137" fill="#0E9F63"/>
+<polygon points="60,57 72,45 86,63 78,71" fill="#9CEDC8"/>
+<polygon points="86,63 114,63 122,71 122,129 114,137 86,137 78,129 78,71" fill="#1DB874"/>
+<polygon points="86,63 114,63 122,71 78,71" fill="#5FDCA4"/>
+<path d="M152 30 L155.5 42.5 L168 46 L155.5 49.5 L152 62 L148.5 49.5 L136 46 L148.5 42.5 Z" fill="#FFFFFF"/>
+</svg>

@@ -1,0 +1,310 @@
+/* Halaman IBU BAPA — awam, tanpa login */
+(function () {
+  'use strict';
+  var C = window.SUKAN_CONFIG || {};
+  var API = window.SukanAPI;
+  var S = window.Sukan, $ = S.$, esc = S.esc;
+  var BELUM = '<span class="placeholder">Belum disahkan</span>';
+
+  var DATA = null;
+  var filterKat = 'SEMUA';
+  var hasilCari = [];
+
+  function cariAcara(no) {
+    var list = (DATA && DATA.acara) || [];
+    for (var i = 0; i < list.length; i++) if (String(list[i].no) === String(no)) return list[i];
+    return null;
+  }
+  function pillStatus(a) {
+    if (a.status === 'berlangsung') return '<span class="pill pill-live">Berlangsung</span>';
+    if (a.status === 'selesai' && !(a.keputusan && a.keputusan.length)) return '<span class="pill pill-done">Selesai</span>';
+    return '';
+  }
+  function urlAwam() { return C.URL_AWAM || location.href.split('#')[0]; }
+  function kongsiWA(teks) {
+    window.open('https://wa.me/?text=' + encodeURIComponent(teks + '\n\n' + urlAwam()), '_blank', 'noopener');
+  }
+
+  // ---------- UTAMA ----------
+  function renderLive() {
+    var list = DATA.acara.slice().sort(S.ikutMasa);
+    var now = list.filter(function (a) { return a.status === 'berlangsung'; });
+    var next = list.filter(function (a) { return a.status === 'akan'; }).slice(0, 2);
+    var html;
+    if (now.length) {
+      html = '<div class="card live"><span class="live-label"><span class="dot" aria-hidden="true"></span>Sedang berlangsung</span>' +
+        now.map(function (a) {
+          return '<p class="live-now">' + esc(S.tajukAcara(a)) + '</p><p class="live-sub">' + esc(S.subAcara(a)) + '</p>';
+        }).join('');
+    } else if (next.length && !list.some(function (a) { return a.status === 'selesai'; })) {
+      html = '<div class="card live"><span class="live-label">Belum bermula</span>' +
+        '<p class="live-now">Acara pertama ' + esc(S.masaPapar(next[0].masa)) + '</p><p class="live-sub">' + esc(S.tajukAcara(next[0])) + '</p>';
+      next = next.slice(1);
+    } else if (!next.length) {
+      html = '<div class="card live done"><span class="live-label">Tamat</span><p class="live-now">Semua acara telah selesai</p><p class="live-sub">Terima kasih kerana bersama kami.</p>';
+    } else {
+      html = '<div class="card live"><span class="live-label">Rehat seketika</span><p class="live-now">Acara seterusnya ' + esc(S.masaPapar(next[0].masa)) + '</p>';
+    }
+    if (next.length) {
+      html += '<div class="live-next"><span class="live-next-label">Seterusnya</span><ul>' + next.map(function (a) {
+        return '<li><time>' + esc(S.masaPapar(a.masa)) + '</time><span>' + esc(S.tajukAcara(a)) + ' · ' + esc(S.KAT_PENDEK[a.kategori] || a.kategori) + '</span></li>';
+      }).join('') + '</ul></div>';
+    }
+    $('#live').innerHTML = html + '</div>';
+  }
+
+  function renderPapanMarkah() {
+    $('#scoreboard').innerHTML = S.papanMarkahHTML(DATA.rumah);
+    $('#updated').textContent = S.jamKemaskini(DATA.dikemaskini);
+    var note = $('#sb-note');
+    if (DATA.sementara > 0) {
+      note.hidden = false;
+      note.textContent = 'Termasuk ' + DATA.sementara + ' keputusan sementara yang belum disahkan.';
+    } else note.hidden = true;
+  }
+
+  function renderInfoMini() {
+    var i = DATA.info || {};
+    $('#info-mini').innerHTML = '<div class="card"><div class="card-head"><h2>Info ringkas</h2><a href="#info" class="updated">Info lanjut</a></div>' +
+      '<dl class="facts">' +
+      '<div><dt>Tarikh</dt><dd>' + (i.tarikh ? esc(i.tarikh) : BELUM) + '</dd></div>' +
+      '<div><dt>Lokasi</dt><dd>' + (i.lokasi ? esc(i.lokasi) : BELUM) + '</dd></div>' +
+      '</dl></div>';
+  }
+
+  // ---------- CARI ----------
+  function keputusanAnak(a, k) {
+    if (!a || !a.keputusan) return null;
+    var n = API.norm(k.nama);
+    for (var i = 0; i < a.keputusan.length; i++) {
+      var r = a.keputusan[i];
+      if (a.jenis === 'individu' ? API.norm(r.nama) === n : r.rumah === k.rumah) return r;
+    }
+    return null;
+  }
+  function kadAnak(k, idx) {
+    var h = S.rumah(k.rumah);
+    var ev = (k.acara || []).map(cariAcara).filter(Boolean).sort(S.ikutMasa);
+    var html = '<article class="card kid" style="' + S.hv(k.rumah) + '">' +
+      '<div class="kid-head"><img src="' + h.logo + '" alt="">' +
+      '<div><div class="kid-name">' + esc(k.nama) + '</div>' +
+      '<div class="kid-meta">' + esc(k.kelas || '') + (k.kategori ? ' · ' + esc(S.KAT_PENDEK[k.kategori] || k.kategori) : '') + '</div>' +
+      '<div class="kid-house">' + esc(S.namaRumah(k.rumah)) + '</div></div></div>';
+    if (!ev.length) {
+      html += '<p class="kid-none">Belum didaftarkan dalam mana-mana acara.</p>';
+    } else {
+      html += '<ul class="kid-events">' + ev.map(function (a) {
+        var r = keputusanAnak(a, k);
+        var side = r ? '<span class="pill pill-place">Tempat ' + r.kedudukan + (a.status_keputusan === 'SEMENTARA' ? '*' : '') + '</span>' : pillStatus(a);
+        return '<li class="kid-ev">' + S.masaHTML(a.masa) +
+          '<div><strong>' + esc(S.tajukAcara(a)) + '</strong><span class="sub">' + esc(S.subAcara(a)) + '</span></div>' + side + '</li>';
+      }).join('') + '</ul>';
+      if (ev.some(function (a) { return a.status_keputusan === 'SEMENTARA' && keputusanAnak(a, k); })) {
+        html += '<p class="note">* Keputusan sementara, menunggu pengesahan.</p>';
+      }
+      html += '<div class="share-row"><button type="button" class="btn btn-ghost btn-sm" data-share="anak" data-idx="' + idx + '">Kongsi ke WhatsApp</button></div>';
+    }
+    return html + '</article>';
+  }
+
+  var tCari = null, cariSiri = 0;
+  function jalankanCari(q) {
+    q = String(q || '').trim();
+    var out = $('#cari-hasil');
+    if (API.norm(q).replace(/ /g, '').length < 3) { out.innerHTML = ''; return; }
+    var siri = ++cariSiri;
+    out.innerHTML = '<p class="empty">Mencari…</p>';
+    API.cari(q).then(function (d) {
+      if (siri !== cariSiri) return;
+      var hasil = d.hasil || [];
+      hasilCari = [];
+      if (!hasil.length) {
+        out.innerHTML = '<p class="empty">Tiada nama sepadan.<br>Cuba taip sebahagian nama sahaja, contohnya nama pertama.</p>';
+        return;
+      }
+      var html = '', dah = {};
+      hasil.forEach(function (k) {
+        if (dah[k.nama]) return;
+        dah[k.nama] = 1;
+        hasilCari.push(k); html += kadAnak(k, hasilCari.length - 1);
+        var adik = (k.adikBeradik || []).filter(function (s) { return !dah[s.nama]; });
+        if (adik.length) {
+          html += '<p class="sib-title">Adik-beradik ' + esc(k.nama.split(' ')[0]) + '</p>';
+          adik.forEach(function (s) { dah[s.nama] = 1; hasilCari.push(s); html += kadAnak(s, hasilCari.length - 1); });
+        }
+      });
+      if (hasil.length >= 5) html += '<p class="note">Hanya 5 nama pertama ditunjukkan. Taip nama yang lebih lengkap.</p>';
+      out.innerHTML = html;
+    }).catch(function (e) {
+      if (siri !== cariSiri) return;
+      out.innerHTML = '<p class="empty">Carian gagal: ' + esc(e.message) + '</p>';
+    });
+  }
+
+  // ---------- JADUAL ----------
+  function renderPenapis() {
+    var ada = {};
+    DATA.acara.forEach(function (a) { if (S.KAT_PENDEK[a.kategori] && a.kategori !== 'TERBUKA') ada[a.kategori] = 1; });
+    var pilihan = ['SEMUA'].concat(['LT', 'A', 'B', 'C', 'D'].filter(function (k) { return ada[k]; }));
+    $('#kat-filter').innerHTML = pilihan.map(function (k) {
+      return '<button type="button" class="chip" data-kat="' + k + '" aria-pressed="' + (k === filterKat) + '">' +
+        (k === 'SEMUA' ? 'Semua' : (k === 'LT' ? 'LT' : 'Kategori ' + k)) + '</button>';
+    }).join('');
+  }
+  function senaraiKeputusan(a) {
+    var why = a.status_keputusan === 'SEMENTARA' ? 'Menunggu pengesahan' : 'Telah disahkan';
+    return '<div class="res-status"><span class="why">' + why + '</span></div>' +
+      '<ol class="results">' + a.keputusan.slice().sort(function (x, y) { return x.kedudukan - y.kedudukan; }).map(function (r) {
+        var h = S.rumah(r.rumah);
+        var siapa = a.jenis === 'individu' && r.nama ? r.nama : 'Rumah ' + h.warna;
+        return '<li class="res" style="' + S.hv(r.rumah) + '"><span class="res-pos">' + esc(r.kedudukan) + '</span>' +
+          '<img src="' + h.logo + '" alt="">' +
+          '<div class="res-who"><strong>' + esc(h.permata) + '</strong><span>' + esc(siapa) + (r.catatan ? ' · ' + esc(r.catatan) : '') + '</span></div>' +
+          '<span class="res-pts">+' + esc(r.mata) + '</span></li>';
+      }).join('') + '</ol>' +
+      '<button type="button" class="btn btn-ghost btn-sm" style="margin-top:10px" data-share="acara" data-no="' + esc(a.no) + '">Kongsi keputusan</button>';
+  }
+  function renderJadual() {
+    var terbuka = {};
+    S.$$('#jadual-list details[open]').forEach(function (d) { terbuka[d.getAttribute('data-no')] = 1; });
+    var list = DATA.acara.filter(function (a) {
+      return filterKat === 'SEMUA' || a.kategori === filterKat || a.kategori === 'TERBUKA';
+    }).sort(S.ikutMasa);
+    if (!list.length) { $('#jadual-list').innerHTML = '<p class="empty">Tiada acara.</p>'; return; }
+    $('#jadual-list').innerHTML = '<div class="ev-list">' + list.map(function (a) {
+      var kepala = S.masaHTML(a.masa) +
+        '<div class="ev-title"><strong>' + esc(S.tajukAcara(a)) + '</strong><span>' + esc(S.subAcara(a)) + '</span></div>';
+      var cls = 'ev' + (a.status === 'berlangsung' ? ' is-live' : '');
+      if (a.keputusan && a.keputusan.length) {
+        return '<details class="' + cls + '" data-no="' + esc(a.no) + '"' + (terbuka[a.no] ? ' open' : '') + '><summary>' + kepala +
+          '<span class="ev-side">' + S.pillKeputusan(a) + S.chevron() + '</span></summary>' +
+          '<div class="ev-body">' + senaraiKeputusan(a) + '</div></details>';
+      }
+      return '<div class="' + cls + '"><div class="ev-row">' + kepala + '<span class="ev-side">' + pillStatus(a) + '</span></div></div>';
+    }).join('') + '</div>';
+  }
+
+  // ---------- INFO ----------
+  function renderInfo() {
+    var i = DATA.info || {}, t = DATA.tetapanMata || {};
+    var html = '<div class="card"><h2 class="mb">Maklumat penting</h2><dl class="facts">' +
+      '<div><dt>Tarikh</dt><dd>' + (i.tarikh ? esc(i.tarikh) : BELUM) + '</dd></div>' +
+      '<div><dt>Masa</dt><dd>' + (i.masa ? esc(i.masa) : BELUM) + '</dd></div>' +
+      '<div><dt>Lokasi</dt><dd>' + (i.lokasi ? esc(i.lokasi) : BELUM) +
+      (i.petaUrl && /^https:\/\//.test(i.petaUrl) ? '<br><a href="' + esc(i.petaUrl) + '" target="_blank" rel="noopener">Buka peta</a>' : '') + '</dd></div>' +
+      '</dl>' + ((i.nota || []).length ? '<ul class="bullets">' + i.nota.map(function (n) { return '<li>' + esc(n) + '</li>'; }).join('') + '</ul>' : '') + '</div>';
+
+    var p = i.pakaian || {};
+    html += '<div class="card"><h2 class="mb">Pakaian</h2><ul class="houses">' + S.URUTAN_RUMAH.map(function (id) {
+      var h = S.rumah(id);
+      return '<li style="' + S.hv(id) + '"><img src="' + h.logo + '" alt=""><div><strong>' + h.permata + ' · Rumah ' + h.warna + '</strong><span>' +
+        (p[id] ? esc(p[id]) : BELUM) + '</span></div></li>';
+    }).join('') + '</ul></div>';
+
+    var ind = t.individu || [], ber = t.berpasukan || [];
+    html += '<div class="card"><h2 class="mb">Cara mata dikira</h2><dl class="facts">' +
+      '<div><dt>Individu</dt><dd>' + ind.map(function (m, x) { return 'Tempat ' + (x + 1) + ': ' + esc(m); }).join(' · ') + '</dd></div>' +
+      '<div><dt>Pasukan</dt><dd>' + ber.map(function (m, x) { return 'Tempat ' + (x + 1) + ': ' + esc(m); }).join(' · ') + '</dd></div>' +
+      '<div><dt>Perbarisan</dt><dd>Markah penuh ' + esc(t.perbarisanPenuh || 200) + ', masuk terus ke jumlah mata rumah</dd></div>' +
+      '</dl></div>';
+
+    var per = DATA.peraturan || [];
+    html += '<div class="card"><h2 class="mb-s">Peraturan acara</h2>' + (per.length ? per.map(function (r) {
+      return '<details class="acc"><summary>' + esc(r.tajuk) + S.chevron() + '</summary><ul>' +
+        (r.isi || []).map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></details>';
+    }).join('') : '<p class="placeholder pad">Peraturan akan dikemas kini.</p>') + '</div>';
+
+    var rek = DATA.rekod || [];
+    html += '<div class="card"><h2 class="mb">Rekod sekolah</h2>' + (rek.length ? '<ul class="records">' + rek.map(function (r) {
+      if (r.baru) {
+        var hb = S.rumah(r.baru.rumah);
+        return '<li class="rec new"><div class="rec-top"><strong>' + esc(r.acara) + '</strong><span class="pill pill-record">Rekod baharu</span></div>' +
+          '<p class="rec-mark">' + esc(r.baru.catatan) + '</p><p class="rec-who">' + esc(r.baru.nama) + (r.baru.rumah ? ' · ' + esc(hb.permata) : '') + '</p>' +
+          '<p class="rec-old">Rekod lama: <s>' + esc(r.catatan) + '</s>' + (r.tahun ? ' (' + esc(r.tahun) + ')' : '') + '</p></li>';
+      }
+      return '<li class="rec"><div class="rec-top"><strong>' + esc(r.acara) + '</strong></div><p class="rec-mark">' + esc(r.catatan) + '</p>' +
+        '<p class="rec-who">' + [r.nama, r.tahun].filter(Boolean).map(esc).join(' · ') + '</p></li>';
+    }).join('') + '</ul>' : '<p class="placeholder">Data rekod akan dikemas kini.</p>') + '</div>';
+
+    $('#info-full').innerHTML = html;
+  }
+
+  // ---------- Navigasi ----------
+  var VIEWS = ['utama', 'cari', 'jadual', 'info'];
+  function tukarView() {
+    var v = (location.hash || '#utama').slice(1);
+    if (VIEWS.indexOf(v) < 0) v = 'utama';
+    VIEWS.forEach(function (x) { $('#v-' + x).hidden = x !== v; });
+    S.$$('.tabbar a').forEach(function (a) {
+      if (a.getAttribute('data-tab') === v) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+    });
+    if (v === 'cari') setTimeout(function () { var i = $('#cari-input'); if (i && !i.value) i.focus(); }, 50);
+    window.scrollTo(0, 0);
+  }
+
+  // ---------- Muat data ----------
+  function renderSemua() {
+    renderLive(); renderPapanMarkah(); renderInfoMini();
+    renderPenapis(); renderJadual(); renderInfo();
+  }
+  function muat() {
+    return API.awam().then(function (d) {
+      DATA = d;
+      if (!DATA.acara) DATA.acara = [];
+      renderSemua();
+    }).catch(function (e) {
+      if (DATA) return; // kekalkan data lama jika muat semula gagal
+      $('#live').innerHTML = '<div class="card"><p><strong>Tidak dapat memuat data.</strong></p><p class="note">' + esc(e.message) +
+        '</p><button type="button" class="btn btn-dark btn-sm mt" id="cuba-lagi">Cuba lagi</button></div>';
+    });
+  }
+
+  // ---------- Peristiwa ----------
+  document.addEventListener('click', function (e) {
+    var t = e.target.closest('button, a');
+    if (!t) return;
+    if (t.id === 'cuba-lagi') { muat(); return; }
+    if (t.hasAttribute('data-kat')) { filterKat = t.getAttribute('data-kat'); renderPenapis(); renderJadual(); return; }
+    var s = t.getAttribute('data-share');
+    if (s === 'markah' && DATA) {
+      var rows = DATA.rumah.slice().sort(function (a, b) { return a.kedudukan - b.kedudukan; });
+      kongsiWA('Hari Sukan 2027 · Sekolah Tinta\nKedudukan terkini:\n' + rows.map(function (r) {
+        var h = S.rumah(r.id); return r.kedudukan + '. ' + h.permata + ' (Rumah ' + h.warna + '): ' + r.mata + ' mata';
+      }).join('\n') + (DATA.sementara ? '\n(termasuk keputusan sementara)' : ''));
+    } else if (s === 'anak') {
+      var k = hasilCari[+t.getAttribute('data-idx')];
+      if (!k) return;
+      var ev = (k.acara || []).map(cariAcara).filter(Boolean).sort(S.ikutMasa);
+      kongsiWA('Hari Sukan 2027 · Sekolah Tinta\n' + k.nama + ' (' + S.rumah(k.rumah).permata + ')\n' + ev.map(function (a) {
+        var r = keputusanAnak(a, k);
+        return S.masaPapar(a.masa) + ' · ' + S.tajukAcara(a) + ' ' + (S.KAT_PENDEK[a.kategori] || '') + (r ? ' · Tempat ' + r.kedudukan : '');
+      }).join('\n'));
+    } else if (s === 'acara') {
+      var a = cariAcara(t.getAttribute('data-no'));
+      if (!a || !a.keputusan) return;
+      kongsiWA('Hari Sukan 2027 · ' + S.tajukAcara(a) + ' (' + (S.KAT_PENDEK[a.kategori] || a.kategori) + ')\nKeputusan ' +
+        (a.status_keputusan === 'SEMENTARA' ? 'sementara' : 'rasmi') + ':\n' +
+        a.keputusan.slice().sort(function (x, y) { return x.kedudukan - y.kedudukan; }).map(function (r) {
+          var h = S.rumah(r.rumah);
+          return r.kedudukan + '. ' + h.permata + (a.jenis === 'individu' && r.nama ? ': ' + r.nama : '') + (r.catatan ? ' (' + r.catatan + ')' : '');
+        }).join('\n'));
+    }
+  });
+  document.addEventListener('submit', function (e) {
+    if (e.target.id === 'cari-form') { e.preventDefault(); clearTimeout(tCari); jalankanCari($('#cari-input').value); }
+  });
+  document.addEventListener('input', function (e) {
+    if (e.target.id === 'cari-input') {
+      clearTimeout(tCari);
+      var v = e.target.value;
+      tCari = setTimeout(function () { jalankanCari(v); }, 450);
+    }
+  });
+  window.addEventListener('hashchange', tukarView);
+
+  // ---------- Mula ----------
+  if (API.demo) $('#demo-bar').hidden = false;
+  tukarView();
+  muat();
+  setInterval(function () { if (!document.hidden) muat(); }, Math.max(20, C.REFRESH_SAAT || 60) * 1000);
+})();

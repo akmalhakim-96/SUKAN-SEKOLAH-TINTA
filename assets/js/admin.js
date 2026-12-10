@@ -1,0 +1,433 @@
+/* Halaman ADMIN — perlu kod admin. Tindakan sensitif perlu password God Master. */
+(function () {
+  'use strict';
+  var API = window.SukanAPI;
+  var S = window.Sukan, $ = S.$, esc = S.esc;
+  var KUNCI_SESI = 'sukan_admin';
+  var AUTO_RASMI_MINIT = 30;
+
+  var kod = null;
+  var DATA = null, MURID = [];
+  var tab = 'ringkasan';
+  var flash = null;            // { jenis: 'ok'|'bad', teks }
+  var edit = null;             // { no, baris: [{rumah,nama,catatan}], god }
+  var penyKat = 'SEMUA';
+  var godPerb = '', godTetapan = '';
+
+  var TABS = [
+    ['ringkasan', 'Ringkasan'], ['keputusan', 'Keputusan'], ['penyertaan', 'Penyertaan'],
+    ['perbarisan', 'Perbarisan'], ['tetapan', 'Tetapan']
+  ];
+
+  // ---------- Pembantu ----------
+  function cariAcara(no) {
+    var list = (DATA && DATA.acara) || [];
+    for (var i = 0; i < list.length; i++) if (String(list[i].no) === String(no)) return list[i];
+    return null;
+  }
+  function peserta(no, rumahId) {
+    var urut = S.URUTAN_RUMAH;
+    return MURID.filter(function (m) { return m.acara.indexOf(no) >= 0 && (!rumahId || m.rumah === rumahId); })
+      .sort(function (a, b) { return (urut.indexOf(a.rumah) - urut.indexOf(b.rumah)) || (a.nama < b.nama ? -1 : 1); });
+  }
+  function jam(iso, tambahMinit) {
+    var d = new Date(new Date(iso).getTime() + (tambahMinit || 0) * 60000);
+    return S.masaPapar((d.getHours() < 10 ? '0' : '') + d.getHours() + ':' + (d.getMinutes() < 10 ? '0' : '') + d.getMinutes());
+  }
+  function setFlash(jenis, teks) { flash = { jenis: jenis, teks: teks }; }
+  function flashHTML() {
+    if (!flash) return '';
+    var h = '<div class="flash flash-' + flash.jenis + '" role="status">' + esc(flash.teks) + '</div>';
+    flash = null;
+    return h;
+  }
+  function houseLogo(id, cls) { return '<img class="' + (cls || 'mini-logo') + '" src="' + S.rumah(id).logo + '" alt="">'; }
+
+  // ---------- Log masuk ----------
+  function renderLogin(ralat) {
+    $('#admin-tabs').hidden = true; $('#admin-keluar').hidden = true;
+    $('#admin-app').innerHTML = '<div class="card"><form id="admin-form" class="login">' +
+      '<p>Masukkan kod admin.</p><label for="admin-kod">Kod admin</label>' +
+      '<input id="admin-kod" type="password" autocomplete="off" autocapitalize="characters" spellcheck="false" required>' +
+      (ralat ? '<p class="err" role="alert">' + esc(ralat) + '</p>' : '') +
+      '<button type="submit" class="btn btn-dark">Masuk</button>' +
+      (API.demo ? '<p class="demo-codes">Mod contoh: kod <code>DEMO-ADMIN</code>, password God Master <code>DEMO-GOD</code>.</p>' : '') +
+      '</form></div>';
+  }
+  function masuk(k) {
+    $('#admin-app').innerHTML = '<p class="empty">Memuatkan…</p>';
+    kod = k;
+    return muat().then(function () {
+      try { sessionStorage.setItem(KUNCI_SESI, k); } catch (e) { /* abaikan */ }
+      $('#admin-tabs').hidden = false; $('#admin-keluar').hidden = false;
+      render();
+    }).catch(function (e) {
+      kod = null;
+      try { sessionStorage.removeItem(KUNCI_SESI); } catch (x) { /* abaikan */ }
+      renderLogin(e.message);
+    });
+  }
+  function muat() {
+    return Promise.all([API.awam(), API.admin(kod)]).then(function (r) { DATA = r[0]; MURID = r[1].murid || []; });
+  }
+
+  // ---------- Render utama ----------
+  function render() {
+    $('#admin-tabs').innerHTML = TABS.map(function (t) {
+      return '<button type="button" class="chip" data-tab="' + t[0] + '" aria-pressed="' + (tab === t[0]) + '">' + t[1] + '</button>';
+    }).join('');
+    var adaFlash = !!flash;
+    var html = flashHTML();
+    if (tab === 'ringkasan') html += viewRingkasan();
+    else if (tab === 'keputusan') html += viewKeputusan();
+    else if (tab === 'penyertaan') html += viewPenyertaan();
+    else if (tab === 'perbarisan') html += viewPerbarisan();
+    else html += viewTetapan();
+    $('#admin-app').innerHTML = html;
+    if (adaFlash) window.scrollTo(0, 0);
+  }
+
+  // ---------- RINGKASAN ----------
+  function viewRingkasan() {
+    var had = (DATA.tetapanMata && DATA.tetapanMata.hadAcara) || 0;
+    var acaraKuota = DATA.acara.filter(function (a) { return a.kuota; });
+    var lengkap = acaraKuota.filter(function (a) {
+      return S.URUTAN_RUMAH.every(function (r) { return peserta(a.no, r).length >= a.kuota; });
+    }).length;
+    var tiada = MURID.filter(function (m) { return !m.acara.length; });
+    var lebih = had ? MURID.filter(function (m) { return m.acara.length > had; }).length : 0;
+    var menunggu = DATA.acara.filter(function (a) { return a.keputusan && a.keputusan.length && a.status_keputusan === 'SEMENTARA'; });
+    var live = DATA.acara.filter(function (a) { return a.status === 'berlangsung'; });
+
+    var html = '<div class="card"><div class="card-head"><h2>Papan Markah</h2><span class="updated">' + esc(S.jamKemaskini(DATA.dikemaskini)) + '</span></div>' +
+      '<ol class="scoreboard">' + S.papanMarkahHTML(DATA.rumah) + '</ol>' +
+      (DATA.sementara ? '<p class="note">Termasuk ' + DATA.sementara + ' keputusan sementara.</p>' : '') + '</div>';
+
+    html += '<div class="card"><h2 class="mb">Persediaan</h2><div class="stats">' +
+      '<div class="stat' + (lengkap < acaraKuota.length ? ' warn' : ' good') + '"><strong>' + lengkap + '/' + acaraKuota.length + '</strong><span>Acara cukup kuota (4 rumah)</span></div>' +
+      '<div class="stat' + (tiada.length ? ' warn' : ' good') + '"><strong>' + tiada.length + '</strong><span>Murid belum ada acara</span></div>' +
+      '<div class="stat' + (lebih ? ' warn' : ' good') + '"><strong>' + lebih + '</strong><span>Melebihi had ' + had + ' acara</span></div></div>' +
+      '<ul class="house-split">' + S.URUTAN_RUMAH.map(function (r) {
+        var n = tiada.filter(function (m) { return m.rumah === r; }).length;
+        var jumlah = MURID.filter(function (m) { return m.rumah === r; }).length;
+        return '<li style="' + S.hv(r) + '">' + houseLogo(r) + '<span><strong>' + S.rumah(r).permata + '</strong> · ' + n + ' daripada ' + jumlah + ' belum ada acara</span></li>';
+      }).join('') + '</ul></div>';
+
+    html += '<div class="card"><h2 class="mb">Sedang berlangsung</h2>' + (live.length ? live.map(function (a) {
+      return '<p><strong>' + esc(S.tajukAcara(a)) + '</strong><br><span class="note">' + esc(S.subAcara(a)) + '</span></p>';
+    }).join('') : '<p class="placeholder">Tiada acara ditanda sedang berlangsung.</p>') +
+      '<button type="button" class="btn btn-ghost btn-sm mt" data-tab="keputusan">Urus acara & keputusan</button></div>';
+
+    html += '<div class="card"><h2 class="mb">Menunggu kelulusan Sir Akmal</h2>' + (menunggu.length ? '<ul class="quota">' + menunggu.map(function (a) {
+      return '<li><div><strong>' + esc(S.tajukAcara(a)) + ' · ' + esc(S.KAT_PENDEK[a.kategori] || '') + '</strong><span class="sub">' + statusKelulusan(a) + '</span></div>' +
+        (a.dikunci ? '<span class="pill pill-bad">Ditolak</span>' : '<span class="pill pill-sementara">Sementara</span>') + '</li>';
+    }).join('') + '</ul>' : '<p class="placeholder">Tiada keputusan menunggu.</p>') + '</div>';
+    return html;
+  }
+  function statusKelulusan(a) {
+    if (a.dikunci) return 'Ditolak oleh Sir Akmal. Semak semula dan pinda dengan password God Master.';
+    if (a.dihantar) return 'Dihantar ' + esc(jam(a.dihantar)) + ' · auto RASMI ' + esc(jam(a.dihantar, AUTO_RASMI_MINIT)) + ' jika tiada tindakan';
+    return 'Menunggu tindakan Sir Akmal di Telegram';
+  }
+
+  // ---------- KEPUTUSAN ----------
+  function viewKeputusan() {
+    var list = DATA.acara.slice().sort(S.ikutMasa);
+    return '<p class="hint mb">Tekan <strong>Mula</strong> bila acara bermula supaya ibu bapa nampak "Sedang berlangsung". Masukkan keputusan selepas tamat.</p>' +
+      '<div class="ev-list">' + list.map(function (a) {
+        var ada = a.keputusan && a.keputusan.length;
+        var pills = (a.status === 'berlangsung' ? '<span class="pill pill-live">Berlangsung</span>' : '') +
+          (ada ? (a.dikunci ? '<span class="pill pill-bad">Ditolak</span>' : S.pillKeputusan(a)) : '');
+        var html = '<div class="ev adm-ev' + (a.status === 'berlangsung' ? ' is-live' : '') + '" id="ev-' + esc(a.no) + '"><div class="ev-row">' + S.masaHTML(a.masa) +
+          '<div class="ev-title"><strong>' + esc(S.tajukAcara(a)) + '</strong><span>' + esc(S.subAcara(a)) + '</span></div><span class="ev-side">' + pills + '</span></div>';
+        html += '<div class="ev-body">';
+        if (ada) html += hasilHTML(a, a.status_keputusan === 'SEMENTARA' || (edit && String(edit.no) === String(a.no)));
+        if (edit && String(edit.no) === String(a.no)) {
+          html += editorHTML(a);
+        } else {
+          html += '<div class="actions">';
+          if (a.jenis === 'perbarisan') {
+            html += '<button type="button" class="btn btn-ghost btn-sm" data-tab="perbarisan">Isi markah perbarisan</button>';
+          } else {
+            if (a.status === 'akan') html += '<button type="button" class="btn btn-ghost btn-sm" data-mula="' + esc(a.no) + '">Mula</button>';
+            if (a.status !== 'akan' || ada) html += '<button type="button" class="btn ' + (ada ? 'btn-ghost' : 'btn-dark') + ' btn-sm" data-edit="' + esc(a.no) + '">' + (ada ? 'Pinda keputusan' : 'Masukkan keputusan') + '</button>';
+            if (a.status === 'akan' && !ada) html += '<button type="button" class="btn btn-ghost btn-sm" data-edit="' + esc(a.no) + '">Keputusan</button>';
+          }
+          html += '</div>';
+        }
+        return html + '</div></div>';
+      }).join('') + '</div>';
+  }
+  function hasilHTML(a, buka) {
+    var urut = a.keputusan.slice().sort(function (x, y) { return x.kedudukan - y.kedudukan; });
+    var html = '<details class="adm-res"' + (buka ? ' open' : '') + '><summary><span class="order">' +
+      urut.map(function (r) { return '<b>' + esc(r.kedudukan) + '</b><img src="' + S.rumah(r.rumah).logo + '" alt="' + esc(S.rumah(r.rumah).warna) + '">'; }).join('') +
+      '</span><span class="row-gap">Lihat keputusan' + S.chevron() + '</span></summary><ol class="results mb-s">' + urut.map(function (r) {
+      var h = S.rumah(r.rumah);
+      return '<li class="res" style="' + S.hv(r.rumah) + '"><span class="res-pos">' + esc(r.kedudukan) + '</span><img src="' + h.logo + '" alt="">' +
+        '<div class="res-who"><strong>' + esc(h.permata) + '</strong><span>' + esc(a.jenis === 'individu' && r.nama ? r.nama : 'Rumah ' + h.warna) + (r.catatan ? ' · ' + esc(r.catatan) : '') + '</span></div>' +
+        '<span class="res-pts">+' + esc(r.mata) + '</span></li>';
+    }).join('') + '</ol></details>';
+    if (a.status_keputusan === 'SEMENTARA') {
+      html += '<p class="note mb-s">' + statusKelulusan(a) + '</p>';
+      if (API.demo && !a.dikunci) {
+        html += '<div class="actions sim"><span class="note">Simulasi butang Telegram Sir Akmal:</span>' +
+          '<button type="button" class="btn btn-sm pill-ok" data-sim="LULUS" data-no="' + esc(a.no) + '">Lulus</button>' +
+          '<button type="button" class="btn btn-sm pill-bad" data-sim="GAGAL" data-no="' + esc(a.no) + '">Gagal</button></div>';
+      }
+    }
+    return html;
+  }
+  function mulaEdit(no) {
+    var a = cariAcara(no);
+    var baris = [];
+    for (var i = 0; i < 4; i++) {
+      var k = a.keputusan && a.keputusan.filter(function (x) { return x.kedudukan === i + 1; })[0];
+      baris.push({ rumah: k ? k.rumah : '', nama: k ? k.nama : '', catatan: k ? k.catatan : '' });
+    }
+    edit = { no: a.no, baris: baris, god: '' };
+  }
+  function editorHTML(a) {
+    var ada = a.keputusan && a.keputusan.length;
+    var html = '<form class="editor" id="editor" data-no="' + esc(a.no) + '">' +
+      '<p class="note">Pilih rumah bagi setiap tempat. Mata dikira automatik.</p>';
+    edit.baris.forEach(function (b, i) {
+      html += '<fieldset class="pos"><legend>Tempat ' + (i + 1) + '</legend><div class="house-pick" role="group" aria-label="Rumah tempat ' + (i + 1) + '">' +
+        S.URUTAN_RUMAH.map(function (r) {
+          var h = S.rumah(r);
+          return '<button type="button" class="hp" style="' + S.hv(r) + '" data-pos="' + i + '" data-rumah="' + r + '" aria-pressed="' + (b.rumah === r) + '">' +
+            '<img src="' + h.logo + '" alt=""><span>' + h.warna + '</span></button>';
+        }).join('') + '</div>';
+      if (a.jenis === 'individu' && b.rumah) {
+        var calon = peserta(a.no, b.rumah);
+        html += '<label class="sr-only" for="nm-' + i + '">Nama peserta tempat ' + (i + 1) + '</label>' +
+          '<input id="nm-' + i + '" class="fld" list="dl-' + i + '" data-fld="nama" data-pos="' + i + '" placeholder="Nama peserta (taip atau pilih)" value="' + esc(b.nama) + '" autocomplete="off">' +
+          '<datalist id="dl-' + i + '">' + calon.map(function (m) { return '<option value="' + esc(m.nama) + '"></option>'; }).join('') + '</datalist>' +
+          (calon.length ? '<span class="note">Berdaftar: ' + calon.map(function (m) { return esc(m.nama); }).join(', ') + '</span>' : '<span class="note">Tiada peserta berdaftar dari rumah ini.</span>');
+      }
+      html += '<label class="sr-only" for="ct-' + i + '">Masa atau jarak tempat ' + (i + 1) + '</label>' +
+        '<input id="ct-' + i + '" class="fld" data-fld="catatan" data-pos="' + i + '" placeholder="Masa / jarak (pilihan)" value="' + esc(b.catatan) + '"></fieldset>';
+    });
+    if (ada) {
+      html += '<label for="god-edit" class="lbl">Password God Master (untuk pinda)</label>' +
+        '<input id="god-edit" class="fld" type="password" autocomplete="off" data-fld="god" value="' + esc(edit.god) + '">';
+    }
+    html += '<div class="actions"><button type="submit" class="btn btn-dark">' + (ada ? 'Simpan pindaan' : 'Hantar keputusan') + '</button>' +
+      '<button type="button" class="btn btn-ghost" id="batal-edit">Batal</button></div>' +
+      (!ada ? '<p class="note">Keputusan akan berstatus SEMENTARA dan dihantar kepada Sir Akmal di Telegram untuk kelulusan.</p>' : '') +
+      '</form>';
+    return html;
+  }
+  function hantarEdit() {
+    var a = cariAcara(edit.no);
+    var baris = [];
+    for (var i = 0; i < edit.baris.length; i++) {
+      var b = edit.baris[i];
+      if (!b.rumah) break;
+      baris.push({ kedudukan: i + 1, rumah: b.rumah, nama: a.jenis === 'individu' ? String(b.nama || '').trim().toUpperCase() : '', catatan: String(b.catatan || '').trim() });
+    }
+    for (var j = baris.length; j < edit.baris.length; j++) {
+      if (edit.baris[j].rumah) { setFlash('bad', 'Isi tempat mengikut turutan: Tempat ' + (baris.length + 1) + ' masih kosong.'); render(); return; }
+    }
+    if (!baris.length) { setFlash('bad', 'Pilih sekurang-kurangnya rumah untuk Tempat 1.'); render(); return; }
+    if (a.jenis === 'berpasukan') {
+      var dup = baris.filter(function (b, i) { return baris.findIndex(function (x) { return x.rumah === b.rumah; }) !== i; });
+      if (dup.length) { setFlash('bad', 'Acara berpasukan: setiap rumah hanya satu tempat.'); render(); return; }
+    } else {
+      var dn = baris.filter(function (b, i) { return b.nama && baris.findIndex(function (x) { return API.norm(x.nama) === API.norm(b.nama); }) !== i; });
+      if (dn.length) { setFlash('bad', 'Nama yang sama dipilih dua kali: ' + dn[0].nama); render(); return; }
+    }
+    API.keputusan(kod, a.no, baris, edit.god).then(function (r) {
+      edit = null; setFlash('ok', r.mesej || 'Keputusan disimpan.');
+      return muat().then(render);
+    }).catch(function (e) { setFlash('bad', e.message); render(); });
+  }
+
+  // ---------- PENYERTAAN ----------
+  function viewPenyertaan() {
+    var ada = {};
+    DATA.acara.forEach(function (a) { if (a.kuota) ada[a.kategori] = 1; });
+    var pilihan = ['SEMUA'].concat(['LT', 'A', 'B', 'C', 'D'].filter(function (k) { return ada[k]; }));
+    var list = DATA.acara.filter(function (a) { return a.kuota && (penyKat === 'SEMUA' || a.kategori === penyKat); }).sort(function (a, b) { return a.no - b.no; });
+    var tiada = MURID.filter(function (m) { return !m.acara.length; });
+
+    var html = '<div class="card"><h2 class="mb-s">Acara & peserta</h2>' +
+      '<div class="chips" role="group" aria-label="Tapis kategori">' + pilihan.map(function (k) {
+        return '<button type="button" class="chip" data-pk="' + k + '" aria-pressed="' + (penyKat === k) + '">' + (k === 'SEMUA' ? 'Semua' : 'Kategori ' + k) + '</button>';
+      }).join('') + '</div><ul class="quota">' + list.map(function (a) {
+        return '<li><div><strong>Acara ' + esc(a.no) + ' · ' + esc(S.tajukAcara(a)) + '</strong><span class="sub">' + esc(S.KAT[a.kategori] || a.kategori) + ' · kuota ' + a.kuota + ' setiap rumah</span>' +
+          '<span class="counts">' + S.URUTAN_RUMAH.map(function (r) {
+            var n = peserta(a.no, r).length;
+            return '<span class="cnt ' + (n === a.kuota ? 'ok' : (n < a.kuota ? 'bad' : 'over')) + '" style="' + S.hv(r) + '">' + houseLogo(r, 'cnt-logo') + n + '/' + a.kuota + '</span>';
+          }).join('') + '</span></div>' +
+          '<button type="button" class="btn btn-ghost btn-sm" data-cetak="' + esc(a.no) + '">Cetak</button></li>';
+      }).join('') + '</ul></div>';
+
+    html += '<div class="card"><h2 class="mb-s">Murid belum ada acara (' + tiada.length + ')</h2>' + S.URUTAN_RUMAH.map(function (r) {
+      var l = tiada.filter(function (m) { return m.rumah === r; });
+      return '<details class="acc"><summary><span class="row-gap">' + houseLogo(r) + S.rumah(r).permata + ' · ' + l.length + ' murid</span>' + S.chevron() + '</summary>' +
+        (l.length ? '<ul class="plain">' + l.map(function (m) { return '<li>' + esc(m.nama) + ' <span class="note">· ' + esc(m.kelas) + '</span></li>'; }).join('') + '</ul>' : '<p class="note pad">Semua sudah ada acara.</p>') +
+        '</details>';
+    }).join('') + '</div>';
+    return html;
+  }
+  function cetak(no) {
+    var a = cariAcara(no);
+    if (!a) return;
+    var p = peserta(a.no);
+    var minBaris = Math.max(8, p.length);
+    var rows = '';
+    for (var i = 0; i < minBaris; i++) {
+      var m = p[i];
+      rows += '<tr><td class="c">' + (i + 1) + '</td><td>' + (m ? esc(m.nama) : '') + '</td><td>' + (m ? esc(m.kelas) : '') + '</td><td>' +
+        (m ? esc(S.rumah(m.rumah).permata + ' (' + S.rumah(m.rumah).warna + ')') : '') + '</td><td></td><td></td></tr>';
+    }
+    $('#print-area').innerHTML = '<div class="borang"><div class="b-head"><span>HARI SUKAN 2027 · SEKOLAH TINTA</span><span>THE 4 JEWELS</span></div>' +
+      '<table class="b-meta"><tr><th>NO. ACARA</th><td>' + esc(a.no) + '</td><th>ACARA</th><td>' + esc(a.nama) + '</td></tr>' +
+      '<tr><th>JANTINA</th><td>' + esc((S.JAN[a.jantina] || '').toUpperCase()) + '</td><th>KATEGORI</th><td>' + esc(S.KAT[a.kategori] || a.kategori) + '</td></tr>' +
+      '<tr><th>MASA</th><td>' + esc(S.masaPapar(a.masa)) + '</td><th>JENIS</th><td>' + (a.jenis === 'berpasukan' ? 'Berpasukan' : 'Individu') + '</td></tr></table>' +
+      '<table class="b-table"><thead><tr><th>LORONG / NO</th><th>NAMA</th><th>KELAS</th><th>RUMAH</th><th>MASA / KEDUDUKAN</th><th>MATA</th></tr></thead><tbody>' + rows + '</tbody></table>' +
+      '<div class="b-sign"><span>Hakim: ______________________</span><span>Pencatat masa: ______________________</span></div></div>';
+    window.print();
+  }
+
+  // ---------- PERBARISAN ----------
+  function viewPerbarisan() {
+    var a = DATA.acara.filter(function (x) { return x.jenis === 'perbarisan'; })[0];
+    var penuh = (DATA.tetapanMata && DATA.tetapanMata.perbarisanPenuh) || 200;
+    var sedia = {};
+    if (a && a.keputusan) a.keputusan.forEach(function (k) { sedia[k.rumah] = k.markah != null ? k.markah : k.mata; });
+    return '<div class="card"><h2 class="mb-s">Markah perbarisan</h2><p class="note mb">Masukkan markah akhir selepas potongan juri (penuh ' + penuh + '). Markah masuk terus ke jumlah mata rumah.</p>' +
+      '<form id="perb-form" class="form-grid">' + S.URUTAN_RUMAH.map(function (r) {
+        var h = S.rumah(r);
+        return '<label class="house-input" style="' + S.hv(r) + '">' + houseLogo(r) + '<span>' + h.permata + '<small>Rumah ' + h.warna + '</small></span>' +
+          '<input type="number" inputmode="numeric" min="0" max="' + penuh + '" step="1" name="' + r + '" value="' + esc(sedia[r] != null ? sedia[r] : '') + '" required></label>';
+      }).join('') +
+      '<label for="god-perb" class="lbl">Password God Master</label><input id="god-perb" class="fld" type="password" autocomplete="off" value="' + esc(godPerb) + '" required>' +
+      '<button type="submit" class="btn btn-dark">Simpan markah perbarisan</button></form></div>';
+  }
+
+  // ---------- TETAPAN ----------
+  function viewTetapan() {
+    var t = DATA.tetapanMata || {};
+    function inputs(nama, arr) {
+      return '<div class="mata-row">' + [0, 1, 2, 3].map(function (i) {
+        return '<label><span>Tempat ' + (i + 1) + '</span><input type="number" inputmode="numeric" min="0" step="1" name="' + nama + i + '" value="' + esc(arr && arr[i] != null ? arr[i] : '') + '" required></label>';
+      }).join('') + '</div>';
+    }
+    var asas = location.href.replace(/[^/]*$/, '');
+    var html = '<div class="card"><h2 class="mb-s">Nilai mata</h2><p class="note mb">Bila diubah, semua markah dikira semula.</p><form id="tetapan-form">' +
+      '<p class="lbl">Acara individu</p>' + inputs('ind', t.individu) +
+      '<p class="lbl">Acara berpasukan</p>' + inputs('ber', t.berpasukan) +
+      '<div class="mata-row two"><label><span>Markah penuh perbarisan</span><input type="number" min="1" name="penuh" value="' + esc(t.perbarisanPenuh || 200) + '" required></label>' +
+      '<label><span>Had acara setiap murid</span><input type="number" min="0" name="had" value="' + esc(t.hadAcara || 0) + '" required></label></div>' +
+      '<label for="god-tetapan" class="lbl">Password God Master</label><input id="god-tetapan" class="fld" type="password" autocomplete="off" value="' + esc(godTetapan) + '" required>' +
+      '<button type="submit" class="btn btn-dark mt">Simpan & kira semula</button></form></div>';
+
+    html += '<div class="card"><h2 class="mb-s">Pautan untuk diedarkan</h2><ul class="links">' +
+      '<li><span><strong>Ibu bapa</strong><small>' + esc(asas) + '</small></span><button type="button" class="btn btn-ghost btn-sm" data-salin="' + esc(asas) + '">Salin</button></li>' +
+      S.URUTAN_RUMAH.map(function (r) {
+        var u = asas + 'guru.html?rumah=' + r.toLowerCase();
+        return '<li style="' + S.hv(r) + '"><span><strong>Guru ' + S.rumah(r).permata + '</strong><small>' + esc(u) + '</small></span><button type="button" class="btn btn-ghost btn-sm" data-salin="' + esc(u) + '">Salin</button></li>';
+      }).join('') + '</ul><p class="note">Kod rumah dan kod admin tidak ada dalam pautan. Beri kod secara berasingan.</p></div>';
+
+    if (API.demo) {
+      html += '<div class="card"><h2 class="mb-s">Mod contoh</h2><p class="note mb">Perubahan dalam mod contoh hanya disimpan dalam pelayar ini.</p>' +
+        '<button type="button" class="btn btn-ghost" id="reset-contoh">Set semula data contoh</button></div>';
+    }
+    return html;
+  }
+
+  // ---------- Peristiwa ----------
+  document.addEventListener('click', function (e) {
+    var t = e.target.closest('button');
+    if (!t) return;
+    if (t.id === 'admin-keluar') {
+      kod = null; edit = null;
+      try { sessionStorage.removeItem(KUNCI_SESI); } catch (x) { /* abaikan */ }
+      renderLogin(); return;
+    }
+    if (t.hasAttribute('data-tab')) { tab = t.getAttribute('data-tab'); edit = null; render(); window.scrollTo(0, 0); return; }
+    if (t.hasAttribute('data-pk')) { penyKat = t.getAttribute('data-pk'); render(); return; }
+    if (t.hasAttribute('data-cetak')) { cetak(t.getAttribute('data-cetak')); return; }
+    if (t.hasAttribute('data-mula')) {
+      var no = t.getAttribute('data-mula');
+      API.statusAcara(kod, no, 'berlangsung').then(function () {
+        setFlash('ok', 'Acara ditanda sedang berlangsung.');
+        return muat().then(render);
+      }).catch(function (er) { setFlash('bad', er.message); render(); });
+      return;
+    }
+    if (t.hasAttribute('data-edit')) {
+      mulaEdit(t.getAttribute('data-edit')); render();
+      var el = $('#ev-' + edit.no); if (el) el.scrollIntoView({ block: 'start' });
+      return;
+    }
+    if (t.id === 'batal-edit') { edit = null; render(); return; }
+    if (t.classList.contains('hp')) {
+      var pos = +t.getAttribute('data-pos'), r = t.getAttribute('data-rumah');
+      var b = edit.baris[pos];
+      if (b.rumah !== r) b.nama = '';
+      b.rumah = b.rumah === r ? '' : r;
+      render(); return;
+    }
+    if (t.hasAttribute('data-sim')) {
+      API.simulasiTelegram(t.getAttribute('data-no'), t.getAttribute('data-sim')).then(function () {
+        setFlash('ok', t.getAttribute('data-sim') === 'LULUS' ? 'Sir Akmal tekan Lulus: keputusan kini RASMI.' : 'Sir Akmal tekan Gagal: keputusan dikunci, perlu semak semula.');
+        return muat().then(render);
+      });
+      return;
+    }
+    if (t.hasAttribute('data-salin')) {
+      var u = t.getAttribute('data-salin');
+      (navigator.clipboard ? navigator.clipboard.writeText(u) : Promise.reject()).then(function () {
+        t.textContent = 'Disalin';
+      }).catch(function () { window.prompt('Salin pautan ini:', u); });
+      return;
+    }
+    if (t.id === 'reset-contoh') { if (window.confirm('Set semula semua data contoh?')) API.resetContoh(); }
+  });
+  document.addEventListener('input', function (e) {
+    var el = e.target;
+    if (edit && el.hasAttribute('data-fld')) {
+      var f = el.getAttribute('data-fld');
+      if (f === 'god') edit.god = el.value;
+      else edit.baris[+el.getAttribute('data-pos')][f] = el.value;
+    }
+    if (el.id === 'god-perb') godPerb = el.value;
+    if (el.id === 'god-tetapan') godTetapan = el.value;
+  });
+  document.addEventListener('change', function (e) {
+    var el = e.target;
+    if (edit && el.tagName === 'SELECT' && el.hasAttribute('data-fld')) edit.baris[+el.getAttribute('data-pos')].nama = el.value;
+  });
+  document.addEventListener('submit', function (e) {
+    var f = e.target;
+    e.preventDefault();
+    if (f.id === 'admin-form') { var k = $('#admin-kod').value.trim().toUpperCase(); if (k) masuk(k); }
+    else if (f.id === 'editor') hantarEdit();
+    else if (f.id === 'perb-form') {
+      var markah = {};
+      S.URUTAN_RUMAH.forEach(function (r) { markah[r] = Number(f.elements[r].value); });
+      API.perbarisan(kod, godPerb, markah).then(function (r) {
+        godPerb = ''; setFlash('ok', r.mesej || 'Disimpan.'); return muat().then(render);
+      }).catch(function (er) { setFlash('bad', er.message); render(); });
+    } else if (f.id === 'tetapan-form') {
+      var n = function (x) { return Number(f.elements[x].value); };
+      var t = {
+        individu: [n('ind0'), n('ind1'), n('ind2'), n('ind3')],
+        berpasukan: [n('ber0'), n('ber1'), n('ber2'), n('ber3')],
+        perbarisanPenuh: n('penuh'), hadAcara: n('had')
+      };
+      API.tetapanMata(kod, godTetapan, t).then(function (r) {
+        godTetapan = ''; setFlash('ok', r.mesej || 'Disimpan.'); return muat().then(render);
+      }).catch(function (er) { setFlash('bad', er.message); render(); });
+    }
+  });
+
+  // ---------- Mula ----------
+  if (API.demo) $('#demo-bar').hidden = false;
+  var simpanan = null;
+  try { simpanan = sessionStorage.getItem(KUNCI_SESI); } catch (e) { /* abaikan */ }
+  if (simpanan) masuk(simpanan); else renderLogin();
+})();
