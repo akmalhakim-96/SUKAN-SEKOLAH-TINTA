@@ -28,6 +28,10 @@ token Telegram. Semua dalam Apps Script Script Properties. Data contoh mesti nam
 - Tiada had maksimum acara setiap murid (HAD ACARA = 0). Setiap murid WAJIB minimum 1 acara;
   ingatkan guru (PANDUAN Sheet rumah, web guru, laporan Telegram).
 - Tema 4 Jewels: Biru SAPPHIRE, Kuning TOPAZ, Merah RUBY, Hijau EMERALD (warna dalam common.js).
+- Logo rasmi sekolah (diberi Sir Akmal): assets/img/logo-sekolah-tinta.png, di kepala setiap laman.
+- Tema ikut portal (blok TEMA di atas style.css): ibu bapa = biru & kuning logo sekolah;
+  guru = penuh warna rumah selepas log masuk (body.tema-biru/kuning/merah/hijau);
+  admin = ungu (body.tema-admin).
 
 ## Belum diputuskan
 Lihat senarai terkini dalam perbualan / README. Senarai acara 2027, peraturan, rekod sekolah,

@@ -19,11 +19,22 @@
     for (var i = 0; i < list.length; i++) if (String(list[i].no) === String(no)) return list[i];
     return null;
   }
+  var metaWarna = document.querySelector('meta[name="theme-color"]');
+  var WARNA_BAR_ASAL = metaWarna ? metaWarna.content : '';
+  function warnaBar(w) { if (metaWarna && w) metaWarna.content = w; }
+  function temaKelas(k) {
+    Array.prototype.slice.call(document.body.classList).forEach(function (c) {
+      if (c.indexOf('tema-') === 0) document.body.classList.remove(c);
+    });
+    if (k) document.body.classList.add(k);
+  }
+
   function temaRumah(id) {
     var h = S.rumah(id);
     document.body.setAttribute('style', S.hv(id));
-    document.body.classList.add('bertema');
-    $('#g-logo').src = h.logo; $('#g-logo').hidden = false; $('#g-gems').hidden = true;
+    temaKelas('tema-' + String(id).toLowerCase());
+    $('#g-logo').src = h.logo; $('#g-logo').hidden = false; $('#g-sekolah').hidden = true;
+    warnaBar(getComputedStyle(document.body).getPropertyValue('--head-a').trim() || h.gelap);
     $('#g-title').textContent = h.permata;
     $('#g-kicker').textContent = 'Guru Rumah ' + h.warna;
     document.title = 'Guru ' + h.permata + ' · Hari Sukan 2027';
@@ -31,10 +42,11 @@
 
   function temaAsal() {
     document.body.removeAttribute('style');
-    document.body.classList.remove('bertema');
-    $('#g-logo').hidden = true; $('#g-gems').hidden = false;
+    temaKelas('');
+    $('#g-logo').hidden = true; $('#g-sekolah').hidden = false;
+    warnaBar(WARNA_BAR_ASAL);
     $('#g-title').textContent = 'GURU RUMAH';
-    $('#g-kicker').textContent = 'Hari Sukan 2027 · Sekolah Tinta';
+    $('#g-kicker').textContent = 'Hari Sukan 2027';
     document.title = 'Guru Rumah · Hari Sukan 2027';
   }
 

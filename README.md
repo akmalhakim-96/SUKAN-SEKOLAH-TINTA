@@ -35,13 +35,14 @@ atau token Telegram. Semua itu disimpan dalam **Script Properties** Apps Script.
 
 ```
 index.html  guru.html  admin.html
-assets/css/style.css     ← tema Sekolah Tinta (blok TEMA SEKOLAH TINTA di atas fail)
+assets/css/style.css     ← tema setiap portal (blok TEMA di atas fail)
 assets/js/config.js      ← tetapan (API_URL)
 assets/js/api.js         ← data: contoh atau Apps Script
 assets/js/demo-data.js   ← data contoh (rekaan)
 assets/js/common.js      ← warna rumah, format masa, papan markah
 assets/js/parent.js  guru.js  admin.js
 assets/img/*.svg         ← logo 4 rumah (dummy)
+assets/img/logo-sekolah-tinta.png ← logo rasmi Sekolah Tinta
 apps-script/Kod.gs       ← kod pelayan (tampal dalam Sheet Admin › Apps Script)
 apps-script/README.md    ← cara pasang langkah demi langkah
 docs/api.md              ← bentuk data antara web dan Apps Script
