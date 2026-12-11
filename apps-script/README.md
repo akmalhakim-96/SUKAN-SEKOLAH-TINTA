@@ -196,7 +196,8 @@ Setiap pembetulan dicatat dalam LOG PERTUKARAN. Semakan 15 minit dilangkau jika 
 
 **Keputusan.** Admin hantar di web › SEMENTARA › mesej Telegram dengan butang **Lulus** / **Gagal**
 (sistem membaca butang setiap minit). Tiada tindakan 30 minit › auto RASMI. Gagal › DITOLAK (tidak dikira)
-dan keputusan perlu dipinda dengan password God Master. Pindaan God Master terus RASMI.
+. Admin tekan **Betulkan keputusan**, betulkan dan **Hantar semula** (tanpa God Master) › SEMENTARA semula ›
+mesej Telegram baharu "DIHANTAR SEMULA" untuk Sir Lulus/Gagal. Pinda keputusan yang belum ditolak perlu God Master (terus RASMI).
 Ibu bapa dan guru hanya nampak keputusan dan mata **RASMI**; admin nampak semua.
 
 **Penyertaan.** Tiada had maksimum acara (TETAPAN › HAD ACARA = 0). Setiap murid wajib masuk sekurang-kurangnya

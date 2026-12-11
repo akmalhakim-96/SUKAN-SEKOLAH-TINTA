@@ -87,7 +87,7 @@ guru hanya boleh membukanya jika Sir Akmal sudah berkongsi Sheet itu dengan mere
 |---|---|---|
 | `admin` | — | `{ "murid": [ …semua murid, dengan "rumah" dan "acara" ], "data": { …bentuk awam, tetapi penuh } }` |
 | `statusAcara` | `no`, `status` | `bersedia` (panggil peserta ke khemah; amaran telefon kepada ibu bapa dan guru rumah yang ada peserta; boleh lebih daripada satu), `berlangsung` (yang lain automatik berhenti), `akan` (batal sedia) |
-| `keputusan` | `no`, `keputusan[]`, `godMaster` | Kali pertama: SEMENTARA → Telegram (Lulus/Gagal, auto RASMI 30 minit). Pinda: perlu `godMaster` |
+| `keputusan` | `no`, `keputusan[]`, `godMaster` | Kali pertama: SEMENTARA → Telegram (Lulus/Gagal, auto RASMI 30 minit). DITOLAK: hantar semula tanpa `godMaster` → SEMENTARA semula + Telegram baharu. Pinda selain itu: perlu `godMaster` (terus RASMI) |
 | `padamKeputusan` | `no`, `godMaster` | Perlu `godMaster`. Buang semua baris keputusan acara itu, status kembali `akan`, mata dikira semula; Telegram dimaklumkan |
 | `perbarisan` | `godMaster`, `markah{BIRU..}` | Perlu `godMaster` |
 | `tetapanMata` | `godMaster`, `tetapan{}` | Perlu `godMaster`; kira semula semua |

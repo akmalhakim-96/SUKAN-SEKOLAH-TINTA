@@ -210,7 +210,8 @@
     keputusan: function (kod, no, baris, godMaster) {
       if (!semakAdmin(kod)) return gagal('Kod admin tidak sah.');
       var a = cariDemo(no); if (!a) return gagal('Acara tiada.');
-      var pinda = a.keputusan && a.keputusan.length;
+      var semula = !!(a.keputusan && a.keputusan.length && a.dikunci);   // ditolak → hantar semula tanpa God Master
+      var pinda = a.keputusan && a.keputusan.length && !semula;
       if (pinda && !semakGod(godMaster)) return gagal('Keputusan acara ini sudah dihantar. Perlu password God Master untuk pinda.');
       a.keputusan = baris.map(function (b) { return { kedudukan: b.kedudukan, rumah: b.rumah, nama: b.nama || '', catatan: b.catatan || '' }; });
       a.status = 'selesai';
@@ -218,7 +219,7 @@
       if (pinda) { a.status_keputusan = 'RASMI'; a.dihantar = null; }
       else { a.status_keputusan = 'SEMENTARA'; a.dihantar = new Date().toISOString(); }
       simpan();
-      return Promise.resolve({ ok: true, mesej: pinda ? 'Keputusan dipinda dan terus RASMI (God Master).' : 'Keputusan SEMENTARA dihantar kepada Sir Akmal di Telegram. Auto RASMI selepas 30 minit jika tiada tindakan.' });
+      return Promise.resolve({ ok: true, mesej: pinda ? 'Keputusan dipinda dan terus RASMI (God Master).' : (semula ? 'Keputusan yang dibetulkan dihantar semula kepada Sir Akmal di Telegram (SEMENTARA). Auto RASMI selepas 30 minit jika tiada tindakan.' : 'Keputusan SEMENTARA dihantar kepada Sir Akmal di Telegram. Auto RASMI selepas 30 minit jika tiada tindakan.') });
     },
     padamKeputusan: function (kod, no, godMaster) {
       if (!semakAdmin(kod)) return gagal('Kod admin tidak sah.');

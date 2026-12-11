@@ -138,7 +138,7 @@
     return html;
   }
   function statusKelulusan(a) {
-    if (a.dikunci) return 'Ditolak oleh Sir Akmal. Semak semula dan pinda dengan password God Master.';
+    if (a.dikunci) return 'Ditolak oleh Sir Akmal. Betulkan dan hantar semula untuk kelulusan.';
     if (a.dihantar) return 'Dihantar ' + esc(jam(a.dihantar)) + ' · auto RASMI ' + esc(jam(a.dihantar, AUTO_RASMI_MINIT)) + ' jika tiada tindakan';
     return 'Menunggu tindakan Sir Akmal di Telegram';
   }
@@ -148,7 +148,7 @@
     var list = DATA.acara.slice().sort(S.ikutMasa);
     var ditolak = list.filter(function (a) { return a.dikunci && a.keputusan && a.keputusan.length; });
     return (ditolak.length ? '<div class="tolak-ringkas" role="alert"><strong>⚠️ ' + ditolak.length + ' keputusan DITOLAK perlu dibetulkan</strong>' +
-        '<span>Tidak dikira dalam markah sehingga dibetulkan dengan password God Master.</span><div class="actions">' +
+        '<span>Tidak dikira dalam markah. Betulkan dan hantar semula: Sir Akmal akan semak semula di Telegram.</span><div class="actions">' +
         ditolak.map(function (a) { return '<button type="button" class="btn btn-sm btn-tolak" data-lompat="' + esc(a.no) + '">Acara ' + esc(a.no) + ' · ' + esc(S.tajukAcara(a)) + '</button>'; }).join('') +
         '</div></div>' : '') +
       '<p class="hint mb">Tekan <strong>Mula</strong> bila acara bermula: acara <strong>seterusnya dalam jadual</strong> terus dipanggil bersedia dan amaran dihantar kepada ibu bapa & guru. Butang <strong>Sedia</strong> hanya untuk panggil awal secara manual. Masukkan keputusan selepas tamat.</p>' +
@@ -162,7 +162,7 @@
           '<div class="ev-title"><strong>' + esc(S.tajukAcara(a)) + '</strong><span>' + esc(S.subAcara(a)) + '</span></div><span class="ev-side">' + pills + '</span></div>';
         html += '<div class="ev-body">';
         if (tolak) html += '<div class="tolak-banner"><span class="tolak-alih">SEMENTARA <b>→</b> DITOLAK</span>' +
-          '<p>Sir Akmal menekan <b>Gagal</b>. Keputusan ini <b>tidak dikira</b> dalam markah. Tekan <b>Betulkan keputusan</b>, semak tempat dan nama, kemudian masukkan password God Master.</p></div>';
+          '<p>Sir Akmal menekan <b>Gagal</b>. Keputusan ini <b>tidak dikira</b> dalam markah. Tekan <b>Betulkan keputusan</b>, semak tempat dan nama, kemudian tekan <b>Hantar semula</b>. Sir Akmal akan semak semula di Telegram (Lulus/Gagal).</p></div>';
         if (ada) html += hasilHTML(a, a.status_keputusan === 'SEMENTARA' || (edit && String(edit.no) === String(a.no)));
         if (edit && String(edit.no) === String(a.no)) {
           html += editorHTML(a);
@@ -218,7 +218,8 @@
     edit = { no: a.no, baris: baris, god: '' };
   }
   function editorHTML(a) {
-    var ada = a.keputusan && a.keputusan.length;
+    var semula = !!(a.keputusan && a.keputusan.length && a.dikunci);   // ditolak: hantar semula tanpa God Master
+    var ada = a.keputusan && a.keputusan.length && !semula;
     var html = '<form class="editor" id="editor" data-no="' + esc(a.no) + '">' +
       '<p class="note">Pilih rumah bagi setiap tempat. Mata dikira automatik.</p>';
     edit.baris.forEach(function (b, i) {
@@ -247,9 +248,9 @@
       html += '<label for="god-edit" class="lbl">Password God Master (untuk pinda)</label>' +
         '<input id="god-edit" class="fld" type="password" autocomplete="off" data-fld="god" value="' + esc(edit.god) + '">';
     }
-    html += '<div class="actions"><button type="submit" class="btn btn-dark">' + (ada ? 'Simpan pindaan' : 'Hantar keputusan') + '</button>' +
+    html += '<div class="actions"><button type="submit" class="btn btn-dark">' + (ada ? 'Simpan pindaan' : (semula ? 'Hantar semula kepada Sir Akmal' : 'Hantar keputusan')) + '</button>' +
       '<button type="button" class="btn btn-ghost" id="batal-edit">Batal</button></div>' +
-      (!ada ? '<p class="note">Keputusan akan berstatus SEMENTARA dan dihantar kepada Sir Akmal di Telegram untuk kelulusan.</p>' : '') +
+      (!ada ? '<p class="note">Keputusan akan berstatus SEMENTARA dan dihantar ' + (semula ? 'semula ' : '') + 'kepada Sir Akmal di Telegram untuk kelulusan.</p>' : '') +
       '</form>';
     return html;
   }

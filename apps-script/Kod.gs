@@ -1152,7 +1152,10 @@ function hantarKeputusan_(b) {
     const t = tetapan_();
     const semua = bacaKeputusan_();
     const lama = semua.filter(k => k.no === no);
-    const pinda = lama.length > 0;
+    // Keputusan DITOLAK (Sir tekan Gagal): admin betulkan dan hantar semula TANPA God Master →
+    // kembali SEMENTARA dan dihantar semula kepada Sir di Telegram untuk Lulus/Gagal.
+    const semula = lama.length > 0 && lama.some(k => k.status === 'DITOLAK' || k.dikunci);
+    const pinda = lama.length > 0 && !semula;
     if (pinda) {
       if (!String(b.godMaster || '').trim()) throw ralat_('Keputusan acara ini sudah dihantar. Perlu password God Master untuk pinda.');
       semakGod_(b.godMaster);
@@ -1169,7 +1172,7 @@ function hantarKeputusan_(b) {
     if (a.status !== 'selesai') shS.getRange(a.baris, 10).setValue('selesai');
     buangCache_();
     const ringkas = baru.map(k => k.kedudukan + '. ' + k.rumah + (k.nama ? ' ' + k.nama : '') + (k.catatan ? ' (' + k.catatan + ')' : '')).join('; ');
-    log_('ADMIN (web)', pinda ? 'Pinda keputusan (God Master)' : 'Hantar keputusan', 'Acara ' + no + ': ' + ringkas);
+    log_('ADMIN (web)', pinda ? 'Pinda keputusan (God Master)' : (semula ? 'Hantar semula keputusan (selepas ditolak)' : 'Hantar keputusan'), 'Acara ' + no + ': ' + ringkas);
 
     if (pinda) {
       tutupMesejTelegram_(no, 'Keputusan ini telah dipinda oleh admin dengan God Master.');
@@ -1178,13 +1181,15 @@ function hantarKeputusan_(b) {
     }
     const tamat = new Date(kini.getTime() + t.autoMinit * 60000);
     const cap = Math.floor(kini.getTime() / 1000);
-    const id = tgHantar_('<b>Keputusan SEMENTARA</b> · Acara ' + no + '\n' + esc_(tajuk_(a)) + '\n' + senaraiTg_(a, baru, t) +
+    if (semula) tutupMesejTelegram_(no, 'Keputusan ini telah dibetulkan dan dihantar semula.');
+    const id = tgHantar_('<b>Keputusan SEMENTARA' + (semula ? ' · DIHANTAR SEMULA</b> (selepas ditolak)' : '</b>') + ' · Acara ' + no + '\n' + esc_(tajuk_(a)) + '\n' + senaraiTg_(a, baru, t) +
       '\n\nDihantar ' + jam_(kini) + '. Auto RASMI ' + jam_(tamat) + ' jika tiada tindakan.',
       [[{ text: 'Lulus', callback_data: 'L|' + no + '|' + cap }, { text: 'Gagal', callback_data: 'G|' + no + '|' + cap }]]);
     if (id) setProp_('TG_MSG_' + no, id);
     return {
       ok: true, mesej: id
-        ? 'Keputusan SEMENTARA dihantar kepada Sir Akmal di Telegram. Auto RASMI selepas ' + t.autoMinit + ' minit jika tiada tindakan.'
+        ? (semula ? 'Keputusan yang dibetulkan dihantar semula kepada Sir Akmal di Telegram (SEMENTARA). ' : 'Keputusan SEMENTARA dihantar kepada Sir Akmal di Telegram. ') +
+          'Auto RASMI selepas ' + t.autoMinit + ' minit jika tiada tindakan.'
         : 'Keputusan SEMENTARA disimpan. Telegram belum disambung; keputusan auto RASMI selepas ' + t.autoMinit + ' minit.'
     };
   } finally {
