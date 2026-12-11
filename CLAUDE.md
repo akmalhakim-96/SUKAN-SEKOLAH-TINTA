@@ -33,6 +33,11 @@ token Telegram. Semua dalam Apps Script Script Properties. Data contoh mesti nam
   guru = penuh warna rumah selepas log masuk (body.tema-biru/kuning/merah/hijau);
   admin = ungu (body.tema-admin).
 
+- Status acara "bersedia": admin tekan Sedia → kad kuning "Sila bersedia" di semua paparan.
+- Amaran telefon ibu bapa ialah PILIHAN (Web Push, PWA): ibu bapa hidupkan sendiri dan pilih nama anak;
+  yang tidak mahu tetap nampak kad di web. Paparan mesti ringkas, tidak memeningkan ibu bapa.
+  Kunci VAPID dalam Script Properties sahaja (dijana oleh pasang()).
+
 ## Belum diputuskan
 Lihat senarai terkini dalam perbualan / README. Senarai acara 2027, peraturan, rekod sekolah,
 tarikh/lokasi/pakaian, hosting subdomain.

@@ -1,0 +1,211 @@
+/* Amaran telefon untuk ibu bapa (PILIHAN).
+   Ibu bapa pilih nama anak dan hidupkan amaran. Bila acara anak ditanda "bersedia",
+   telefon berbunyi walaupun app tidak dibuka. Yang tidak hidupkan tetap nampak kad
+   "Sila bersedia" di laman utama. */
+(function () {
+  'use strict';
+  var S = window.Sukan, API = window.SukanAPI, C = window.SUKAN_CONFIG || {}, esc = S.esc, $ = S.$;
+  var KUNCI = 'sukan_amaran_v1';
+  var kunciAwam = null, promptPasang = null, draf = [], mesej = '', sibuk = false, tCari = null;
+  var IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  var APP = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+
+  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); promptPasang = e; });
+
+  function baca() { try { return JSON.parse(localStorage.getItem(KUNCI) || 'null') || { anak: [] }; } catch (e) { return { anak: [] }; } }
+  function tulis(s) { try { localStorage.setItem(KUNCI, JSON.stringify(s)); } catch (e) { /* abaikan */ } }
+  function ubah() { document.dispatchEvent(new CustomEvent('amaran:ubah')); }
+  function sama(a, b) { return a.nama === b.nama && a.kelas === b.kelas; }
+
+  function keadaan() {
+    var sokong = 'serviceWorker' in navigator && 'Notification' in window && (API.demo || 'PushManager' in window);
+    if (IOS && !APP) return 'pasang-ios';
+    if (!sokong) return 'tidak';
+    if (Notification.permission === 'denied') return 'disekat';
+    return 'boleh';
+  }
+  function hidup() { var s = baca(); return !!(s.hidup && s.anak.length && 'Notification' in window && Notification.permission === 'granted'); }
+
+  // ---------- service worker & langganan ----------
+  function daftarSW() {
+    return navigator.serviceWorker.register('sw.js?api=' + encodeURIComponent((C.API_URL || '').trim()), { scope: './' })
+      .then(function () { return navigator.serviceWorker.ready; });
+  }
+  function kunciU8(b64) {
+    var s = (b64 + '===='.slice(b64.length % 4 || 4)).replace(/-/g, '+').replace(/_/g, '/');
+    var raw = atob(s), out = new Uint8Array(raw.length);
+    for (var i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
+    return out;
+  }
+  function langgan(anak) {
+    var izin = Notification.permission === 'granted' ? 'granted' : Notification.requestPermission();
+    return Promise.resolve(izin).then(function (p) {
+      if (p !== 'granted') throw new Error(p === 'denied' ? 'Notifikasi disekat. Benarkan dalam tetapan telefon, kemudian cuba lagi.' : 'Kebenaran notifikasi belum diberi.');
+      return daftarSW();
+    }).then(function (reg) {
+      if (API.demo) return { endpoint: 'demo' };
+      return reg.pushManager.getSubscription().then(function (sub) {
+        return sub || reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: kunciU8(kunciAwam) });
+      });
+    }).then(function (sub) {
+      var json = sub.toJSON ? sub.toJSON() : sub;
+      return API.langgan(json, anak.map(function (k) { return { nama: k.nama, kelas: k.kelas }; })).then(function () {
+        tulis({ hidup: true, anak: anak, endpoint: json.endpoint }); ubah();
+      });
+    });
+  }
+  function matikan() {
+    var s = baca();
+    var henti = API.demo ? Promise.resolve() : navigator.serviceWorker.getRegistration('./').then(function (reg) {
+      return reg && reg.pushManager.getSubscription();
+    }).then(function (sub) {
+      var ep = (sub && sub.endpoint) || s.endpoint;
+      return Promise.all([sub ? sub.unsubscribe() : null, ep ? API.hentiLanggan(ep) : null]);
+    });
+    return henti.catch(function () { /* abaikan */ }).then(function () { tulis({ hidup: false, anak: [] }); draf = []; ubah(); });
+  }
+  // Semak langganan masih wujud (contoh: selepas pelayar membersihkan data)
+  function semakLangganan() {
+    if (API.demo || !baca().hidup || !('serviceWorker' in navigator)) return;
+    navigator.serviceWorker.getRegistration('./').then(function (reg) {
+      return reg ? reg.pushManager.getSubscription() : null;
+    }).then(function (sub) {
+      if (!sub || Notification.permission !== 'granted') { var s = baca(); s.hidup = false; tulis(s); ubah(); }
+    }).catch(function () { /* abaikan */ });
+  }
+
+  // ---------- helaian (bottom sheet) ----------
+  var IKON_KONGSI = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>';
+
+  function sheet() {
+    var d = $('#amaran-sheet');
+    if (d) return d;
+    d = document.createElement('dialog');
+    d.id = 'amaran-sheet'; d.className = 'sheet'; d.setAttribute('aria-labelledby', 'amaran-tajuk');
+    document.body.appendChild(d);
+    d.addEventListener('click', klik);
+    d.addEventListener('input', taip);
+    d.addEventListener('click', function (e) { if (e.target === d) d.close(); });
+    return d;
+  }
+  function anakHTML(k, buang) {
+    var h = S.rumah(k.rumah);
+    return '<li class="am-anak" style="' + S.hv(k.rumah) + '"><img src="' + h.logo + '" alt=""><span><strong>' + esc(k.nama) + '</strong>' +
+      '<small>' + esc(k.kelas || '') + ' · ' + esc(h.permata) + '</small></span>' +
+      (buang ? '<button type="button" class="am-buang" data-buang="' + esc(k.nama + '|' + k.kelas) + '" aria-label="Buang ' + esc(k.nama) + '">✕</button>' : '') + '</li>';
+  }
+  function render() {
+    var d = sheet(), st = keadaan(), on = hidup();
+    var html = '<div class="sheet-head"><span class="sheet-ikon">' + S.ikonLoceng() + '</span><h2 id="amaran-tajuk">Amaran bila anak dipanggil</h2>' +
+      '<button type="button" class="sheet-tutup" data-tutup aria-label="Tutup">✕</button></div>' +
+      '<p class="sheet-lead">Telefon anda berbunyi bila acara anak diminta <strong>bersedia</strong>. Pilihan sahaja: web tetap boleh digunakan seperti biasa.</p>';
+
+    if (st === 'pasang-ios') {
+      html += '<ol class="am-langkah">' +
+        '<li>Tekan butang <b>Kongsi</b> <span class="am-ikon">' + IKON_KONGSI + '</span> di bawah skrin Safari.</li>' +
+        '<li>Pilih <b>Add to Home Screen</b> (Tambah ke Skrin Utama).</li>' +
+        '<li>Buka app <b>Sukan Tinta</b> di skrin utama, kemudian tekan <b>Amaran</b> sekali lagi.</li></ol>' +
+        '<p class="am-nota">iPhone hanya membenarkan amaran daripada app yang dipasang di skrin utama (iOS 16.4 ke atas).</p>';
+    } else if (st === 'tidak') {
+      html += '<p class="am-kotak">Telefon atau pelayar ini tidak menyokong amaran. Cuba buka pautan dalam <b>Chrome</b> (Android) atau <b>Safari</b> (iPhone). Anda masih boleh melihat kad "Sila bersedia" di laman utama.</p>';
+    } else if (st === 'disekat') {
+      html += '<p class="am-kotak">Notifikasi disekat untuk laman ini. Buka tetapan pelayar › Notifikasi › benarkan laman ini, kemudian cuba lagi.</p>';
+    } else {
+      var senarai = on ? baca().anak : draf;
+      html += (on ? '<p class="am-status">✓ Amaran hidup</p>' : '') +
+        '<h3 class="am-sub">Anak anda</h3>' +
+        (senarai.length ? '<ul class="am-senarai">' + senarai.map(function (k) { return anakHTML(k, true); }).join('') + '</ul>'
+          : '<p class="am-nota">Belum ada. Taip nama anak di bawah.</p>') +
+        '<label class="sr-only" for="am-cari">Cari nama anak</label>' +
+        '<input id="am-cari" class="fld" type="search" placeholder="Taip nama anak untuk tambah" autocomplete="off" enterkeyhint="search">' +
+        '<ul id="am-hasil" class="am-hasil"></ul>' +
+        (mesej ? '<p class="am-mesej" role="status">' + esc(mesej) + '</p>' : '') +
+        (on ? '<button type="button" class="btn btn-ghost am-penuh" data-matikan' + (sibuk ? ' disabled' : '') + '>Matikan amaran</button>'
+          : '<button type="button" class="btn btn-dark am-penuh" data-hidup' + (!senarai.length || sibuk ? ' disabled' : '') + '>' + (sibuk ? 'Sedang menghidupkan…' : 'Hidupkan amaran') + '</button>') +
+        '<p class="am-nota">Pastikan telefon tidak dalam mod senyap.' + (API.demo ? ' Mod contoh: cuba tekan <b>Sedia</b> di laman admin pada telefon yang sama.' : '') + '</p>' +
+        (promptPasang && !APP ? '<button type="button" class="btn btn-ghost btn-sm am-penuh" data-pasang>Pasang app di skrin utama (pilihan)</button>' : '');
+    }
+    d.innerHTML = html;
+  }
+
+  function simpanSenarai(senarai) {
+    if (!hidup()) { draf = senarai; render(); return; }
+    if (!senarai.length) { sibuk = true; render(); matikan().then(function () { sibuk = false; mesej = 'Amaran dimatikan.'; render(); }); return; }
+    sibuk = true; render();
+    langgan(senarai).then(function () { mesej = 'Disimpan.'; }).catch(function (e) { mesej = e.message; })
+      .then(function () { sibuk = false; render(); });
+  }
+  function senaraiSemasa() { return hidup() ? baca().anak.slice() : draf.slice(); }
+
+  function klik(e) {
+    var t = e.target.closest('button');
+    if (!t) return;
+    if (t.hasAttribute('data-tutup')) { sheet().close(); return; }
+    if (t.hasAttribute('data-buang')) {
+      var key = t.getAttribute('data-buang');
+      simpanSenarai(senaraiSemasa().filter(function (k) { return k.nama + '|' + k.kelas !== key; })); return;
+    }
+    if (t.hasAttribute('data-tambah')) {
+      var k = JSON.parse(t.getAttribute('data-tambah')), sen = senaraiSemasa();
+      if (!sen.some(function (x) { return sama(x, k); }) && sen.length < 6) sen.push(k);
+      mesej = ''; simpanSenarai(sen); return;
+    }
+    if (t.hasAttribute('data-hidup')) {
+      sibuk = true; mesej = ''; render();
+      langgan(draf).then(function () { mesej = 'Siap! Telefon akan berbunyi bila ' + draf.map(function (k) { return k.nama.split(' ')[0]; }).join(' & ') + ' diminta bersedia.'; draf = []; })
+        .catch(function (er) { mesej = er.message; })
+        .then(function () { sibuk = false; render(); });
+      return;
+    }
+    if (t.hasAttribute('data-matikan')) { sibuk = true; render(); matikan().then(function () { sibuk = false; mesej = 'Amaran dimatikan.'; render(); }); return; }
+    if (t.hasAttribute('data-pasang') && promptPasang) {
+      promptPasang.prompt(); promptPasang.userChoice.then(function () { promptPasang = null; render(); });
+    }
+  }
+  function taip(e) {
+    if (e.target.id !== 'am-cari') return;
+    var q = e.target.value, out = $('#am-hasil');
+    clearTimeout(tCari);
+    if (API.norm(q).replace(/ /g, '').length < 3) { out.innerHTML = ''; return; }
+    tCari = setTimeout(function () {
+      API.cari(q).then(function (d) {
+        var list = [];
+        (d.hasil || []).forEach(function (k) { list.push(k); (k.adikBeradik || []).forEach(function (s) { list.push(s); }); });
+        var dah = senaraiSemasa();
+        list = list.filter(function (k, i) { return list.findIndex(function (x) { return sama(x, k); }) === i && !dah.some(function (x) { return sama(x, k); }); });
+        out.innerHTML = list.length ? list.map(function (k) {
+          var h = S.rumah(k.rumah);
+          return '<li><button type="button" class="am-pilih" style="' + S.hv(k.rumah) + '" data-tambah="' + esc(JSON.stringify({ nama: k.nama, kelas: k.kelas, rumah: k.rumah })) + '">' +
+            '<img src="' + h.logo + '" alt=""><span><strong>' + esc(k.nama) + '</strong><small>' + esc(k.kelas || '') + ' · ' + esc(h.permata) + '</small></span><b>Tambah</b></button></li>';
+        }).join('') : '<li class="am-nota">Tiada nama sepadan.</li>';
+      }).catch(function (er) { out.innerHTML = '<li class="am-nota">' + esc(er.message) + '</li>'; });
+    }, 400);
+  }
+
+  // ---------- API untuk parent.js ----------
+  window.Amaran = {
+    set: function (amaran) { kunciAwam = amaran && amaran.kunci ? amaran.kunci : null; },
+    // Tunjuk butang amaran? Mod sebenar perlukan kunci daripada pelayan.
+    tersedia: function () { return (API.demo || !!kunciAwam) && keadaan() !== 'tidak'; },
+    hidup: hidup,
+    anak: function () { return hidup() ? baca().anak : []; },
+    ikut: function (k) { return hidup() && baca().anak.some(function (x) { return sama(x, k); }); },
+    buka: function (k) {
+      mesej = '';
+      if (k && keadaan() === 'boleh') {
+        var sen = senaraiSemasa();
+        if (!sen.some(function (x) { return sama(x, k); })) {
+          if (hidup()) { render(); sheet().showModal(); simpanSenarai(sen.concat([{ nama: k.nama, kelas: k.kelas, rumah: k.rumah }])); return; }
+          draf = sen.concat([{ nama: k.nama, kelas: k.kelas, rumah: k.rumah }]);
+        }
+      }
+      render();
+      var d = sheet();
+      if (d.showModal) d.showModal(); else d.setAttribute('open', '');
+    }
+  };
+
+  if ('serviceWorker' in navigator && (window.isSecureContext || location.hostname === 'localhost')) {
+    daftarSW().then(semakLangganan).catch(function () { /* abaikan */ });
+  }
+})();

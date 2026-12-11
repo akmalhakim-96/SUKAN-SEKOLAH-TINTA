@@ -18,6 +18,7 @@
  *   7. Keputusan, kelulusan & auto RASMI
  *   8. Telegram
  *   9. Pemasangan, menu & trigger
+ *  10. Amaran ibu bapa (pilihan, Web Push)
  */
 
 // =====================================================================
@@ -826,6 +827,7 @@ function doGet(e) {
   try {
     if (p.action === 'awam') return json_(awamJSON_());
     if (p.action === 'cari') return json_(cari_(p.q));
+    if (p.action === 'notis') return json_(notis_(p.e));
     return json_({ ok: true, nama: 'Hari Sukan 2027 · Sekolah Tinta' });
   } catch (err) {
     return jawapanRalat_(err);
@@ -838,6 +840,8 @@ function doPost(e) {
   try {
     switch (b.action) {
       case 'guru': return json_(guru_(b));
+      case 'langgan': return json_(langgan_(b));
+      case 'hentiLanggan': return json_(hentiLanggan_(b));
       case 'admin': semakAdmin_(b); return json_(adminMurid_());
       case 'statusAcara': semakAdmin_(b); return json_(statusAcara_(b));
       case 'keputusan': semakAdmin_(b); return json_(hantarKeputusan_(b));
@@ -919,6 +923,7 @@ function awamJSON_() {
   if (c) return c;
   const d = JSON.parse(JSON.stringify(dataPenuh_()));
   d.sementara = 0;
+  d.amaran = prop_('VAPID_PUBLIC') ? { kunci: prop_('VAPID_PUBLIC') } : null;
   d.acara.forEach(a => {
     if (a.keputusan && a.status_keputusan !== 'RASMI') a.keputusan = null;
     if (!a.keputusan) { delete a.status_keputusan; delete a.dikunci; delete a.dihantar; }
@@ -1047,10 +1052,12 @@ function statusAcara_(b) {
   if (['akan', 'bersedia', 'berlangsung', 'selesai'].indexOf(status) < 0) throw ralat_('Status tidak sah.');
   const lock = kunciKeputusan_();
   if (!lock.tryLock(20000)) throw ralat_('Sistem sibuk. Cuba lagi.');
+  let a, baru;
   try {
     const acara = senaraiAcara_();
-    const a = acara.filter(x => x.no === Number(b.no))[0];
+    a = acara.filter(x => x.no === Number(b.no))[0];
     if (!a) throw ralat_('Acara tiada.');
+    baru = a.status !== status;
     const sh = tab_(TAB.SENARAI);
     const ada = {};
     bacaKeputusan_().forEach(k => { ada[k.no] = 1; });
@@ -1060,10 +1067,14 @@ function statusAcara_(b) {
     sh.getRange(a.baris, 10).setValue(status);
     buangCache_();
     log_('ADMIN (web)', 'Status acara', 'Acara ' + a.no + ' → ' + status);
-    return { ok: true };
   } finally {
     lock.releaseLock();
   }
+  let amaran = 0;
+  if (status === 'bersedia' && baru) {
+    try { amaran = hantarAmaran_(a); } catch (e) { console.error('hantarAmaran_: ' + (e.stack || e)); }
+  }
+  return { ok: true, amaran: amaran };
 }
 
 // =====================================================================
@@ -1431,6 +1442,7 @@ function pasang() {
   RUMAH.forEach(r => ScriptApp.newTrigger('bilaRumahDiedit').forSpreadsheet(prop_('SHEET_' + r)).onEdit().create());
 
   if (prop_('TELEGRAM_TOKEN')) tg_('deleteWebhook', {});
+  sediaAmaran_();
   setProp_('ADA_SEMENTARA', '1');   // autoRasmi_ menyemak semula sekali
   prosesPenyertaan(true);
   log_('SIR AKMAL (editor)', 'Pasang', 'Trigger dicipta');
@@ -1458,4 +1470,235 @@ function ujiTelegram() {
   }
   const id = tgHantar_('<b>Bot Hari Sukan 2027 bersambung.</b>\nAnda akan menerima keputusan untuk Lulus/Gagal, backup borang dan laporan harian.\n\n/markah · papan markah\n/status · kemajuan penyertaan');
   maklum_(id ? 'Telegram bersambung. Semak mesej daripada bot.' : 'Gagal menghantar mesej. Semak TELEGRAM_TOKEN dan TELEGRAM_CHAT_ID.');
+}
+
+// =====================================================================
+// 10. AMARAN IBU BAPA (pilihan, Web Push)
+// =====================================================================
+/*
+ * Ibu bapa yang mahu boleh hidupkan amaran dalam web dan pilih nama anak. Bila admin
+ * menanda acara "bersedia", telefon ibu bapa yang mengikut murid dalam acara itu berbunyi.
+ * Yang tidak hidupkan amaran tetap nampak kad "Sila bersedia" di web seperti biasa.
+ *
+ * - Push tanpa kandungan: telefon bertanya mesejnya kepada Web App (?action=notis).
+ * - Kunci VAPID dijana sekali (pasang() atau sediaAmaran()) dan disimpan dalam Script
+ *   Properties (VAPID_PRIVATE, VAPID_PUBLIC). Kunci awam dihantar kepada web melalui data awam.
+ * - Langganan disimpan dalam tab LANGGANAN AMARAN (Sheet Admin).
+ */
+const TAB_LANGGAN = 'LANGGANAN AMARAN';
+const EC = {
+  p: 0xffffffff00000001000000000000000000000000ffffffffffffffffffffffffn,
+  n: 0xffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551n,
+  G: [0x6b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4a13945d898c296n,
+      0x4fe342e2fe1a7f9b8ee7eb4a7c0f9e162bce33576b315ececbb6406837bf51f5n]
+};
+
+// ---------- bait & pengekodan ----------
+function u8_(b) { return Array.prototype.map.call(b, x => x & 255); }
+function s8_(b) { return b.map(x => (x & 255) > 127 ? (x & 255) - 256 : (x & 255)); }
+function baitTeks_(s) { return u8_(Utilities.newBlob(String(s)).getBytes()); }
+function b64u_(b) { return Utilities.base64EncodeWebSafe(s8_(b)).replace(/=+$/, ''); }
+function b64uDec_(s) { s = String(s); while (s.length % 4) s += '='; return u8_(Utilities.base64DecodeWebSafe(s)); }
+function sha256_(b) { return u8_(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, s8_(b))); }
+function hmac_(kunci, mesej) { return u8_(Utilities.computeHmacSha256Signature(s8_(mesej), s8_(kunci))); }
+function bigDari_(b) { let x = 0n; b.forEach(v => { x = (x << 8n) + BigInt(v); }); return x; }
+function baitDari_(x, n) { const o = []; for (let i = 0; i < n; i++) { o.unshift(Number(x & 255n)); x >>= 8n; } return o; }
+
+// ---------- lengkung P-256 (ECDSA ES256) ----------
+function modp_(a, m) { const r = a % m; return r < 0n ? r + m : r; }
+function songsang_(a, m) {
+  let [r0, r1] = [modp_(a, m), m], [s0, s1] = [1n, 0n];
+  while (r1) { const q = r0 / r1; [r0, r1] = [r1, r0 - q * r1]; [s0, s1] = [s1, s0 - q * s1]; }
+  return modp_(s0, m);
+}
+function tambahTitik_(P, Q) {
+  if (!P) return Q; if (!Q) return P;
+  const p = EC.p;
+  let l;
+  if (P[0] === Q[0]) {
+    if (modp_(P[1] + Q[1], p) === 0n) return null;
+    l = modp_(3n * P[0] * P[0] - 3n, p) * songsang_(2n * P[1], p) % p;
+  } else {
+    l = modp_(Q[1] - P[1], p) * songsang_(Q[0] - P[0], p) % p;
+  }
+  const x = modp_(l * l - P[0] - Q[0], p);
+  return [x, modp_(l * (P[0] - x) - P[1], p)];
+}
+function darabTitik_(k, P) {
+  let R = null, A = P;
+  while (k > 0n) { if (k & 1n) R = tambahTitik_(R, A); A = tambahTitik_(A, A); k >>= 1n; }
+  return R;
+}
+/** k berketentuan (RFC 6979, HMAC-SHA256): tiada pergantungan pada nombor rawak. */
+function kRfc6979_(d, h) {
+  const n = EC.n, x = baitDari_(d, 32), hb = baitDari_(bigDari_(h) % n, 32);
+  let V = new Array(32).fill(1), K = new Array(32).fill(0);
+  K = hmac_(K, V.concat([0], x, hb)); V = hmac_(K, V);
+  K = hmac_(K, V.concat([1], x, hb)); V = hmac_(K, V);
+  for (;;) {
+    V = hmac_(K, V);
+    const k = bigDari_(V);
+    if (k > 0n && k < n) return k;
+    K = hmac_(K, V.concat([0])); V = hmac_(K, V);
+  }
+}
+function es256_(mesej, d) {
+  const n = EC.n, h = sha256_(mesej), z = bigDari_(h) % n;
+  for (;;) {
+    const k = kRfc6979_(d, h);
+    const r = darabTitik_(k, EC.G)[0] % n;
+    const s = songsang_(k, n) * (z + r * d) % n;
+    if (r && s) return baitDari_(r, 32).concat(baitDari_(s, 32));
+  }
+}
+
+// ---------- kunci & JWT VAPID ----------
+/** Jana kunci amaran sekali sahaja (pasang() memanggilnya secara automatik). */
+function sediaAmaran() { sediaAmaran_(); maklum_('Amaran ibu bapa sudah sedia. Ibu bapa kini boleh hidupkan amaran dalam web (pilihan).'); }
+function sediaAmaran_() {
+  tabLanggan_();
+  if (prop_('VAPID_PRIVATE') && prop_('VAPID_PUBLIC')) return;
+  const benih = sha256_(baitTeks_([Utilities.getUuid(), Utilities.getUuid(), Utilities.getUuid(), Date.now(), Math.random()].join('|')));
+  const d = bigDari_(benih) % (EC.n - 1n) + 1n;
+  const Q = darabTitik_(d, EC.G);
+  setProp_('VAPID_PRIVATE', b64u_(baitDari_(d, 32)));
+  setProp_('VAPID_PUBLIC', b64u_([4].concat(baitDari_(Q[0], 32), baitDari_(Q[1], 32))));
+  buangCache_();
+}
+function subjekVapid_() {
+  const s = prop_('VAPID_SUBJEK');
+  if (s) return s;
+  try { const u = ScriptApp.getService().getUrl(); if (u) return u; } catch (e) { /* abaikan */ }
+  return 'https://script.google.com';
+}
+function jwtVapid_(aud) {
+  const cache = CacheService.getScriptCache(), kunci = 'vapid_' + b64u_(sha256_(baitTeks_(aud))).slice(0, 16);
+  const c = cache.get(kunci);
+  if (c) return c;
+  const kepala = b64u_(baitTeks_(JSON.stringify({ typ: 'JWT', alg: 'ES256' })));
+  const isi = b64u_(baitTeks_(JSON.stringify({ aud: aud, exp: Math.floor(Date.now() / 1000) + 4 * 3600, sub: subjekVapid_() })));
+  const tanda = es256_(baitTeks_(kepala + '.' + isi), bigDari_(b64uDec_(prop_('VAPID_PRIVATE'))));
+  const jwt = kepala + '.' + isi + '.' + b64u_(tanda);
+  try { cache.put(kunci, jwt, 2 * 3600); } catch (e) { /* abaikan */ }
+  return jwt;
+}
+
+// ---------- langganan ----------
+function tabLanggan_() {
+  const ss = admin_();
+  let sh = ss.getSheetByName(TAB_LANGGAN);
+  if (!sh) {
+    sh = ss.insertSheet(TAB_LANGGAN);
+    sh.getRange(1, 1, 1, 5).setValues([['ID', 'ENDPOINT', 'ANAK (NAMA|KELAS)', 'DIDAFTAR', 'DIKEMASKINI']]);
+    sh.setFrozenRows(1);
+  }
+  return sh;
+}
+function bacaLanggan_() {
+  const sh = tabLanggan_();
+  const n = sh.getLastRow() - 1;
+  if (n < 1) return [];
+  return sh.getRange(2, 1, n, 3).getValues().map((r, i) => ({
+    baris: i + 2, id: String(r[0]), endpoint: String(r[1]),
+    anak: String(r[2]).split(';').map(s => s.trim()).filter(Boolean)
+  })).filter(x => x.endpoint);
+}
+function idLanggan_(ep) { return b64u_(sha256_(baitTeks_(ep))).slice(0, 22); }
+// Hanya pelayan push pelayar yang dikenali (Chrome/Android, Safari/iPhone, Firefox, Edge).
+const HOS_PUSH = /^https:\/\/(fcm\.googleapis\.com|[a-z0-9-]+\.push\.apple\.com|[a-z0-9.-]*push\.services\.mozilla\.com|[a-z0-9.-]+\.notify\.windows\.com)\//;
+function endpointSah_(ep) { return /^https:\/\/[^\s"<>]{10,900}$/.test(ep) && HOS_PUSH.test(ep) ? ep : ''; }
+
+function langgan_(b) {
+  if (!prop_('VAPID_PUBLIC')) throw ralat_('Amaran belum disediakan oleh sekolah.');
+  const ep = endpointSah_(String((b.sub && b.sub.endpoint) || ''));
+  if (!ep) throw ralat_('Langganan tidak sah. Cuba hidupkan amaran semula.');
+  const M = master_();
+  const anak = (Array.isArray(b.anak) ? b.anak : []).slice(0, 6)
+    .map(a => M.murid.filter(m => m.rumah && m.nama === bersih_(a && a.nama) && m.kelas === bersih_(a && a.kelas))[0])
+    .filter(Boolean);
+  if (!anak.length) throw ralat_('Pilih sekurang-kurangnya seorang anak.');
+  const id = idLanggan_(ep), kini = new Date(), nilai = anak.map(m => m.key).join(' ; ');
+  const lock = kunciKeputusan_();
+  if (!lock.tryLock(15000)) throw ralat_('Sistem sibuk. Cuba lagi sebentar.');
+  try {
+    const sh = tabLanggan_();
+    const ada = bacaLanggan_().filter(x => x.id === id)[0];
+    if (ada) {
+      sh.getRange(ada.baris, 3).setValue(nilai);
+      sh.getRange(ada.baris, 5).setValue(kini);
+    } else {
+      if (sh.getLastRow() > 5000) throw ralat_('Had langganan dicapai. Hubungi pihak sekolah.');
+      sh.appendRow([id, ep, nilai, kini, kini]);
+    }
+  } finally {
+    lock.releaseLock();
+  }
+  return { ok: true, anak: anak.map(m => m.nama) };
+}
+function hentiLanggan_(b) {
+  const ep = endpointSah_(String(b.endpoint || ''));
+  if (!ep) return { ok: true };
+  const lock = kunciKeputusan_();
+  if (!lock.tryLock(15000)) throw ralat_('Sistem sibuk. Cuba lagi sebentar.');
+  try { padamLanggan_(bacaLanggan_().filter(x => x.id === idLanggan_(ep))); } finally { lock.releaseLock(); }
+  return { ok: true };
+}
+function padamLanggan_(senarai) {
+  const sh = tabLanggan_();
+  senarai.map(x => x.baris).sort((a, b) => b - a).forEach(r => sh.deleteRow(r));
+}
+/** Telefon bertanya: "apa mesej untuk saya?" Mesej disediakan oleh hantarAmaran_. */
+function notis_(ep) {
+  ep = endpointSah_(String(ep || ''));
+  if (!ep) return { notis: [] };
+  const c = CacheService.getScriptCache().get('notis_' + idLanggan_(ep));
+  return { notis: c ? JSON.parse(c) : [] };
+}
+
+// ---------- hantar amaran ----------
+function namaPendek_(nama) { return String(nama).split(/\s+(?:BIN|BINTI|BT\.?|B\.|A\/L|A\/P)\s+/)[0]; }
+/** Dipanggil bila acara ditanda "bersedia". Pulangkan bilangan telefon yang menerima amaran. */
+function hantarAmaran_(a) {
+  if (!prop_('VAPID_PRIVATE') || !prop_('VAPID_PUBLIC')) return 0;
+  const ikut = {};
+  bacaPeserta_().forEach(p => { if (p.no === a.no && DIKIRA.test(p.status)) ikut[p.nama + '|' + p.kelas] = p; });
+  if (!Object.keys(ikut).length) return 0;
+  const sasaran = bacaLanggan_().map(s => ({ s: s, anak: s.anak.map(k => ikut[k]).filter(Boolean) })).filter(x => x.anak.length);
+  if (!sasaran.length) return 0;
+
+  const cache = CacheService.getScriptCache();
+  const tajuk = 'Sila bersedia: ' + (a.nama + ' ' + (JAN_AWAM[a.jantina] || '')).trim();
+  sasaran.forEach(x => {
+    const rumah = x.anak.map(p => p.rumah).filter((r, i, arr) => arr.indexOf(r) === i);
+    const isi = x.anak.map(p => namaPendek_(p.nama)).join(' & ') + ', sila lapor di kemah ' +
+      (rumah.length === 1 ? PERMATA[rumah[0]] + ' (Rumah ' + rumah[0].charAt(0) + rumah[0].slice(1).toLowerCase() + ')' : 'rumah masing-masing') +
+      ' sekarang. ' + tajukAwam_(a).split(' · ').slice(1).join(' · ') + ' · Acara ' + a.no;
+    const k = 'notis_' + x.s.id;
+    let lama = [];
+    try { lama = JSON.parse(cache.get(k) || '[]'); } catch (e) { lama = []; }
+    lama = lama.filter(n => n.tag !== 'sedia-' + a.no).concat([{ tajuk: tajuk, isi: isi.trim(), tag: 'sedia-' + a.no }]).slice(-5);
+    cache.put(k, JSON.stringify(lama), 1200);
+  });
+
+  const pub = prop_('VAPID_PUBLIC');
+  const minta = sasaran.map(x => ({
+    url: x.s.endpoint, method: 'post', payload: '', muteHttpExceptions: true,
+    headers: { TTL: '900', Urgency: 'high', Authorization: 'vapid t=' + jwtVapid_(x.s.endpoint.match(/^https:\/\/[^/]+/)[0]) + ', k=' + pub }
+  }));
+  let berjaya = 0;
+  const buang = [];
+  for (let i = 0; i < minta.length; i += 50) {
+    UrlFetchApp.fetchAll(minta.slice(i, i + 50)).forEach((r, j) => {
+      const c = r.getResponseCode();
+      if (c >= 200 && c < 300) berjaya++;
+      else if (c === 404 || c === 410) buang.push(sasaran[i + j].s);
+      else console.warn('Push ' + c + ': ' + String(r.getContentText()).slice(0, 200));
+    });
+  }
+  if (buang.length) {
+    const lock = kunciKeputusan_();
+    if (lock.tryLock(10000)) { try { padamLanggan_(buang); } finally { lock.releaseLock(); } }
+  }
+  log_('SISTEM', 'Amaran bersedia', 'Acara ' + a.no + ': ' + berjaya + ' telefon' + (buang.length ? ', ' + buang.length + ' langganan lama dibuang' : ''));
+  return berjaya;
 }

@@ -64,7 +64,19 @@
       '<ul class="sedia-list">' + sedia.map(function (a) {
         return '<li><time>' + esc(S.masaPapar(a.masa)) + '</time><div><strong>' + esc(S.tajukAcara(a)) + '</strong><span>' + esc(S.subAcara(a)) + '</span></div></li>';
       }).join('') + '</ul>' +
-      '<a class="btn btn-sedia" href="#cari">Semak acara anak saya</a></section>';
+      '<a class="btn btn-sedia" href="#cari">Semak acara anak saya</a>' + barisAmaran() + '</section>';
+  }
+
+  // Pilihan amaran telefon (hanya jika telefon menyokong)
+  function barisAmaran() {
+    var A = window.Amaran;
+    if (!A || !A.tersedia()) return '';
+    if (A.hidup()) {
+      return '<button type="button" class="sedia-amaran on" data-amaran>' + S.ikonLoceng() + '<span>Amaran hidup untuk ' +
+        esc(A.anak().map(function (k) { return k.nama.split(' ')[0]; }).join(', ')) + '</span><b>Urus</b></button>';
+    }
+    return '<button type="button" class="sedia-amaran" data-amaran>' + S.ikonLoceng() +
+      '<span>Mahu telefon berbunyi bila anak anda dipanggil?</span><b>Hidupkan</b></button>';
   }
 
   function renderPapanMarkah() {
@@ -122,7 +134,9 @@
       if (ev.some(function (a) { return a.status_keputusan === 'SEMENTARA' && keputusanAnak(a, k); })) {
         html += '<p class="note">* Keputusan sementara, menunggu pengesahan.</p>';
       }
-      html += '<div class="share-row"><button type="button" class="btn btn-ghost btn-sm" data-share="anak" data-idx="' + idx + '">Kongsi ke WhatsApp</button></div>';
+      var A = window.Amaran, ikut = A && A.ikut(k);
+      html += '<div class="share-row"><button type="button" class="btn btn-ghost btn-sm" data-share="anak" data-idx="' + idx + '">Kongsi ke WhatsApp</button>' +
+        (A && A.tersedia() ? '<button type="button" class="btn btn-sm btn-amaran' + (ikut ? ' on' : '') + '" data-amaran-anak="' + idx + '">' + S.ikonLoceng() + (ikut ? 'Amaran hidup' : 'Amaran') + '</button>' : '') + '</div>';
     }
     return html + '</article>';
   }
@@ -229,6 +243,13 @@
     }).join('') + '</ul></div>';
 
     var ind = t.individu || [], ber = t.berpasukan || [];
+    var A = window.Amaran;
+    if (A && A.tersedia()) {
+      html += '<div class="card"><h2 class="mb-s">Amaran telefon <small class="pilihan">pilihan</small></h2>' +
+        '<p class="note mb">' + (A.hidup() ? 'Amaran hidup untuk ' + esc(A.anak().map(function (k) { return k.nama; }).join(', ')) + '.'
+          : 'Telefon berbunyi bila acara anak anda diminta bersedia. Tidak wajib: web tetap boleh digunakan tanpa amaran.') + '</p>' +
+        '<button type="button" class="btn btn-ghost btn-sm" data-amaran>' + S.ikonLoceng() + (A.hidup() ? 'Urus amaran' : 'Hidupkan amaran') + '</button></div>';
+    }
     html += '<div class="card"><h2 class="mb">Cara mata dikira</h2><dl class="facts">' +
       '<div><dt>Individu</dt><dd>' + ind.map(function (m, x) { return 'Tempat ' + (x + 1) + ': ' + esc(m); }).join(' · ') + '</dd></div>' +
       '<div><dt>Pasukan</dt><dd>' + ber.map(function (m, x) { return 'Tempat ' + (x + 1) + ': ' + esc(m); }).join(' · ') + '</dd></div>' +
@@ -279,6 +300,7 @@
     return API.awam().then(function (d) {
       DATA = d;
       if (!DATA.acara) DATA.acara = [];
+      if (window.Amaran) window.Amaran.set(DATA.amaran);
       renderSemua();
     }).catch(function (e) {
       if (DATA) return; // kekalkan data lama jika muat semula gagal
@@ -292,6 +314,8 @@
     var t = e.target.closest('button, a');
     if (!t) return;
     if (t.id === 'cuba-lagi') { muat(); return; }
+    if (t.hasAttribute('data-amaran')) { window.Amaran.buka(); return; }
+    if (t.hasAttribute('data-amaran-anak')) { window.Amaran.buka(hasilCari[+t.getAttribute('data-amaran-anak')]); return; }
     if (t.hasAttribute('data-kat')) { filterKat = t.getAttribute('data-kat'); renderPenapis(); renderJadual(); return; }
     var s = t.getAttribute('data-share');
     if (s === 'markah' && DATA) {
@@ -335,6 +359,7 @@
   tukarView();
   muat();
   setInterval(function () { if (!document.hidden) muat(); }, Math.max(20, C.REFRESH_SAAT || 60) * 1000);
+  document.addEventListener('amaran:ubah', function () { if (DATA) renderSemua(); });
   // Kembali ke laman (buka semula telefon): terus muat data terkini
   document.addEventListener('visibilitychange', function () { if (!document.hidden && DATA) muat(); });
 })();

@@ -366,8 +366,9 @@
     if (t.hasAttribute('data-cetak')) { cetak(t.getAttribute('data-cetak')); return; }
     if (t.hasAttribute('data-status')) {
       var st = t.getAttribute('data-status');
-      API.statusAcara(kod, t.getAttribute('data-no'), st).then(function () {
-        setFlash('ok', st === 'bersedia' ? 'Peserta dipanggil: semua paparan tunjuk "Sila bersedia".' : 'Panggilan bersedia dibatalkan.');
+      API.statusAcara(kod, t.getAttribute('data-no'), st).then(function (r) {
+        setFlash('ok', st === 'bersedia' ? 'Peserta dipanggil: semua paparan tunjuk "Sila bersedia".' +
+          (r && r.amaran ? ' Amaran dihantar ke ' + r.amaran + ' telefon ibu bapa.' : '') : 'Panggilan bersedia dibatalkan.');
         return muat().then(render);
       }).catch(function (er) { setFlash('bad', er.message); render(); });
       return;

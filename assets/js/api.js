@@ -50,6 +50,29 @@
   }
   pulih();
 
+  // Mod contoh: amaran ditunjuk pada telefon yang sama (tiada pelayan push)
+  function amaranContoh(a) {
+    var s; try { s = JSON.parse(localStorage.getItem('sukan_amaran_v1') || 'null'); } catch (e) { s = null; }
+    if (!s || !s.hidup || !('Notification' in window) || Notification.permission !== 'granted' || !navigator.serviceWorker) return 0;
+    var anak = DEMO.murid.filter(function (m) {
+      return m.acara.indexOf(a.no) >= 0 && s.anak.some(function (k) { return k.nama === m.nama && k.kelas === m.kelas; });
+    });
+    if (!anak.length) return 0;
+    var PERMATA = { BIRU: 'SAPPHIRE', KUNING: 'TOPAZ', MERAH: 'RUBY', HIJAU: 'EMERALD' };
+    var rumah = anak[0].rumah, satu = anak.every(function (m) { return m.rumah === rumah; });
+    var jan = { L: 'Lelaki', P: 'Perempuan', C: 'Campuran' }[a.jantina] || '';
+    navigator.serviceWorker.getRegistration('./').then(function (reg) {
+      if (!reg) return;
+      reg.showNotification(('Sila bersedia: ' + a.nama + ' ' + jan).trim(), {
+        body: anak.map(function (m) { return m.nama.split(/ BIN | BINTI /)[0]; }).join(' & ') + ', sila lapor di kemah ' +
+          (satu ? PERMATA[rumah] : 'rumah masing-masing') + ' sekarang. Acara ' + a.no + ' (contoh)',
+        tag: 'sedia-' + a.no, renotify: true, requireInteraction: true, icon: 'assets/img/ikon-192.png',
+        vibrate: [400, 150, 400, 150, 800], data: { url: './index.html#utama' }
+      });
+    });
+    return 1;
+  }
+
   function cariDemo(no) {
     for (var i = 0; i < DEMO.acara.length; i++) if (String(DEMO.acara[i].no) === String(no)) return DEMO.acara[i];
     return null;
@@ -102,6 +125,7 @@
     awam: function () {
       var d = dataPenuh();
       d.sementara = 0;
+      d.amaran = { kunci: '', contoh: true };
       d.acara.forEach(function (a) {
         if (a.keputusan && (a.status_keputusan !== 'RASMI' || a.dikunci)) a.keputusan = null;
         if (!a.keputusan) { delete a.status_keputusan; delete a.dikunci; delete a.dihantar; }
@@ -133,9 +157,15 @@
       if (!semakAdmin(kod)) return gagal('Kod admin tidak sah.');
       var a = cariDemo(no); if (!a) return gagal('Acara tiada.');
       if (status === 'berlangsung') DEMO.acara.forEach(function (x) { if (x.status === 'berlangsung' && x !== a) x.status = x.keputusan ? 'selesai' : 'akan'; });
+      var baru = a.status !== status;
       a.status = status; simpan();
-      return Promise.resolve({ ok: true });
+      return Promise.resolve({ ok: true, amaran: status === 'bersedia' && baru ? amaranContoh(a) : 0 });
     },
+    langgan: function (sub, anak) {
+      if (!anak || !anak.length) return gagal('Pilih sekurang-kurangnya seorang anak.');
+      return Promise.resolve({ ok: true, anak: anak.map(function (k) { return k.nama; }) });
+    },
+    hentiLanggan: function () { return Promise.resolve({ ok: true }); },
     keputusan: function (kod, no, baris, godMaster) {
       if (!semakAdmin(kod)) return gagal('Kod admin tidak sah.');
       var a = cariDemo(no); if (!a) return gagal('Acara tiada.');
@@ -202,7 +232,9 @@
     statusAcara: function (kod, no, status) { return post({ action: 'statusAcara', kod: kod, no: no, status: status }); },
     keputusan: function (kod, no, baris, godMaster) { return post({ action: 'keputusan', kod: kod, no: no, keputusan: baris, godMaster: godMaster || '' }); },
     perbarisan: function (kod, godMaster, markah) { return post({ action: 'perbarisan', kod: kod, godMaster: godMaster, markah: markah }); },
-    tetapanMata: function (kod, godMaster, t) { return post({ action: 'tetapanMata', kod: kod, godMaster: godMaster, tetapan: t }); }
+    tetapanMata: function (kod, godMaster, t) { return post({ action: 'tetapanMata', kod: kod, godMaster: godMaster, tetapan: t }); },
+    langgan: function (sub, anak) { return post({ action: 'langgan', sub: { endpoint: sub.endpoint }, anak: anak }); },
+    hentiLanggan: function (endpoint) { return post({ action: 'hentiLanggan', endpoint: endpoint }); }
   };
 
   window.SukanAPI = URL_API ? sebenar : demo;

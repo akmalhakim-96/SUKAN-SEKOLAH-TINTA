@@ -67,7 +67,8 @@ Tekan **Simpan sifat skrip** (*Save script properties*).
 3. Tunggu sehingga selesai (kali pertama boleh ambil 1–2 minit). Ia akan:
    - menyemak Script Properties;
    - mencipta trigger (setiap minit, setiap 15 minit, harian 7 pagi, dan semakan serta-merta untuk 4 Sheet rumah);
-   - menjalankan semakan nama pertama.
+   - menjalankan semakan nama pertama;
+   - menyediakan **amaran ibu bapa** (kunci disimpan sendiri dalam Script Properties, tab LANGGANAN AMARAN dicipta).
 
 Jika ada ralat "Script Properties belum lengkap", isi sifat yang disebut dan jalankan `pasang` semula.
 
@@ -116,6 +117,12 @@ Selepas pasang, buka semula Sheet Admin. Menu **Hari Sukan** muncul:
 3. Jika diberitahu, jalankan `pasang` semula.
 
 ## Cara sistem berfungsi (ringkas)
+
+**Sila bersedia & amaran ibu bapa.** Admin tekan **Sedia** pada acara › semua paparan tunjuk kad kuning
+"Sila bersedia" (guru nampak nama murid rumahnya). Ibu bapa yang **memilih** untuk hidupkan amaran
+(butang loceng di web, pilih nama anak) menerima notifikasi telefon walaupun app tidak dibuka.
+iPhone: perlu *Add to Home Screen* dahulu (iOS 16.4 ke atas). Telefon dalam mod senyap tidak berbunyi.
+Senarai telefon yang melanggan ada dalam tab LANGGANAN AMARAN (Sheet Admin).
 
 **Nama murid.** Guru taip nama dan kelas. Sistem cari dalam master list (rumah 2027 guru itu):
 

@@ -27,6 +27,9 @@
   var IKON_SEDIA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
     '<path d="M3 10.5v3a1 1 0 0 0 1 1h2.5L12 19V5L6.5 9.5H4a1 1 0 0 0-1 1z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>';
   function ikonSedia() { return IKON_SEDIA; }
+  var IKON_LOCENG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+    '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>';
+  function ikonLoceng() { return IKON_LOCENG; }
   function permataKecil() {
     return '<span class="login-gems" aria-hidden="true">' + ['sapphire', 'topaz', 'ruby', 'emerald'].map(function (g) {
       return '<img src="assets/img/' + g + '.svg" alt="">';
@@ -90,7 +93,7 @@
 
   window.Sukan = {
     RUMAH: RUMAH, URUTAN_RUMAH: URUTAN_RUMAH, KAT: KAT, KAT_PENDEK: KAT_PENDEK, JAN: JAN,
-    permataKecil: permataKecil, ikonSedia: ikonSedia,
+    permataKecil: permataKecil, ikonSedia: ikonSedia, ikonLoceng: ikonLoceng,
     katSenarai: katSenarai, katPendek: katPendek, katNama: katNama, katAda: katAda,
     $: $, $$: $$, esc: esc, rumah: rumah, hv: hv, namaRumah: namaRumah,
     masaPapar: masaPapar, masaHTML: masaHTML, jamKemaskini: jamKemaskini,

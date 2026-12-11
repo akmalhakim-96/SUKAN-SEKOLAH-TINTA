@@ -20,6 +20,8 @@ Semua jawapan JSON. Ralat: `{ "ralat": "mesej untuk pengguna" }`.
 | `MASTER_ID` | ID master list "RUMAH SUKAN 2027" (baca sahaja) |
 | `SHEET_BIRU`, `SHEET_KUNING`, `SHEET_MERAH`, `SHEET_HIJAU` | ID Sheet rumah |
 | `ADMIN_ID` | Diisi automatik oleh `pasang()` |
+| `VAPID_PRIVATE`, `VAPID_PUBLIC` | Kunci amaran ibu bapa, dijana automatik oleh `pasang()` (`sediaAmaran`). Jangan salin ke repo |
+| `VAPID_SUBJEK` | Pilihan: alamat `https://…` atau `mailto:…` untuk pelayan push (lalai: URL Web App) |
 
 Kunci lain (`TG_OFFSET`, `TG_MSG_<no>`, `LENGKAP_<no>`, `ADA_SEMENTARA`, `SEMAK_MULA`, `TERAKHIR_SEMAK`) diurus oleh skrip.
 
@@ -93,6 +95,22 @@ keputusan menunggu kelulusan. Jumlah mata tetap RASMI sahaja.
 
 Setiap tindakan sensitif dicatat dalam tab LOG (siapa, apa, bila). Kod admin atau God Master yang salah
 dilambatkan 1.2 saat.
+
+## Amaran ibu bapa (pilihan, Web Push)
+
+Ibu bapa yang mahu boleh hidupkan amaran dan pilih nama anak. Bila admin menanda acara `bersedia`,
+telefon yang mengikut murid dalam acara itu menerima push **tanpa kandungan**. Service worker (`sw.js`)
+kemudian bertanya mesejnya sendiri. Yang tidak hidupkan amaran tetap nampak kad "Sila bersedia".
+
+| Tindakan | Badan / parameter | Hasil |
+|---|---|---|
+| data awam `amaran` | — | `{ "kunci": "<VAPID_PUBLIC>" }` atau `null` (amaran belum disediakan: butang disembunyikan) |
+| POST `langgan` | `sub: { endpoint }`, `anak: [{ nama, kelas }]` (≤ 6) | `{ ok, anak: [nama…] }`; disimpan dalam tab LANGGANAN AMARAN |
+| POST `hentiLanggan` | `endpoint` | `{ ok }` |
+| GET `?action=notis&e=<endpoint>` | — | `{ notis: [{ tajuk, isi, tag }] }` (disediakan semasa amaran dihantar, 20 minit) |
+| POST `statusAcara` (`bersedia`) | — | `{ ok, amaran: <bilangan telefon> }` |
+
+Langganan yang tamat (jawapan 404/410 daripada pelayan push) dibuang automatik.
 
 ## Telegram (bukan API web)
 
