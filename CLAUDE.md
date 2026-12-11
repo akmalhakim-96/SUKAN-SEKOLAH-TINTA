@@ -8,6 +8,8 @@ Jangan commit: ID Google Sheet, nama murid sebenar, password rumah/kod admin, pa
 token Telegram. Semua dalam Apps Script Script Properties. Data contoh mesti nama rekaan.
 
 ## Keputusan yang sudah dibuat
+- Domain (keputusan Sir Akmal): satu repo, subdomain sport.sekolahtinta.my (fail CNAME);
+  ibu bapa `/`, guru `/guru`, admin `/admin`. Jangan tukar domain selepas link disebar (amaran telefon terikat pada alamat).
 - Tiga pautan, tiga paparan: ibu bapa `index.html` (tanpa login), guru `guru.html` (satu pautan;
   guru taip password rumah sahaja → password menentukan rumah → terus ke laman rumah itu; kekal
   log masuk di telefon sehingga Log keluar), admin `admin.html` (kod admin).

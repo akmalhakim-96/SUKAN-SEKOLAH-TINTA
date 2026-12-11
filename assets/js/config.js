@@ -9,5 +9,5 @@ window.SUKAN_CONFIG = {
   REFRESH_SAAT: 60,
 
   // Pautan web yang dikongsi ke WhatsApp (kosong = alamat halaman semasa).
-  URL_AWAM: ''
+  URL_AWAM: 'https://sport.sekolahtinta.my/'
 };

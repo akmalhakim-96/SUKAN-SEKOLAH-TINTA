@@ -2,11 +2,14 @@
 
 Web Hari Sukan 2027. Tiga pautan, tiga paparan:
 
-| Pautan | Untuk | Login |
-|---|---|---|
-| `index.html` | Ibu bapa (awam) | Tiada |
-| `guru.html` | Guru rumah (satu pautan untuk semua) | Password rumah — password menentukan rumah, terus ke laman rumah itu |
-| `admin.html` | Admin | Kod admin + password God Master untuk tindakan sensitif |
+| Pautan | Fail | Untuk | Login |
+|---|---|---|---|
+| https://sport.sekolahtinta.my | `index.html` | Ibu bapa (awam) | Tiada |
+| https://sport.sekolahtinta.my/guru | `guru.html` | Guru rumah (satu pautan untuk semua) | Password rumah — password menentukan rumah, terus ke laman rumah itu |
+| https://sport.sekolahtinta.my/admin | `admin.html` | Admin | Kod admin + password God Master untuk tindakan sensitif |
+
+Domain: fail `CNAME` + rekod DNS `CNAME sport → akmalhakim-96.github.io`, kemudian GitHub
+Settings › Pages › Custom domain `sport.sekolahtinta.my` › Enforce HTTPS.
 
 ## Mod contoh
 
