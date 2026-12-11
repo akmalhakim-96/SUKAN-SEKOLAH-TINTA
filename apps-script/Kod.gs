@@ -1552,11 +1552,13 @@ function ujiTelegram() {
  * - Langganan disimpan dalam tab LANGGANAN AMARAN (Sheet Admin).
  */
 const TAB_LANGGAN = 'LANGGANAN AMARAN';
+// Nombor besar ditulis dengan BigInt(...): editor Apps Script belum menerima tulisan nombor berakhiran "n".
+const B0_ = BigInt(0), B1_ = BigInt(1), B2_ = BigInt(2), B3_ = BigInt(3), B8_ = BigInt(8), B255_ = BigInt(255);
 const EC = {
-  p: 0xffffffff00000001000000000000000000000000ffffffffffffffffffffffffn,
-  n: 0xffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551n,
-  G: [0x6b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4a13945d898c296n,
-      0x4fe342e2fe1a7f9b8ee7eb4a7c0f9e162bce33576b315ececbb6406837bf51f5n]
+  p: BigInt('0xffffffff00000001000000000000000000000000ffffffffffffffffffffffff'),
+  n: BigInt('0xffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551'),
+  G: [BigInt('0x6b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4a13945d898c296'),
+      BigInt('0x4fe342e2fe1a7f9b8ee7eb4a7c0f9e162bce33576b315ececbb6406837bf51f5')]
 };
 
 // ---------- bait & pengekodan ----------
@@ -1567,13 +1569,13 @@ function b64u_(b) { return Utilities.base64EncodeWebSafe(s8_(b)).replace(/=+$/, 
 function b64uDec_(s) { s = String(s); while (s.length % 4) s += '='; return u8_(Utilities.base64DecodeWebSafe(s)); }
 function sha256_(b) { return u8_(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, s8_(b))); }
 function hmac_(kunci, mesej) { return u8_(Utilities.computeHmacSha256Signature(s8_(mesej), s8_(kunci))); }
-function bigDari_(b) { let x = 0n; b.forEach(v => { x = (x << 8n) + BigInt(v); }); return x; }
-function baitDari_(x, n) { const o = []; for (let i = 0; i < n; i++) { o.unshift(Number(x & 255n)); x >>= 8n; } return o; }
+function bigDari_(b) { let x = B0_; b.forEach(v => { x = (x << B8_) + BigInt(v); }); return x; }
+function baitDari_(x, n) { const o = []; for (let i = 0; i < n; i++) { o.unshift(Number(x & B255_)); x >>= B8_; } return o; }
 
 // ---------- lengkung P-256 (ECDSA ES256) ----------
-function modp_(a, m) { const r = a % m; return r < 0n ? r + m : r; }
+function modp_(a, m) { const r = a % m; return r < B0_ ? r + m : r; }
 function songsang_(a, m) {
-  let [r0, r1] = [modp_(a, m), m], [s0, s1] = [1n, 0n];
+  let [r0, r1] = [modp_(a, m), m], [s0, s1] = [B1_, B0_];
   while (r1) { const q = r0 / r1; [r0, r1] = [r1, r0 - q * r1]; [s0, s1] = [s1, s0 - q * s1]; }
   return modp_(s0, m);
 }
@@ -1582,8 +1584,8 @@ function tambahTitik_(P, Q) {
   const p = EC.p;
   let l;
   if (P[0] === Q[0]) {
-    if (modp_(P[1] + Q[1], p) === 0n) return null;
-    l = modp_(3n * P[0] * P[0] - 3n, p) * songsang_(2n * P[1], p) % p;
+    if (modp_(P[1] + Q[1], p) === B0_) return null;
+    l = modp_(B3_ * P[0] * P[0] - B3_, p) * songsang_(B2_ * P[1], p) % p;
   } else {
     l = modp_(Q[1] - P[1], p) * songsang_(Q[0] - P[0], p) % p;
   }
@@ -1592,7 +1594,7 @@ function tambahTitik_(P, Q) {
 }
 function darabTitik_(k, P) {
   let R = null, A = P;
-  while (k > 0n) { if (k & 1n) R = tambahTitik_(R, A); A = tambahTitik_(A, A); k >>= 1n; }
+  while (k > B0_) { if (k & B1_) R = tambahTitik_(R, A); A = tambahTitik_(A, A); k >>= B1_; }
   return R;
 }
 /** k berketentuan (RFC 6979, HMAC-SHA256): tiada pergantungan pada nombor rawak. */
@@ -1604,7 +1606,7 @@ function kRfc6979_(d, h) {
   for (;;) {
     V = hmac_(K, V);
     const k = bigDari_(V);
-    if (k > 0n && k < n) return k;
+    if (k > B0_ && k < n) return k;
     K = hmac_(K, V.concat([0])); V = hmac_(K, V);
   }
 }
@@ -1625,7 +1627,7 @@ function sediaAmaran_() {
   tabLanggan_();
   if (prop_('VAPID_PRIVATE') && prop_('VAPID_PUBLIC')) return;
   const benih = sha256_(baitTeks_([Utilities.getUuid(), Utilities.getUuid(), Utilities.getUuid(), Date.now(), Math.random()].join('|')));
-  const d = bigDari_(benih) % (EC.n - 1n) + 1n;
+  const d = bigDari_(benih) % (EC.n - B1_) + B1_;
   const Q = darabTitik_(d, EC.G);
   setProp_('VAPID_PRIVATE', b64u_(baitDari_(d, 32)));
   setProp_('VAPID_PUBLIC', b64u_([4].concat(baitDari_(Q[0], 32), baitDari_(Q[1], 32))));
