@@ -83,6 +83,8 @@
       '<div class="stats"><div class="stat"><strong>' + ahli.length + '</strong><span>Ahli</span></div>' +
       '<div class="stat' + (ahli.length - sudah ? ' warn' : ' good') + '"><strong>' + (ahli.length - sudah) + '</strong><span>Belum ada acara</span></div>' +
       '<div class="stat' + (cukup < acaraKuota.length ? ' warn' : ' good') + '"><strong>' + cukup + '/' + acaraKuota.length + '</strong><span>Acara cukup kuota</span></div></div>' +
+      '<p class="g-wajib' + (ahli.length - sudah ? '' : ' ok') + '">Setiap murid <strong>wajib masuk sekurang-kurangnya 1 acara</strong>.' +
+      (ahli.length - sudah ? ' ' + (ahli.length - sudah) + ' murid belum ada acara: lihat senarai "Belum ada acara" di bawah.' : ' Semua ahli sudah ada acara.') + '</p>' +
       (guru.semak ? '<p class="g-semak" role="status"><strong>' + guru.semak + ' nama</strong> dalam Google Sheet perlu disemak. Lihat lajur STATUS (kuning atau merah).</p>' : '') +
       (guru.sheetUrl
         ? '<a class="btn btn-dark g-sheet" href="' + esc(guru.sheetUrl) + '" target="_blank" rel="noopener">Buka Google Sheet rumah ' + h.warna + '</a>'

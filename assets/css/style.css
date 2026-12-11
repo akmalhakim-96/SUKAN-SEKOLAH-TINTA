@@ -96,6 +96,8 @@ img { display: block; }
 .btn-sm { min-height: 40px; padding: 0 14px; font-size: 14px; border-radius: 12px; white-space: nowrap; }
 .btn:disabled { opacity: .55; cursor: not-allowed; }
 .g-sheet { width: 100%; margin-top: 14px; }
+.g-wajib { margin-top: 14px; padding: 10px 12px; border-radius: 12px; background: var(--bad-bg); color: var(--bad-ink); font-size: 14px; }
+.g-wajib.ok { background: var(--ok-bg); color: var(--ok-ink); }
 .g-semak { margin-top: 14px; padding: 10px 12px; border-radius: 12px; background: #FFF6DA; color: #6B4500; font-size: 14px; }
 
 /* ---------- Papan markah ---------- */

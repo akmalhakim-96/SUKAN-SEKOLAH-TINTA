@@ -42,7 +42,7 @@ Dalam Apps Script: ikon gear **Tetapan projek** (*Project Settings*) › bawah s
 | `KOD_MERAH` | Password guru Rumah Merah |
 | `KOD_HIJAU` | Password guru Rumah Hijau |
 | `KOD_ADMIN` | Kod admin (untuk web admin) |
-| `GOD_MASTER` | Password God Master (huruf besar/kecil mesti tepat) |
+| `GOD_MASTER` | Password God Master, dipegang Sir Akmal seorang sahaja (huruf besar/kecil mesti tepat) |
 | `MASTER_ID` | ID Sheet master list *RUMAH SUKAN 2027* |
 | `SHEET_BIRU` | ID Sheet Rumah Biru |
 | `SHEET_KUNING` | ID Sheet Rumah Kuning |
@@ -131,7 +131,12 @@ Setiap pembetulan dicatat dalam LOG PERTUKARAN. Semakan 15 minit dilangkau jika 
 
 **Keputusan.** Admin hantar di web › SEMENTARA › mesej Telegram dengan butang **Lulus** / **Gagal**
 (sistem membaca butang setiap minit). Tiada tindakan 30 minit › auto RASMI. Gagal › DITOLAK (tidak dikira)
-dan admin perlu pinda dengan password God Master. Pindaan God Master terus RASMI.
+dan keputusan perlu dipinda dengan password God Master. Pindaan God Master terus RASMI.
+Ibu bapa dan guru hanya nampak keputusan dan mata **RASMI**; admin nampak semua.
+
+**Penyertaan.** Tiada had maksimum acara (TETAPAN › HAD ACARA = 0). Setiap murid wajib masuk sekurang-kurangnya
+1 acara: bilangan murid yang belum ada acara dipaparkan dalam PANDUAN setiap Sheet rumah, web guru,
+SEMAKAN PENYERTAAN dan laporan Telegram harian.
 
 **Backup.** Apabila satu acara cukup kuota bagi keempat-empat rumah, borang PDF dihantar ke Telegram.
 Jika nama diubah selepas itu, amaran dan borang terkini dihantar.

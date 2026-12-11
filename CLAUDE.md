@@ -22,6 +22,11 @@ token Telegram. Semua dalam Apps Script Script Properties. Data contoh mesti nam
 - Kategori: LT, A (Y1-2), B (Y3-4), C (Y5-6), D (Menengah).
 - Mata: individu 10/7/5/3, berpasukan 20/14/10/6, perbarisan markah penuh 200 masuk terus.
 - Keputusan: admin hantar → SEMENTARA → Telegram Sir Akmal (Lulus/Gagal) → auto RASMI 30 minit.
+  Gagal → DITOLAK, tidak dikira, pinda dengan God Master (terus RASMI).
+- Ibu bapa & guru hanya nampak keputusan dan mata RASMI. Admin nampak semua (SEMENTARA & DITOLAK).
+- God Master dipegang Sir Akmal seorang sahaja (nilai hanya dalam Script Properties GOD_MASTER).
+- Tiada had maksimum acara setiap murid (HAD ACARA = 0). Setiap murid WAJIB minimum 1 acara;
+  ingatkan guru (PANDUAN Sheet rumah, web guru, laporan Telegram).
 - Tema 4 Jewels: Biru SAPPHIRE, Kuning TOPAZ, Merah RUBY, Hijau EMERALD (warna dalam common.js).
 
 ## Belum diputuskan

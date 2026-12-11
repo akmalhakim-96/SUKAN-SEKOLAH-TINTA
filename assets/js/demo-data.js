@@ -104,7 +104,7 @@
   });
 
   // ---- Keputusan contoh untuk acara yang sudah selesai ----
-  var tetapanMata = { individu: [10, 7, 5, 3], berpasukan: [20, 14, 10, 6], perbarisanPenuh: 200, hadAcara: 3 };
+  var tetapanMata = { individu: [10, 7, 5, 3], berpasukan: [20, 14, 10, 6], perbarisanPenuh: 200, hadAcara: 0 }; // 0 = tiada had
   var susunan = {
     1: [['HIJAU', '8.9s'], ['BIRU', '9.1s'], ['KUNING', '9.3s'], ['MERAH', '9.6s']],
     2: [['KUNING', '9.4s'], ['MERAH', '9.5s'], ['BIRU', '9.8s'], ['HIJAU', '10.1s']],

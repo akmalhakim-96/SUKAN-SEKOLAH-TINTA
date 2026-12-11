@@ -68,7 +68,12 @@
     });
   }
   function muat() {
-    return Promise.all([API.awam(), API.admin(kod)]).then(function (r) { DATA = r[0]; MURID = r[1].murid || []; });
+    // Admin dapat data penuh (termasuk keputusan SEMENTARA & ditolak) bersama senarai murid
+    return API.admin(kod).then(function (r) {
+      MURID = r.murid || [];
+      if (r.data) { DATA = r.data; return; }
+      return API.awam().then(function (d) { DATA = d; });
+    });
   }
 
   // ---------- Render utama ----------
@@ -101,12 +106,14 @@
 
     var html = '<div class="card"><div class="card-head"><h2>Papan Markah</h2><span class="updated">' + esc(S.jamKemaskini(DATA.dikemaskini)) + '</span></div>' +
       '<ol class="scoreboard">' + S.papanMarkahHTML(DATA.rumah) + '</ol>' +
-      (DATA.sementara ? '<p class="note">Termasuk ' + DATA.sementara + ' keputusan sementara.</p>' : '') + '</div>';
+      '<p class="note">Mata RASMI sahaja (sama seperti paparan ibu bapa)' +
+      (DATA.sementara ? '. ' + DATA.sementara + ' keputusan menunggu kelulusan belum dikira.' : '.') + '</p></div>';
 
     html += '<div class="card"><h2 class="mb">Persediaan</h2><div class="stats">' +
       '<div class="stat' + (lengkap < acaraKuota.length ? ' warn' : ' good') + '"><strong>' + lengkap + '/' + acaraKuota.length + '</strong><span>Acara cukup kuota (4 rumah)</span></div>' +
       '<div class="stat' + (tiada.length ? ' warn' : ' good') + '"><strong>' + tiada.length + '</strong><span>Murid belum ada acara</span></div>' +
-      '<div class="stat' + (lebih ? ' warn' : ' good') + '"><strong>' + lebih + '</strong><span>Melebihi had ' + had + ' acara</span></div></div>' +
+      (had ? '<div class="stat' + (lebih ? ' warn' : ' good') + '"><strong>' + lebih + '</strong><span>Melebihi had ' + had + ' acara</span></div>' : '') + '</div>' +
+      '<p class="note">Setiap murid wajib masuk sekurang-kurangnya 1 acara' + (had ? ', paling banyak ' + had + '.' : '. Tiada had maksimum.') + '</p>' +
       '<ul class="house-split">' + S.URUTAN_RUMAH.map(function (r) {
         var n = tiada.filter(function (m) { return m.rumah === r; }).length;
         var jumlah = MURID.filter(function (m) { return m.rumah === r; }).length;
@@ -320,7 +327,7 @@
       '<p class="lbl">Acara individu</p>' + inputs('ind', t.individu) +
       '<p class="lbl">Acara berpasukan</p>' + inputs('ber', t.berpasukan) +
       '<div class="mata-row two"><label><span>Markah penuh perbarisan</span><input type="number" min="1" name="penuh" value="' + esc(t.perbarisanPenuh || 200) + '" required></label>' +
-      '<label><span>Had acara setiap murid</span><input type="number" min="0" name="had" value="' + esc(t.hadAcara || 0) + '" required></label></div>' +
+      '<label><span>Had acara setiap murid (0 = tiada had)</span><input type="number" min="0" name="had" value="' + esc(t.hadAcara || 0) + '" required></label></div>' +
       '<label for="god-tetapan" class="lbl">Password God Master</label><input id="god-tetapan" class="fld" type="password" autocomplete="off" value="' + esc(godTetapan) + '" required>' +
       '<button type="submit" class="btn btn-dark mt">Simpan & kira semula</button></form></div>';
 

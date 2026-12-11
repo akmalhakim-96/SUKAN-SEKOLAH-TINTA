@@ -47,9 +47,11 @@ Kunci lain (`TG_OFFSET`, `TG_MSG_<no>`, `LENGKAP_<no>`, `ADA_SEMENTARA`, `SEMAK_
 ```
 
 `mata` dikira oleh pelayan daripada `tetapanMata` (perbarisan: `markah`).
-Jumlah `rumah[].mata` termasuk keputusan SEMENTARA (bilangannya dalam `sementara`), tetapi **tidak**
-termasuk keputusan yang Sir Akmal tekan **Gagal** (STATUS `DITOLAK` dalam Sheet; di web
-`status_keputusan: "SEMENTARA"` dengan `dikunci: true`). Disimpan 30 saat dalam cache pelayan.
+
+**Hanya keputusan RASMI dipaparkan** (keputusan Sir Akmal). Dalam `awam`, acara yang keputusannya masih
+SEMENTARA atau DITOLAK dihantar dengan `keputusan: null` tanpa `status_keputusan`, dan `sementara` sentiasa 0.
+Jumlah `rumah[].mata` hanya daripada keputusan RASMI. `hadAcara: 0` bermaksud tiada had.
+Disimpan 30 saat dalam cache pelayan.
 **Jangan** pulangkan senarai murid dalam `awam`.
 
 ## GET `?action=cari&q=…`
@@ -79,11 +81,15 @@ guru hanya boleh membukanya jika Sir Akmal sudah berkongsi Sheet itu dengan mere
 
 | action | Medan lain | Nota |
 |---|---|---|
-| `admin` | — | `{ "murid": [ …semua murid, dengan "rumah" dan "acara" ] }` |
+| `admin` | — | `{ "murid": [ …semua murid, dengan "rumah" dan "acara" ], "data": { …bentuk awam, tetapi penuh } }` |
 | `statusAcara` | `no`, `status` | Tanda acara `berlangsung` (yang lain automatik berhenti) |
 | `keputusan` | `no`, `keputusan[]`, `godMaster` | Kali pertama: SEMENTARA → Telegram (Lulus/Gagal, auto RASMI 30 minit). Pinda: perlu `godMaster` |
 | `perbarisan` | `godMaster`, `markah{BIRU..}` | Perlu `godMaster` |
 | `tetapanMata` | `godMaster`, `tetapan{}` | Perlu `godMaster`; kira semula semua |
+
+`data` dalam jawapan `admin` sama seperti `awam` tetapi termasuk keputusan SEMENTARA (`status_keputusan:
+"SEMENTARA"`, `dihantar`) dan DITOLAK (`dikunci: true`; Sir Akmal tekan **Gagal**), dan `sementara` = bilangan
+keputusan menunggu kelulusan. Jumlah mata tetap RASMI sahaja.
 
 Setiap tindakan sensitif dicatat dalam tab LOG (siapa, apa, bila). Kod admin atau God Master yang salah
 dilambatkan 1.2 saat.

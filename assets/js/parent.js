@@ -17,7 +17,7 @@
   }
   function pillStatus(a) {
     if (a.status === 'berlangsung') return '<span class="pill pill-live">Berlangsung</span>';
-    if (a.status === 'selesai' && !(a.keputusan && a.keputusan.length)) return '<span class="pill pill-done">Selesai</span>';
+    if (a.status === 'selesai' && !(a.keputusan && a.keputusan.length)) return '<span class="pill pill-done">Menunggu keputusan</span>';
     return '';
   }
   function urlAwam() { return C.URL_AWAM || location.href.split('#')[0]; }

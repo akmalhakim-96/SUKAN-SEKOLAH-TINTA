@@ -89,7 +89,7 @@ function kunciKeputusan_() {
 function log_(siapa, tindakan, butiran) {
   try { tab_(TAB.LOG).appendRow([new Date(), siapa, tindakan, butiran || '']); } catch (e) { console.error(e); }
 }
-function buangCache_() { CacheService.getScriptCache().removeAll(['awam', 'indeks']); }
+function buangCache_() { CacheService.getScriptCache().removeAll(['awam', 'penuh', 'indeks']); }
 
 // =====================================================================
 // 2. BACAAN DATA
@@ -450,7 +450,7 @@ function prosesPenyertaan(paksa) {
       tukar = tukar.concat(h.log);
     });
     tulisPeserta_(semua, new Date());
-    tulisSemakan_(semua, M, t);
+    tulisBelumRumah_(tulisSemakan_(semua, M, t));
     tulisLogTukar_(tukar);
     buangCache_();
     try { semakLengkap_(semua, acara); } catch (e) { console.error('semakLengkap_: ' + e); }
@@ -625,12 +625,13 @@ function tulisPeserta_(baris, kini) {
 function tulisSemakan_(semua, M, t) {
   const kira = {};
   semua.forEach(p => { if (p.key && DIKIRA.test(p.status)) { (kira[p.key] = kira[p.key] || []); if (kira[p.key].indexOf(p.no) < 0) kira[p.key].push(p.no); } });
-  const rows = [];
+  const rows = [], belum = {};
+  RUMAH.forEach(r => { belum[r] = 0; });
   M.murid.forEach(m => {
     if (!m.rumah) return;
     const ev = (kira[m.key] || []).sort((a, b) => a - b);
     let st = '';
-    if (!ev.length) st = 'Belum ada acara';
+    if (!ev.length) { st = 'Belum ada acara'; belum[m.rumah]++; }
     else if (t.hadAcara > 0 && ev.length > t.hadAcara) st = 'Melebihi had ' + t.hadAcara + ' acara';
     if (st) rows.push([m.rumah, m.nama, m.kelas, m.kategori, m.jantina, ev.length, ev.join(', '), st]);
   });
@@ -638,9 +639,25 @@ function tulisSemakan_(semua, M, t) {
   const sh = tab_(TAB.SEMAKAN);
   const lama = sh.getLastRow() - 1;
   if (lama > 0) sh.getRange(2, 1, lama, 8).clearContent();
-  if (!rows.length) return;
-  if (rows.length + 1 > sh.getMaxRows()) sh.insertRowsAfter(sh.getMaxRows(), rows.length + 1 - sh.getMaxRows());
-  sh.getRange(2, 1, rows.length, 8).setValues(rows);
+  if (rows.length) {
+    if (rows.length + 1 > sh.getMaxRows()) sh.insertRowsAfter(sh.getMaxRows(), rows.length + 1 - sh.getMaxRows());
+    sh.getRange(2, 1, rows.length, 8).setValues(rows);
+  }
+  return belum;
+}
+/** PANDUAN setiap Sheet rumah, baris 13: bilangan murid yang belum ada acara (setiap murid wajib minimum 1). */
+function tulisBelumRumah_(belum) {
+  RUMAH.forEach(r => {
+    try {
+      const sh = rumahSS_(r).getSheetByName('PANDUAN');
+      if (!sh) return;
+      const rg = sh.getRange('A13:D13');
+      const lama = rg.getValues()[0];
+      const label = 'Murid belum ada acara (wajib minimum 1 acara)';
+      if (lama[0] !== label) sh.getRange('A13').setValue(label);
+      if (lama[3] !== belum[r]) sh.getRange('D13').setValue(belum[r]);
+    } catch (e) { console.warn('PANDUAN ' + r + ': ' + e); }
+  });
 }
 function tulisLogTukar_(rows) {
   if (!rows.length) return;
@@ -842,11 +859,15 @@ function semakGod_(p) {
 }
 function rumahDariKod_(kod) { return RUMAH.filter(r => sama_(kod, prop_('KOD_' + r)))[0] || ''; }
 
-/** Data awam untuk ibu bapa (tanpa senarai murid). Disimpan 30 saat dalam cache. */
-function awamJSON_() {
+/**
+ * Data penuh (semua keputusan termasuk SEMENTARA & DITOLAK) untuk admin. Jumlah mata hanya
+ * daripada keputusan RASMI (keputusan Sir Akmal: hanya keputusan rasmi dipaparkan).
+ * Disimpan 30 saat dalam cache.
+ */
+function dataPenuh_() {
   const cache = CacheService.getScriptCache();
-  const c = cache.get('awam');
-  if (c) return c;
+  const c = cache.get('penuh');
+  if (c) return JSON.parse(c);
   const t = tetapan_();
   const acara = senaraiAcara_();
   const kumpul = {};
@@ -860,29 +881,50 @@ function awamJSON_() {
     const ks = (kumpul[a.no] || []).sort((x, y) => x.kedudukan - y.kedudukan);
     if (ks.length) {
       const ditolak = ks.some(k => k.status === 'DITOLAK' || k.dikunci);
+      const rasmi = !ditolak && ks.every(k => k.status === 'RASMI');
       o.keputusan = ks.map(k => {
         const mata = mataUntuk_(a, k, t);
-        if (!ditolak && jumlah[k.rumah] != null) jumlah[k.rumah] += mata;   // keputusan ditolak tidak dikira
+        if (rasmi && jumlah[k.rumah] != null) jumlah[k.rumah] += mata;   // SEMENTARA & DITOLAK tidak dikira
         const r = { kedudukan: k.kedudukan, rumah: k.rumah, nama: a.jenis === 'individu' ? k.nama : '', catatan: k.catatan, mata: mata };
         if (a.jenis === 'perbarisan') r.markah = Number(k.markah) || 0;
         return r;
       });
-      o.status_keputusan = ditolak || ks.some(k => k.status === 'SEMENTARA') ? 'SEMENTARA' : 'RASMI';
+      o.status_keputusan = rasmi ? 'RASMI' : 'SEMENTARA';
       o.dikunci = ditolak;
-      o.dihantar = (o.status_keputusan === 'SEMENTARA' && !o.dikunci && ks[0].dihantar instanceof Date) ? ks[0].dihantar.toISOString() : null;
-      if (o.status_keputusan === 'SEMENTARA' && !ditolak) sementara++;
+      o.dihantar = (!rasmi && !ditolak && ks[0].dihantar instanceof Date) ? ks[0].dihantar.toISOString() : null;
+      if (!rasmi && !ditolak) sementara++;
     }
     return o;
   });
   const rumah = RUMAH.map(r => ({ id: r, mata: jumlah[r] })).sort((a, b) => b.mata - a.mata);
   rumah.forEach((r, i) => { r.kedudukan = (i > 0 && r.mata === rumah[i - 1].mata) ? rumah[i - 1].kedudukan : i + 1; });
-  const s = JSON.stringify({
+  const d = {
     dikemaskini: new Date().toISOString(),
     info: info_(),
     tetapanMata: { individu: t.individu, berpasukan: t.berpasukan, perbarisanPenuh: t.perbarisanPenuh, hadAcara: t.hadAcara },
     rumah: rumah, sementara: sementara, acara: senarai,
     peraturan: peraturan_(), rekod: rekod_(acara, kumpul)
+  };
+  try { cache.put('penuh', JSON.stringify(d), 30); } catch (e) { console.warn('Cache penuh: ' + e); }
+  return d;
+}
+
+/**
+ * Data awam untuk ibu bapa & guru (tanpa senarai murid): hanya keputusan RASMI.
+ * Keputusan SEMENTARA atau DITOLAK tidak dihantar langsung. Disimpan 30 saat dalam cache.
+ */
+function awamJSON_() {
+  const cache = CacheService.getScriptCache();
+  const c = cache.get('awam');
+  if (c) return c;
+  const d = JSON.parse(JSON.stringify(dataPenuh_()));
+  d.sementara = 0;
+  d.acara.forEach(a => {
+    if (a.keputusan && a.status_keputusan !== 'RASMI') a.keputusan = null;
+    if (!a.keputusan) { delete a.status_keputusan; delete a.dikunci; delete a.dihantar; }
+    else { a.dikunci = false; a.dihantar = null; }
   });
+  const s = JSON.stringify(d);
   try { cache.put('awam', s, 30); } catch (e) { console.warn('Cache awam: ' + e); }
   return s;
 }
@@ -991,9 +1033,13 @@ function guru_(b) {
   return { rumah: r, ahli: ahli, semak: semak, sheetUrl: 'https://docs.google.com/spreadsheets/d/' + prop_('SHEET_' + r) + '/edit' };
 }
 
+/** Admin: semua murid + data penuh (termasuk keputusan SEMENTARA dan DITOLAK). */
 function adminMurid_() {
   const M = master_(), idx = indeksPeserta_();
-  return { murid: M.murid.filter(m => m.rumah).map(m => ({ nama: m.nama, kelas: m.kelas, kategori: m.kategori, jantina: m.jantina, rumah: m.rumah, acara: idx[m.key] || [] })) };
+  return {
+    murid: M.murid.filter(m => m.rumah).map(m => ({ nama: m.nama, kelas: m.kelas, kategori: m.kategori, jantina: m.jantina, rumah: m.rumah, acara: idx[m.key] || [] })),
+    data: dataPenuh_()
+  };
 }
 
 function statusAcara_(b) {
@@ -1273,9 +1319,11 @@ function prosesUpdate_(u) {
   }
 }
 function teksMarkah_() {
-  const d = JSON.parse(awamJSON_());
-  return '<b>Papan markah</b>\n' + d.rumah.map(r => r.kedudukan + '. ' + PERMATA[r.id] + ' (' + r.id + ') · ' + r.mata).join('\n') +
-    (d.sementara ? '\nTermasuk ' + d.sementara + ' keputusan sementara.' : '');
+  const d = dataPenuh_();
+  const ditolak = d.acara.filter(a => a.dikunci).length;
+  return '<b>Papan markah (RASMI)</b>\n' + d.rumah.map(r => r.kedudukan + '. ' + PERMATA[r.id] + ' (' + r.id + ') · ' + r.mata).join('\n') +
+    (d.sementara ? '\n' + d.sementara + ' keputusan menunggu kelulusan (belum dikira).' : '') +
+    (ditolak ? '\n' + ditolak + ' keputusan ditolak, perlu dipinda.' : '');
 }
 /** Laporan kemajuan penyertaan (harian & /status). */
 function laporan_() {
@@ -1293,8 +1341,8 @@ function laporan_() {
   const merah = p.filter(x => MERAH_RE.test(x.status)).length;
   return '<b>Hari Sukan 2027 · Kemajuan penyertaan</b>\n' +
     'Acara cukup kuota (4 rumah): ' + lengkap + '/' + acara.length + '\n' +
-    'Murid belum ada acara: ' + jumBelum + ' (' + RUMAH.map(r => r.charAt(0) + r.slice(1).toLowerCase() + ' ' + belum[r]).join(', ') + ')\n' +
-    'Melebihi had acara: ' + lebih + '\n' +
+    'Murid belum ada acara (wajib minimum 1): ' + jumBelum + ' (' + RUMAH.map(r => r.charAt(0) + r.slice(1).toLowerCase() + ' ' + belum[r]).join(', ') + ')\n' +
+    (tetapan_().hadAcara > 0 ? 'Melebihi had acara: ' + lebih + '\n' : '') +
     'Nama perlu disemak (kuning): ' + kuning + '\n' +
     'Nama bermasalah (merah): ' + merah;
 }

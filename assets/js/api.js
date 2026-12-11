@@ -22,7 +22,7 @@
   // =========================================================
   // MOD CONTOH — perubahan admin disimpan dalam pelayar ini sahaja
   // =========================================================
-  var KUNCI = 'sukan_demo_v1';
+  var KUNCI = 'sukan_demo_v2';
   var DEMO_ADMIN = 'DEMO-ADMIN', DEMO_GOD = 'DEMO-GOD';
 
   function simpan() {
@@ -59,11 +59,12 @@
     RUMAH.forEach(function (r) { jumlah[r] = 0; });
     acara.forEach(function (a) {
       if (!a.keputusan || !a.keputusan.length) return;
-      if (a.status_keputusan === 'SEMENTARA' && !a.dikunci) sementara++;
+      var rasmi = a.status_keputusan === 'RASMI' && !a.dikunci;
+      if (!rasmi && !a.dikunci) sementara++;
       var jadual = a.jenis === 'berpasukan' ? t.berpasukan : t.individu;
       a.keputusan.forEach(function (k) {
         k.mata = a.jenis === 'perbarisan' ? (Number(k.markah) || 0) : (Number(jadual[k.kedudukan - 1]) || 0);
-        if (!a.dikunci) jumlah[k.rumah] = (jumlah[k.rumah] || 0) + k.mata;   // keputusan ditolak tidak dikira
+        if (rasmi) jumlah[k.rumah] = (jumlah[k.rumah] || 0) + k.mata;   // hanya keputusan RASMI dikira
       });
     });
     var rumah = RUMAH.map(function (r) { return { id: r, mata: jumlah[r] }; })
@@ -79,21 +80,33 @@
   function semakAdmin(kod) { return String(kod || '').trim().toUpperCase() === DEMO_ADMIN; }
   function semakGod(p) { return String(p || '').trim() === DEMO_GOD; }
 
+  // Data penuh (admin): semua keputusan termasuk SEMENTARA & ditolak
+  function dataPenuh() {
+    pulih();
+    var acara = salin(DEMO.acara);
+    var m = kiraSemua(acara, DEMO.tetapanMata);
+    return {
+      dikemaskini: new Date().toISOString(),
+      info: salin(DEMO.info),
+      tetapanMata: salin(DEMO.tetapanMata),
+      rumah: m.rumah,
+      sementara: m.sementara,
+      acara: acara,
+      peraturan: salin(DEMO.peraturan),
+      rekod: salin(DEMO.rekod)
+    };
+  }
+
   var demo = {
+    // Data awam (ibu bapa & guru): hanya keputusan RASMI
     awam: function () {
-      pulih();
-      var acara = salin(DEMO.acara);
-      var m = kiraSemua(acara, DEMO.tetapanMata);
-      return Promise.resolve({
-        dikemaskini: new Date().toISOString(),
-        info: salin(DEMO.info),
-        tetapanMata: salin(DEMO.tetapanMata),
-        rumah: m.rumah,
-        sementara: m.sementara,
-        acara: acara,
-        peraturan: salin(DEMO.peraturan),
-        rekod: salin(DEMO.rekod)
+      var d = dataPenuh();
+      d.sementara = 0;
+      d.acara.forEach(function (a) {
+        if (a.keputusan && (a.status_keputusan !== 'RASMI' || a.dikunci)) a.keputusan = null;
+        if (!a.keputusan) { delete a.status_keputusan; delete a.dikunci; delete a.dihantar; }
       });
+      return Promise.resolve(d);
     },
     cari: function (q) {
       var hasil = DEMO.murid.filter(function (m) { return padan(m.nama, q); }).slice(0, 5).map(function (m) {
@@ -114,7 +127,7 @@
     },
     admin: function (kod) {
       if (!semakAdmin(kod)) return gagal('Kod admin tidak sah.');
-      return Promise.resolve({ murid: DEMO.murid.map(muridAwam) });
+      return Promise.resolve({ murid: DEMO.murid.map(muridAwam), data: dataPenuh() });
     },
     statusAcara: function (kod, no, status) {
       if (!semakAdmin(kod)) return gagal('Kod admin tidak sah.');
