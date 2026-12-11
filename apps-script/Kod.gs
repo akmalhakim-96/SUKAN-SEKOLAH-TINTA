@@ -943,17 +943,34 @@ function tarikhMelayu_(d) {
   const u = Number(Utilities.formatDate(d, tz, 'u')) % 7;   // 1 = Isnin … 7 = Ahad
   return hari[u] + ', ' + Number(Utilities.formatDate(d, tz, 'd')) + ' ' + bulan[Number(Utilities.formatDate(d, tz, 'M')) - 1] + ' ' + Utilities.formatDate(d, tz, 'yyyy');
 }
+/** Tab INFO: lajur A = perkara, lajur B = nilai. Baris kosong diabaikan; semua pilihan. */
+function infoKosong_() {
+  return { tarikh: null, tarikhISO: null, masa: null, lokasi: null, petaUrl: null, tema: null,
+    pakaian: { BIRU: null, KUNING: null, MERAH: null, HIJAU: null }, ketua: { BIRU: null, KUNING: null, MERAH: null, HIJAU: null },
+    nota: [], penaja: [], sosial: {}, infopack: null, galeri: null, jawatankuasa: null };
+}
 function info_() {
   const sh = tab_(TAB.INFO);
-  if (sh.getLastRow() < 2) return { tarikh: null, masa: null, lokasi: null, petaUrl: null, pakaian: { BIRU: null, KUNING: null, MERAH: null, HIJAU: null }, nota: [] };
+  if (sh.getLastRow() < 2) return infoKosong_();
   const rg = sh.getRange(2, 1, sh.getLastRow() - 1, 2);
   const v = rg.getValues(), d = rg.getDisplayValues();
-  const info = { tarikh: null, masa: null, lokasi: null, petaUrl: null, pakaian: { BIRU: null, KUNING: null, MERAH: null, HIJAU: null }, nota: [] };
+  const info = infoKosong_();
   v.forEach((r, i) => {
     const k = bersih_(r[0]);
     const val = r[1] instanceof Date && k === 'TARIKH' ? tarikhMelayu_(r[1]) : String(d[i][1]).trim();
     if (!k || !val) return;
-    if (k === 'TARIKH') info.tarikh = val;
+    const pautan = /^https:\/\//i.test(val) ? val : null;
+    if (k === 'TARIKH') {
+      info.tarikh = val;
+      if (r[1] instanceof Date) info.tarikhISO = Utilities.formatDate(r[1], admin_().getSpreadsheetTimeZone(), 'yyyy-MM-dd');
+    }
+    else if (k === 'INFOPACK') info.infopack = pautan;
+    else if (k === 'GALERI') info.galeri = pautan;
+    else if (k === 'JAWATANKUASA') info.jawatankuasa = pautan;
+    else if (k === 'TEMA') info.tema = val;
+    else if (k.indexOf('PENAJA') === 0) info.penaja.push(val);
+    else if (['FACEBOOK', 'INSTAGRAM', 'TIKTOK', 'YOUTUBE'].indexOf(k) >= 0) { if (pautan) info.sosial[k.toLowerCase()] = pautan; }
+    else if (k.indexOf('KETUA ') === 0) { const h = k.slice(6).trim(); if (RUMAH.indexOf(h) >= 0) info.ketua[h] = val; }
     else if (k === 'MASA') info.masa = val;
     else if (k === 'LOKASI') info.lokasi = val;
     else if (k.indexOf('PETA') === 0) info.petaUrl = val;

@@ -135,9 +135,10 @@
 
   window.SUKAN_DEMO = {
     info: {
-      tarikh: null, masa: null, lokasi: null, petaUrl: null,
+      tarikh: null, tarikhISO: null, masa: null, lokasi: null, petaUrl: null, tema: null,
       pakaian: { BIRU: null, KUNING: null, MERAH: null, HIJAU: null },
-      nota: []
+      ketua: { BIRU: null, KUNING: null, MERAH: null, HIJAU: null },
+      nota: [], penaja: [], sosial: {}, infopack: null, galeri: null, jawatankuasa: null
     },
     tetapanMata: tetapanMata,
     acara: acara,

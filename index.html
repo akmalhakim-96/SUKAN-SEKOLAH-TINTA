@@ -38,24 +38,37 @@
   <!-- UTAMA -->
   <section id="v-utama" class="view" aria-labelledby="h-utama">
     <h1 id="h-utama" class="sr-only">Laman utama</h1>
-    <div id="live"></div>
-    <div class="card">
-      <div class="card-head">
-        <h2>Papan Markah</h2>
-        <span id="updated" class="updated"></span>
+    <div class="utama-grid">
+      <div class="kol kol-a">
+        <div id="hero"></div>
+        <div id="live"></div>
+        <div class="card kad-markah">
+          <div class="card-head">
+            <h2>Papan Markah</h2>
+            <span id="updated" class="updated"></span>
+          </div>
+          <ol id="scoreboard" class="scoreboard"></ol>
+          <p class="note sb-tekan">Tekan nama rumah untuk lihat butiran.</p>
+          <p id="sb-note" class="note" hidden></p>
+          <button type="button" class="btn btn-wa" data-share="markah">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.3-3.9A8 8 0 1 1 8 19z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+            Kongsi ke WhatsApp
+          </button>
+        </div>
       </div>
-      <ol id="scoreboard" class="scoreboard"></ol>
-      <p id="sb-note" class="note" hidden></p>
-      <button type="button" class="btn btn-wa" data-share="markah">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.3-3.9A8 8 0 1 1 8 19z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
-        Kongsi ke WhatsApp
-      </button>
+      <div class="kol kol-b">
+        <div class="card">
+          <div class="card-head"><h2>Kedudukan Pingat</h2><span class="updated">Emas · Perak · Gangsa</span></div>
+          <div id="pingat"></div>
+        </div>
+        <a class="card cta" href="#cari">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M20 20l-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          <span><strong>Cari nama anak</strong><span>Lihat acara, masa dan keputusan</span></span>
+        </a>
+        <div id="terkini"></div>
+        <div id="info-mini"></div>
+      </div>
     </div>
-    <a class="card cta" href="#cari">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M20 20l-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-      <span><strong>Cari nama anak</strong><span>Lihat acara, masa dan keputusan</span></span>
-    </a>
-    <div id="info-mini"></div>
   </section>
 
   <!-- CARI -->
@@ -77,6 +90,11 @@
     <div id="jadual-list"></div>
   </section>
 
+  <!-- PAPARAN TV / PROJEKTOR -->
+  <section id="v-tv" class="view" aria-label="Paparan skrin besar" hidden>
+    <div id="tv"></div>
+  </section>
+
   <!-- INFO -->
   <section id="v-info" class="view" aria-labelledby="h-info" hidden>
     <h1 id="h-info" class="view-title">Info penting</h1>
@@ -85,6 +103,8 @@
 
 
 </main>
+
+<dialog id="rumah-dialog" class="rumah-dialog" aria-labelledby="rd-tajuk"></dialog>
 
 <footer class="foot"><strong>Unit Kokurikulum Sekolah Tinta</strong><br>Hari Sukan 2027 · The 4 Jewels</footer>
 

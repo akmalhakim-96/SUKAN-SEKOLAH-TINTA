@@ -82,16 +82,91 @@
     var max = Math.max.apply(null, rows.map(function (r) { return r.mata; }).concat([1]));
     return rows.map(function (r) {
       var h = rumah(r.id), lead = r.kedudukan === 1 && r.mata > 0;
-      return '<li class="sb-row' + (lead ? ' lead' : '') + '" style="' + hv(r.id) + '">' +
+      return '<li class="sb-row' + (lead ? ' lead' : '') + '" data-id="' + esc(r.id) + '" style="' + hv(r.id) + '">' +
         '<span class="sb-pos" data-pos="' + esc(r.kedudukan) + '" aria-label="Kedudukan ' + r.kedudukan + '">' + r.kedudukan + '</span>' +
         '<img class="sb-logo" src="' + h.logo + '" alt="">' +
         '<div class="sb-name"><strong>' + h.permata + '</strong><span>Rumah ' + h.warna + '</span></div>' +
-        '<div class="sb-pts"><strong>' + esc(r.mata) + '</strong><span>mata</span></div>' +
+        '<div class="sb-pts"><strong data-kira="' + esc(r.mata) + '">' + esc(r.mata) + '</strong><span>mata</span></div>' +
         '<div class="sb-bar" aria-hidden="true"><i style="width:' + Math.round(Math.max(0, r.mata) / max * 100) + '%"></i></div></li>';
     }).join('');
   }
 
+  // ---------- Pingat: emas/perak/gangsa ikut rumah (keputusan yang dikira sahaja; perbarisan tidak) ----------
+  function kiraPingat(acara) {
+    var p = {};
+    URUTAN_RUMAH.forEach(function (r) { p[r] = { id: r, emas: 0, perak: 0, gangsa: 0 }; });
+    (acara || []).forEach(function (a) {
+      if (a.jenis === 'perbarisan' || !a.keputusan || a.status_keputusan === 'SEMENTARA' || a.dikunci) return;
+      a.keputusan.forEach(function (k) {
+        var x = p[k.rumah]; if (!x) return;
+        if (+k.kedudukan === 1) x.emas++; else if (+k.kedudukan === 2) x.perak++; else if (+k.kedudukan === 3) x.gangsa++;
+      });
+    });
+    return URUTAN_RUMAH.map(function (r) { var x = p[r]; x.jumlah = x.emas + x.perak + x.gangsa; return x; })
+      .sort(function (a, b) { return b.emas - a.emas || b.perak - a.perak || b.gangsa - a.gangsa || URUTAN_RUMAH.indexOf(a.id) - URUTAN_RUMAH.indexOf(b.id); });
+  }
+  var PINGAT = [['emas', 'Emas'], ['perak', 'Perak'], ['gangsa', 'Gangsa']];
+  function ikonPingat(j) { return '<span class="pg pg-' + j + '" aria-hidden="true"></span>'; }
+  function pingatHTML(acara) {
+    var rows = kiraPingat(acara);
+    if (!rows.some(function (r) { return r.jumlah; })) return '<p class="placeholder pad">Pingat dipaparkan selepas keputusan pertama disahkan.</p>';
+    return '<table class="pingat"><thead><tr><th scope="col">Rumah</th>' + PINGAT.map(function (g) {
+      return '<th scope="col">' + ikonPingat(g[0]) + '<span class="sr-only">' + g[1] + '</span></th>';
+    }).join('') + '<th scope="col">Jumlah</th></tr></thead><tbody>' + rows.map(function (r) {
+      var h = rumah(r.id);
+      return '<tr data-id="' + r.id + '" style="' + hv(r.id) + '"><th scope="row"><img src="' + h.logo + '" alt="">' + h.permata + '</th>' +
+        PINGAT.map(function (g) { return '<td>' + r[g[0]] + '</td>'; }).join('') + '<td><b data-kira="' + r.jumlah + '">' + r.jumlah + '</b></td></tr>';
+    }).join('') + '</tbody></table>';
+  }
+
+  // ---------- Animasi lembut ----------
+  var GERAK = !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  // Nombor berpusing naik dari nilai lama ke nilai baharu
+  function kiraNaik(el, dari, ke, ms) {
+    if (!GERAK || dari === ke || isNaN(dari) || isNaN(ke)) { el.textContent = ke; return; }
+    var mula = null; ms = ms || 900;
+    function langkah(t) {
+      if (!mula) mula = t;
+      var x = Math.min(1, (t - mula) / ms), e = 1 - Math.pow(1 - x, 3);
+      el.textContent = Math.round(dari + (ke - dari) * e);
+      if (x < 1) requestAnimationFrame(langkah);
+    }
+    requestAnimationFrame(langkah);
+  }
+  /* Tukar isi bekas dengan animasi: baris [data-id] yang bertukar kedudukan meluncur ke tempat baharu,
+     nombor [data-kira] berpusing naik, baris yang berubah berkelip sekali. Kali pertama: kira naik dari 0. */
+  function tukarAnimasi(bekas, html) {
+    if (!bekas) return;
+    var lama = {}, adaLama = $$('[data-id]', bekas).length > 0;
+    $$('[data-id]', bekas).forEach(function (el) {
+      var n = el.querySelector('[data-kira]');
+      lama[el.getAttribute('data-id')] = { top: el.getBoundingClientRect().top, nilai: n ? +n.getAttribute('data-kira') : null };
+    });
+    bekas.innerHTML = html;
+    if (!adaLama) {
+      $$('[data-kira]', bekas).forEach(function (n) { kiraNaik(n, 0, +n.getAttribute('data-kira'), 1100); });
+      return;
+    }
+    $$('[data-id]', bekas).forEach(function (el) {
+      var l = lama[el.getAttribute('data-id')]; if (!l) return;
+      var n = el.querySelector('[data-kira]');
+      if (n && l.nilai != null) {
+        var baru = +n.getAttribute('data-kira');
+        if (baru !== l.nilai) {
+          kiraNaik(n, l.nilai, baru);
+          el.classList.add('berubah');
+          setTimeout(function () { el.classList.toggle('berubah', false); }, 1600);
+        }
+      }
+      var dy = l.top - el.getBoundingClientRect().top;
+      if (GERAK && Math.abs(dy) > 2 && el.animate) {
+        el.animate([{ transform: 'translateY(' + dy + 'px)' }, { transform: 'none' }], { duration: 650, easing: 'cubic-bezier(.2,.8,.2,1)' });
+      }
+    });
+  }
+
   window.Sukan = {
+    kiraPingat: kiraPingat, pingatHTML: pingatHTML, ikonPingat: ikonPingat, kiraNaik: kiraNaik, tukarAnimasi: tukarAnimasi, GERAK: GERAK,
     RUMAH: RUMAH, URUTAN_RUMAH: URUTAN_RUMAH, KAT: KAT, KAT_PENDEK: KAT_PENDEK, JAN: JAN,
     permataKecil: permataKecil, ikonSedia: ikonSedia, ikonLoceng: ikonLoceng,
     katSenarai: katSenarai, katPendek: katPendek, katNama: katNama, katAda: katAda,
