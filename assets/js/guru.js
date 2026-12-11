@@ -22,17 +22,18 @@
   function temaRumah(id) {
     var h = S.rumah(id);
     document.body.setAttribute('style', S.hv(id));
+    document.body.classList.add('bertema');
     $('#g-logo').src = h.logo; $('#g-logo').hidden = false; $('#g-gems').hidden = true;
     $('#g-title').textContent = h.permata;
-    $('#g-kicker').textContent = 'Guru Rumah ' + h.warna + ' · Hari Sukan 2027';
-    $('#g-title').style.color = h.gelap;
+    $('#g-kicker').textContent = 'Guru Rumah ' + h.warna;
     document.title = 'Guru ' + h.permata + ' · Hari Sukan 2027';
   }
 
   function temaAsal() {
     document.body.removeAttribute('style');
+    document.body.classList.remove('bertema');
     $('#g-logo').hidden = true; $('#g-gems').hidden = false;
-    $('#g-title').textContent = 'GURU RUMAH'; $('#g-title').style.color = '';
+    $('#g-title').textContent = 'GURU RUMAH';
     $('#g-kicker').textContent = 'Hari Sukan 2027 · Sekolah Tinta';
     document.title = 'Guru Rumah · Hari Sukan 2027';
   }
@@ -42,7 +43,8 @@
     var h = RUMAH_PAUTAN ? S.rumah(RUMAH_PAUTAN) : null;
     var demoKod = RUMAH_PAUTAN ? ['DEMO-' + RUMAH_PAUTAN] : ['DEMO-BIRU', 'DEMO-KUNING', 'DEMO-MERAH', 'DEMO-HIJAU'];
     $('#guru-app').innerHTML = '<div class="card"><form id="guru-form" class="login">' +
-      (h ? '<p><strong>Rumah ' + h.warna + ' · ' + h.permata + '</strong></p>' : '') +
+      '<div class="login-head">' + (h ? '<img class="mini-logo" src="' + h.logo + '" alt="">' : S.permataKecil()) +
+      '<div><h2>Log masuk guru</h2><p>' + (h ? 'Rumah ' + h.warna + ' · ' + h.permata : 'Satu password untuk setiap rumah') + '</p></div></div>' +
       '<p>Masukkan password rumah anda. Anda akan terus dibawa ke laman rumah anda.</p>' +
       '<label for="guru-kod">Password</label>' +
       '<input id="guru-kod" type="password" autocomplete="off" autocapitalize="characters" spellcheck="false" required>' +
@@ -77,7 +79,7 @@
       return ahli.filter(function (m) { return m.acara.indexOf(a.no) >= 0; }).length >= a.kuota;
     }).length;
 
-    var html = '<div class="card" style="' + S.hv(id) + '"><div class="g-head"><img src="' + h.logo + '" alt="">' +
+    var html = '<div class="card g-card" style="' + S.hv(id) + '"><div class="g-head"><img src="' + h.logo + '" alt="">' +
       '<div><h2>' + h.permata + '</h2><p>Rumah ' + h.warna + (r ? ' · Kedudukan ke-' + r.kedudukan + ' · ' + r.mata + ' mata' : '') + '</p></div>' +
       '</div>' +
       '<div class="stats"><div class="stat"><strong>' + ahli.length + '</strong><span>Ahli</span></div>' +

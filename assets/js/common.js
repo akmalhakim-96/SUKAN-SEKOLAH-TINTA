@@ -24,6 +24,11 @@
     return RUMAH[String(id || '').toUpperCase()] ||
       { id: id, permata: id || '?', warna: id || '', gelap: '#15161A', utama: '#555966', latar: '#EEF0F4', logo: 'assets/img/sapphire.svg' };
   }
+  function permataKecil() {
+    return '<span class="login-gems" aria-hidden="true">' + ['sapphire', 'topaz', 'ruby', 'emerald'].map(function (g) {
+      return '<img src="assets/img/' + g + '.svg" alt="">';
+    }).join('') + '</span>';
+  }
   function hv(id) { var r = rumah(id); return '--h-dark:' + r.gelap + ';--h-main:' + r.utama + ';--h-bg:' + r.latar; }
   function namaRumah(id) { var r = rumah(id); return r.permata + ' · Rumah ' + r.warna; }
 
@@ -72,7 +77,7 @@
     return rows.map(function (r) {
       var h = rumah(r.id), lead = r.kedudukan === 1 && r.mata > 0;
       return '<li class="sb-row' + (lead ? ' lead' : '') + '" style="' + hv(r.id) + '">' +
-        '<span class="sb-pos" aria-label="Kedudukan ' + r.kedudukan + '">' + r.kedudukan + '</span>' +
+        '<span class="sb-pos" data-pos="' + esc(r.kedudukan) + '" aria-label="Kedudukan ' + r.kedudukan + '">' + r.kedudukan + '</span>' +
         '<img class="sb-logo" src="' + h.logo + '" alt="">' +
         '<div class="sb-name"><strong>' + h.permata + '</strong><span>Rumah ' + h.warna + '</span></div>' +
         '<div class="sb-pts"><strong>' + esc(r.mata) + '</strong><span>mata</span></div>' +
@@ -82,6 +87,7 @@
 
   window.Sukan = {
     RUMAH: RUMAH, URUTAN_RUMAH: URUTAN_RUMAH, KAT: KAT, KAT_PENDEK: KAT_PENDEK, JAN: JAN,
+    permataKecil: permataKecil,
     katSenarai: katSenarai, katPendek: katPendek, katNama: katNama, katAda: katAda,
     $: $, $$: $$, esc: esc, rumah: rumah, hv: hv, namaRumah: namaRumah,
     masaPapar: masaPapar, masaHTML: masaHTML, jamKemaskini: jamKemaskini,

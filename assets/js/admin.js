@@ -47,6 +47,7 @@
   function renderLogin(ralat) {
     $('#admin-tabs').hidden = true; $('#admin-keluar').hidden = true;
     $('#admin-app').innerHTML = '<div class="card"><form id="admin-form" class="login">' +
+      '<div class="login-head">' + S.permataKecil() + '<div><h2>Log masuk admin</h2><p>Untuk urus setia Hari Sukan sahaja</p></div></div>' +
       '<p>Masukkan kod admin.</p><label for="admin-kod">Kod admin</label>' +
       '<input id="admin-kod" type="password" autocomplete="off" autocapitalize="characters" spellcheck="false" required>' +
       (ralat ? '<p class="err" role="alert">' + esc(ralat) + '</p>' : '') +

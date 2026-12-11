@@ -35,7 +35,7 @@ atau token Telegram. Semua itu disimpan dalam **Script Properties** Apps Script.
 
 ```
 index.html  guru.html  admin.html
-assets/css/style.css
+assets/css/style.css     ← tema Sekolah Tinta (blok TEMA SEKOLAH TINTA di atas fail)
 assets/js/config.js      ← tetapan (API_URL)
 assets/js/api.js         ← data: contoh atau Apps Script
 assets/js/demo-data.js   ← data contoh (rekaan)
