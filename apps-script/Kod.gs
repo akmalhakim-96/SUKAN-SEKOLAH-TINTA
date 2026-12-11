@@ -107,6 +107,7 @@ function tetapan_() {
     perbarisanPenuh: n('PERBARISAN MARKAH PENUH', 200),
     hadAcara: n('HAD ACARA SETIAP MURID', 0),
     autoMinit: n('AUTO RASMI (MINIT)', 30),
+    autoSedia: Math.max(0, Math.min(5, n('AUTO SEDIA (ACARA)', 1))),
     padanan: n('PADANAN NAMA AUTO (%)', 90) / 100
   };
 }
@@ -1071,13 +1072,45 @@ function statusAcara_(b) {
   if (['akan', 'bersedia', 'berlangsung', 'selesai'].indexOf(status) < 0) throw ralat_('Status tidak sah.');
   const lock = kunciKeputusan_();
   if (!lock.tryLock(20000)) throw ralat_('Sistem sibuk. Cuba lagi.');
-  let r;
-  try { r = tukarStatus_(b.no, status, 'ADMIN (web)'); } finally { lock.releaseLock(); }
+  let r, auto = [];
+  try {
+    r = tukarStatus_(b.no, status, 'ADMIN (web)');
+    if (status === 'berlangsung' && r.baru) auto = autoSedia_(r.a, 'ADMIN (web)');
+  } finally { lock.releaseLock(); }
   let amaran = 0;
-  if (status === 'bersedia' && r.baru) {
-    try { amaran = hantarAmaran_(r.a); } catch (e) { console.error('hantarAmaran_: ' + (e.stack || e)); }
-  }
-  return { ok: true, amaran: amaran };
+  const panggil = (status === 'bersedia' && r.baru ? [r.a] : []).concat(auto);
+  panggil.forEach(a => {
+    try { amaran += hantarAmaran_(a); } catch (e) { console.error('hantarAmaran_: ' + (e.stack || e)); }
+  });
+  if (auto.length) tgHantar_('📣 Auto bersedia (selepas Acara ' + r.a.no + ' bermula):\n' + auto.map(a => 'Acara ' + a.no + ' · ' + esc_(tajuk_(a))).join('\n'));
+  return { ok: true, amaran: amaran, autoSedia: auto.map(a => ({ no: a.no, tajuk: tajuk_(a) })) };
+}
+/**
+ * Bila acara bermula, acara SETERUSNYA dalam jadual (ikut masa, kemudian nombor; hari yang sama)
+ * terus ditanda "bersedia" supaya ibu bapa & guru dimaklumkan tanpa admin tekan Sedia.
+ * Bilangan: TETAPAN "AUTO SEDIA (ACARA)" (lalai 1, 0 = tutup). Acara yang sudah ada keputusan,
+ * sudah selesai atau sudah bersedia tidak dihantar semula. Pemanggil MESTI memegang kunciKeputusan_.
+ */
+function autoSedia_(mula, siapa) {
+  const n = tetapan_().autoSedia;
+  if (!n) return [];
+  const ada = {};
+  bacaKeputusan_().forEach(k => { ada[k.no] = 1; });
+  const susun = senaraiAcara_().filter(x => String(x.tarikh || '') === String(mula.tarikh || ''))
+    .sort((x, y) => String(x.masa || '99').localeCompare(String(y.masa || '99')) || x.no - y.no);
+  const i = susun.map(x => x.no).indexOf(mula.no);
+  if (i < 0) return [];
+  const seterusnya = susun.slice(i + 1).filter(x => !ada[x.no] && (x.status === 'akan' || x.status === 'bersedia')).slice(0, n);
+  const sh = tab_(TAB.SENARAI), baru = [];
+  seterusnya.forEach(x => {
+    if (x.status === 'bersedia') return;
+    sh.getRange(x.baris, 10).setValue('bersedia');
+    x.status = 'bersedia';
+    baru.push(x);
+    log_(siapa, 'Status acara', 'Acara ' + x.no + ' → bersedia (auto selepas Acara ' + mula.no + ' bermula)');
+  });
+  if (baru.length) buangCache_();
+  return baru;
 }
 /** Tukar status satu acara (web admin & Telegram). Pemanggil MESTI memegang kunciKeputusan_. */
 function tukarStatus_(no, status, siapa) {
@@ -1419,7 +1452,14 @@ function tgStatus_(arahan, teks, siapa) {
     if (a.status === 'selesai') return '⚠️ ' + nama + ' sudah selesai. Tukar di laman admin jika perlu.';
     if (a.status === status) return 'ℹ️ ' + nama + ' sudah ' + (status === 'bersedia' ? 'bersedia. Amaran tidak dihantar semula.' : 'berlangsung.');
     const r = tukarStatus_(no, status, siapa || 'SIR AKMAL (Telegram)');
-    if (status === 'berlangsung') return '▶️ ' + nama + '\nKini SEDANG BERLANGSUNG di semua paparan.';
+    if (status === 'berlangsung') {
+      const auto = autoSedia_(r.a, siapa || 'SIR AKMAL (Telegram)');
+      let m = 0;
+      auto.forEach(x => { try { m += hantarAmaran_(x, true); } catch (e) { console.error('hantarAmaran_: ' + (e.stack || e)); } });
+      return '▶️ ' + nama + '\nKini SEDANG BERLANGSUNG di semua paparan.' +
+        (auto.length ? '\n\n📣 Auto bersedia:\n' + auto.map(x => 'Acara ' + x.no + ' · ' + esc_(tajuk_(x))).join('\n') +
+          (prop_('VAPID_PUBLIC') ? '\nAmaran ke ' + m + ' telefon.' : '') : '');
+    }
     let n = 0;
     try { n = hantarAmaran_(r.a, true); } catch (e) { console.error('hantarAmaran_: ' + (e.stack || e)); }
     return '📣 ' + nama + '\n"Sila bersedia" dipaparkan di semua paparan.' + (prop_('VAPID_PUBLIC') ? ' Amaran ke ' + n + ' telefon ibu bapa.' : '');

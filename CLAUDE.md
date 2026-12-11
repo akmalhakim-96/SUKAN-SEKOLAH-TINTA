@@ -35,6 +35,9 @@ token Telegram. Semua dalam Apps Script Script Properties. Data contoh mesti nam
   guru = penuh warna rumah selepas log masuk (body.tema-biru/kuning/merah/hijau);
   admin = ungu (body.tema-admin).
 
+- Sedia AUTOMATIK (keputusan Sir Akmal): bila admin tekan Mula (atau Telegram `/mula 12`), acara
+  seterusnya dalam jadual (ikut masa, hari sama) terus jadi "bersedia" + amaran ibu bapa & guru.
+  Bilangan: TETAPAN "AUTO SEDIA (ACARA)" (lalai 1; 0 = tutup). Butang Sedia kekal untuk panggil awal manual.
 - Status acara "bersedia": admin tekan Sedia → kad kuning "Sila bersedia" di semua paparan.
   Sir juga boleh guna Telegram `/sedia 12` dan `/mula 12` (laluan sama, amaran ibu bapa ikut dihantar).
 - Telegram (pilihan C Sir Akmal): bot dalam GROUP urus setia. Semua ahli nampak mesej; Lulus/Gagal

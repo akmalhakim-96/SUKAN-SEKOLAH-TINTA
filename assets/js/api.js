@@ -171,8 +171,19 @@
       var a = cariDemo(no); if (!a) return gagal('Acara tiada.');
       if (status === 'berlangsung') DEMO.acara.forEach(function (x) { if (x.status === 'berlangsung' && x !== a) x.status = x.keputusan ? 'selesai' : 'akan'; });
       var baru = a.status !== status;
-      a.status = status; simpan();
-      return Promise.resolve({ ok: true, amaran: status === 'bersedia' && baru ? amaranContoh(a) : 0 });
+      a.status = status;
+      // Auto bersedia: acara seterusnya dalam jadual (sama seperti server, lalai 1 acara)
+      var auto = [];
+      if (status === 'berlangsung' && baru) {
+        var susun = DEMO.acara.slice().sort(function (x, y) { return String(x.masa || '99').localeCompare(String(y.masa || '99')) || x.no - y.no; });
+        var i = susun.indexOf(a);
+        auto = susun.slice(i + 1).filter(function (x) { return !x.keputusan && (x.status === 'akan' || x.status === 'bersedia'); }).slice(0, 1)
+          .filter(function (x) { return x.status === 'akan'; });
+        auto.forEach(function (x) { x.status = 'bersedia'; });
+      }
+      simpan();
+      var amaran = (status === 'bersedia' && baru ? amaranContoh(a) : 0) + auto.reduce(function (n, x) { return n + amaranContoh(x); }, 0);
+      return Promise.resolve({ ok: true, amaran: amaran, autoSedia: auto.map(function (x) { return { no: x.no, tajuk: x.nama }; }) });
     },
     langgan: function (sub, anak) {
       if (!anak || !anak.length) return gagal('Pilih sekurang-kurangnya seorang anak.');

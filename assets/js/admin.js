@@ -151,7 +151,7 @@
         '<span>Tidak dikira dalam markah sehingga dibetulkan dengan password God Master.</span><div class="actions">' +
         ditolak.map(function (a) { return '<button type="button" class="btn btn-sm btn-tolak" data-lompat="' + esc(a.no) + '">Acara ' + esc(a.no) + ' · ' + esc(S.tajukAcara(a)) + '</button>'; }).join('') +
         '</div></div>' : '') +
-      '<p class="hint mb">Tekan <strong>Sedia</strong> untuk panggil peserta ke khemah (semua paparan tunjuk "Sila bersedia"). Tekan <strong>Mula</strong> bila acara bermula. Masukkan keputusan selepas tamat.</p>' +
+      '<p class="hint mb">Tekan <strong>Mula</strong> bila acara bermula: acara <strong>seterusnya dalam jadual</strong> terus dipanggil bersedia dan amaran dihantar kepada ibu bapa & guru. Butang <strong>Sedia</strong> hanya untuk panggil awal secara manual. Masukkan keputusan selepas tamat.</p>' +
       '<div class="ev-list">' + list.map(function (a) {
         var ada = a.keputusan && a.keputusan.length;
         var pills = (a.status === 'berlangsung' ? '<span class="pill pill-live">Berlangsung</span>' : '') +
@@ -408,8 +408,10 @@
     }
     if (t.hasAttribute('data-mula')) {
       var no = t.getAttribute('data-mula');
-      API.statusAcara(kod, no, 'berlangsung').then(function () {
-        setFlash('ok', 'Acara ditanda sedang berlangsung.');
+      API.statusAcara(kod, no, 'berlangsung').then(function (r) {
+        var au = (r && r.autoSedia) || [];
+        setFlash('ok', 'Acara ditanda sedang berlangsung.' + (au.length ? ' Auto bersedia: ' + au.map(function (x) { return 'Acara ' + x.no; }).join(', ') +
+          (r.amaran ? ' (amaran ke ' + r.amaran + ' telefon).' : '.') : ''));
         return muat().then(render);
       }).catch(function (er) { setFlash('bad', er.message); render(); });
       return;

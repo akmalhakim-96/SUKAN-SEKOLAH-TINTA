@@ -123,6 +123,15 @@ Jangan kongsi Sheet Admin atau master list dengan guru.
 
 ---
 
+## Sedia automatik
+
+Bila acara ditanda **Mula** (web admin atau Telegram `/mula 12`), acara **seterusnya dalam jadual**
+(ikut lajur MASA, kemudian nombor acara, hari yang sama) terus ditanda **bersedia**: kad "Sila bersedia"
+dipaparkan dan amaran dihantar kepada ibu bapa & guru yang melanggan. Group Telegram dimaklumkan.
+
+Untuk panggil lebih awal (cth. 2 acara ke depan), tambah baris dalam tab **TETAPAN**:
+`AUTO SEDIA (ACARA)` = `2`. Nilai `0` menutup ciri ini. Tanpa baris ini, lalai = 1.
+
 ## Tab INFO (maklumat untuk ibu bapa)
 
 Lajur A = perkara, lajur B = nilai. Tambah baris bila maklumat ada; baris kosong tidak dipaparkan.
