@@ -33,14 +33,19 @@ function tunjuk(n) {
     requireInteraction: true,
     icon: 'assets/img/ikon-192.png',
     vibrate: [400, 150, 400, 150, 800],
-    data: { url: './index.html#utama' }
+    data: { url: n.url || (n.no != null ? './index.html#sedia-' + n.no : './index.html#utama') }
   });
 }
 
 self.addEventListener('push', function (e) {
   e.waitUntil(mesej(e).then(function (list) {
     if (!list.length) list = [UMUM];
-    return Promise.all(list.map(tunjuk));
+    return Promise.all(list.map(tunjuk)).then(function () {
+      // Web sedang dibuka: terus papar popup tanpa menunggu
+      return self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (cs) {
+        cs.forEach(function (c) { c.postMessage({ jenis: 'panggilan', notis: list }); });
+      });
+    });
   }));
 });
 

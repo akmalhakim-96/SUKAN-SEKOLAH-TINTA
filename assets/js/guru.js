@@ -68,30 +68,97 @@
   function masuk(kod) {
     $('#guru-app').innerHTML = '<p class="empty">Memuatkan…</p>';
     return Promise.all([API.guru(kod, RUMAH_PAUTAN), DATA ? Promise.resolve(DATA) : API.awam()]).then(function (r) {
-      guru = r[0]; DATA = r[1]; gFilter = 'belum'; gCari = ''; gHad = 30;
+      guru = r[0]; DATA = r[1]; gFilter = 'belum'; gCari = ''; gHad = 30; kodSesi = kod;
       try { localStorage.setItem(KUNCI_SESI, kod); } catch (e) { /* abaikan */ }
+      if (window.Amaran) window.Amaran.set(DATA.amaran);
+      var g = bacaAmGuru();
+      if (g.hidup && g.rumah !== guru.rumah) tulisAmGuru({ hidup: false });   // telefon ini kini rumah lain
       temaRumah(guru.rumah);
       $('#guru-keluar').hidden = false;
       renderGuru();
+      semakPanggilanGuru();
     }).catch(function (e) {
       try { localStorage.removeItem(KUNCI_SESI); } catch (x) { /* abaikan */ }
       guru = null; renderLogin(e.message);
     });
   }
 
-  // ---------- Acara bersedia: murid rumah ini yang perlu dihantar ke kemah ----------
+  // ---------- Acara bersedia: murid rumah ini yang perlu dihantar ke khemah ----------
   function kadSediaGuru(ahli, h) {
     var sedia = (DATA.acara || []).filter(function (a) { return a.status === 'bersedia'; }).sort(S.ikutMasa);
     if (!sedia.length) return '';
     return '<section class="card sedia" aria-live="polite"><div class="sedia-head">' + S.ikonSedia() +
       '<div><span class="sedia-label"><span class="dot dot-sedia" aria-hidden="true"></span>Sila bersedia</span>' +
-      '<p class="sedia-note">Kumpulkan peserta rumah ' + esc(h.warna) + ' di kemah sekarang.</p></div></div>' +
+      '<p class="sedia-note">Kumpulkan peserta rumah ' + esc(h.warna) + ' di khemah sekarang.</p></div></div>' +
       '<ul class="sedia-list">' + sedia.map(function (a) {
         var p = ahli.filter(function (m) { return m.acara.indexOf(a.no) >= 0; });
         return '<li><time>' + esc(S.masaPapar(a.masa)) + '</time><div><strong>' + esc(S.tajukAcara(a)) + '</strong><span>' + esc(S.subAcara(a)) + '</span>' +
           (p.length ? '<ol class="sedia-nama">' + p.map(function (m) { return '<li>' + esc(m.nama) + ' <small>' + esc(m.kelas || '') + '</small></li>'; }).join('') + '</ol>'
             : '<em class="sedia-tiada">Tiada peserta rumah ' + esc(h.warna) + '</em>') + '</div></li>';
       }).join('') + '</ul></section>';
+  }
+
+  // ---------- Amaran telefon guru (pilihan) ----------
+  var KUNCI_AM = 'sukan_amaran_guru_v1', kodSesi = '', amMesej = '', amSibuk = false;
+  function bacaAmGuru() { try { return JSON.parse(localStorage.getItem(KUNCI_AM) || 'null') || {}; } catch (e) { return {}; } }
+  function tulisAmGuru(o) { try { localStorage.setItem(KUNCI_AM, JSON.stringify(o)); } catch (e) { /* abaikan */ } }
+  function amGuruHidup() { var g = bacaAmGuru(); return !!(g.hidup && guru && g.rumah === guru.rumah && 'Notification' in window && Notification.permission === 'granted'); }
+  function renderAmaranGuru() {
+    var el = $('#g-amaran');
+    if (!el || !window.Amaran) return;
+    var h = S.rumah(guru.rumah), st = window.Amaran.keadaan(), on = amGuruHidup();
+    var badan;
+    if (!window.Amaran.tersedia() && !on) badan = '<p class="note">Amaran telefon belum disediakan oleh sekolah.</p>';
+    else if (st === 'pasang-ios') badan = '<p class="note">iPhone: tekan <b>Kongsi</b> › <b>Add to Home Screen</b>, buka app dari skrin utama, kemudian hidupkan amaran di sini.</p>';
+    else if (st === 'disekat') badan = '<p class="note">Notifikasi disekat. Buka tetapan pelayar › Notifikasi › benarkan laman ini.</p>';
+    else if (st === 'tidak') badan = '<p class="note">Telefon atau pelayar ini tidak menyokong amaran. Cuba Chrome (Android) atau Safari (iPhone).</p>';
+    else badan = (on ? '<p class="am-status">✓ Amaran hidup untuk Rumah ' + esc(h.warna) + '</p>'
+        : '<p class="note">Telefon anda berbunyi bila peserta Rumah ' + esc(h.warna) + ' dipanggil bersedia, walaupun web tidak dibuka.</p>') +
+      (amMesej ? '<p class="am-mesej" role="status">' + esc(amMesej) + '</p>' : '') +
+      '<button type="button" class="btn ' + (on ? 'btn-ghost' : 'btn-dark') + ' am-penuh" id="' + (on ? 'g-am-mati' : 'g-am-hidup') + '"' + (amSibuk ? ' disabled' : '') + '>' +
+      S.ikonLoceng() + ' ' + (amSibuk ? 'Sila tunggu…' : (on ? 'Matikan amaran' : 'Hidupkan amaran telefon')) + '</button>';
+    el.innerHTML = '<div class="card g-amaran"><h2 class="mb-s">Amaran telefon guru</h2>' + badan + '</div>';
+  }
+  function hidupAmGuru() {
+    amSibuk = true; amMesej = ''; renderAmaranGuru();
+    window.Amaran.pushSub().then(function (json) {
+      return API.langganGuru(json, kodSesi).then(function (r) {
+        tulisAmGuru({ hidup: true, rumah: r.rumah || guru.rumah, endpoint: json.endpoint });
+        amMesej = 'Siap! Telefon ini akan berbunyi bila peserta Rumah ' + S.rumah(guru.rumah).warna + ' dipanggil.';
+      });
+    }).catch(function (e) { amMesej = e.message; }).then(function () { amSibuk = false; renderAmaranGuru(); });
+  }
+  function matiAmGuru() {
+    var g = bacaAmGuru();
+    amSibuk = true; renderAmaranGuru();
+    return window.Amaran.hentiPush('guru', g.endpoint, window.Amaran.hidup()).then(function () {
+      tulisAmGuru({ hidup: false }); amMesej = 'Amaran guru dimatikan.'; amSibuk = false; if (guru) renderAmaranGuru();
+    });
+  }
+
+  // ---------- Panggilan: popup bila peserta rumah ini dipanggil ----------
+  function semakPanggilanGuru() {
+    if (!window.Panggilan || !guru || !DATA) return;
+    var h = S.rumah(guru.rumah), ahli = guru.ahli || [], calon = [];
+    (DATA.acara || []).filter(function (a) { return a.status === 'bersedia'; }).sort(S.ikutMasa).forEach(function (a) {
+      var p = ahli.filter(function (m) { return m.acara.indexOf(a.no) >= 0; });
+      if (!p.length) return;
+      calon.push({ kunci: 'guru:' + guru.rumah + ':' + a.no, no: a.no, acara: S.tajukAcara(a), sub: S.katNama(a.kategori), rumah: guru.rumah,
+        nama: p.map(function (m) { return m.nama + (m.kelas ? ' · ' + m.kelas : ''); }),
+        arahan: 'Kumpulkan peserta dan hantar ke <b>KHEMAH ' + esc(h.permata) + '</b> sekarang.' });
+    });
+    window.Panggilan.semak(calon, paksaNo);
+    paksaNo = null;
+  }
+  var paksaNo = window.Panggilan ? window.Panggilan.noDariAlamat() : null;
+  function segar() {
+    if (!guru || document.hidden || !kodSesi) return;
+    Promise.all([API.awam(), API.guru(kodSesi, RUMAH_PAUTAN)]).then(function (r) {
+      DATA = r[0]; guru.ahli = r[1].ahli; guru.semak = r[1].semak;
+      var el = $('#g-sedia'); if (el) el.innerHTML = kadSediaGuru(guru.ahli, S.rumah(guru.rumah));
+      renderAhli();
+      semakPanggilanGuru();
+    }).catch(function () { /* cuba lagi kemudian */ });
   }
 
   // ---------- Papan pemuka rumah ----------
@@ -106,7 +173,7 @@
       return ahli.filter(function (m) { return m.acara.indexOf(a.no) >= 0; }).length >= a.kuota;
     }).length;
 
-    var html = kadSediaGuru(ahli, h);
+    var html = '<div id="g-sedia">' + kadSediaGuru(ahli, h) + '</div>';
     html += '<div class="card g-card" style="' + S.hv(id) + '"><div class="g-head"><img src="' + h.logo + '" alt="">' +
       '<div><h2>' + h.permata + '</h2><p>Rumah ' + h.warna + (r ? ' · Kedudukan ke-' + r.kedudukan + ' · ' + r.mata + ' mata' : '') + '</p></div>' +
       '</div>' +
@@ -120,6 +187,7 @@
         ? '<a class="btn btn-dark g-sheet" href="' + esc(guru.sheetUrl) + '" target="_blank" rel="noopener">Buka Google Sheet rumah ' + h.warna + '</a>'
         : (API.demo ? '<button type="button" class="btn btn-dark g-sheet" disabled>Buka Google Sheet (mod contoh)</button>' : '')) +
       '<p class="note">Daftar atau tukar peserta dalam Google Sheet rumah ' + h.warna + '. Nama disemak secara automatik dan paparan ini dikemas kini.</p></div>';
+    html += '<div id="g-amaran"></div>';
 
     html += '<div class="card"><h2 class="mb-s">Ahli rumah</h2>' +
       '<div class="chips" role="group" aria-label="Tapis ahli">' +
@@ -140,6 +208,7 @@
 
     $('#guru-app').innerHTML = html;
     renderAhli();
+    renderAmaranGuru();
   }
   function chip(k, label) { return '<button type="button" class="chip" data-gf="' + k + '" aria-pressed="' + (gFilter === k) + '">' + esc(label) + '</button>'; }
   function renderAhli() {
@@ -173,8 +242,11 @@
       S.$$('[data-gf]').forEach(function (b) { b.setAttribute('aria-pressed', b === t); });
       renderAhli();
     } else if (t.id === 'g-lagi') { gHad += 50; renderAhli(); }
+    else if (t.id === 'g-am-hidup') hidupAmGuru();
+    else if (t.id === 'g-am-mati') matiAmGuru();
     else if (t.id === 'guru-keluar') {
-      guru = null; t.hidden = true;
+      if (amGuruHidup()) matiAmGuru();   // log keluar: telefon ini tidak lagi menerima amaran rumah
+      guru = null; t.hidden = true; kodSesi = '';
       try { localStorage.removeItem(KUNCI_SESI); } catch (x) { /* abaikan */ }
       if (RUMAH_PAUTAN) temaRumah(RUMAH_PAUTAN); else temaAsal();
       renderLogin();
@@ -196,4 +268,11 @@
   var simpanan = null;
   try { simpanan = localStorage.getItem(KUNCI_SESI); } catch (e) { /* abaikan */ }
   if (simpanan) masuk(simpanan); else renderLogin();
+  setInterval(segar, Math.max(20, (window.SUKAN_CONFIG && window.SUKAN_CONFIG.REFRESH_SAAT) || 60) * 1000);
+  document.addEventListener('visibilitychange', segar);
+  document.addEventListener('panggilan:push', segar);
+  window.addEventListener('hashchange', function () {
+    var no = window.Panggilan && window.Panggilan.noDariAlamat();
+    if (no) { paksaNo = no; segar(); }
+  });
 })();

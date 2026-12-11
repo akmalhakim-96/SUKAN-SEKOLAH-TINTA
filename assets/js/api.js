@@ -52,25 +52,38 @@
 
   // Mod contoh: amaran ditunjuk pada telefon yang sama (tiada pelayan push)
   function amaranContoh(a) {
-    var s; try { s = JSON.parse(localStorage.getItem('sukan_amaran_v1') || 'null'); } catch (e) { s = null; }
-    if (!s || !s.hidup || !('Notification' in window) || Notification.permission !== 'granted' || !navigator.serviceWorker) return 0;
-    var anak = DEMO.murid.filter(function (m) {
-      return m.acara.indexOf(a.no) >= 0 && s.anak.some(function (k) { return k.nama === m.nama && k.kelas === m.kelas; });
-    });
-    if (!anak.length) return 0;
+    if (!('Notification' in window) || Notification.permission !== 'granted' || !navigator.serviceWorker) return 0;
+    var s, g;
+    try { s = JSON.parse(localStorage.getItem('sukan_amaran_v1') || 'null'); } catch (e) { s = null; }
+    try { g = JSON.parse(localStorage.getItem('sukan_amaran_guru_v1') || 'null'); } catch (e) { g = null; }
     var PERMATA = { BIRU: 'SAPPHIRE', KUNING: 'TOPAZ', MERAH: 'RUBY', HIJAU: 'EMERALD' };
-    var rumah = anak[0].rumah, satu = anak.every(function (m) { return m.rumah === rumah; });
     var jan = { L: 'Lelaki', P: 'Perempuan', C: 'Campuran' }[a.jantina] || '';
+    var pendek = function (m) { return m.nama.split(/ BIN | BINTI /)[0]; };
+    var notis = [];
+    if (s && s.hidup) {
+      var anak = DEMO.murid.filter(function (m) {
+        return m.acara.indexOf(a.no) >= 0 && s.anak.some(function (k) { return k.nama === m.nama && k.kelas === m.kelas; });
+      });
+      if (anak.length) {
+        var rumah = anak[0].rumah, satu = anak.every(function (m) { return m.rumah === rumah; });
+        notis.push({ tajuk: ('Sila bersedia: ' + a.nama + ' ' + jan).trim(), tag: 'sedia-' + a.no, url: './index.html#sedia-' + a.no,
+          isi: anak.map(pendek).join(' & ') + ', sila lapor di khemah ' + (satu ? PERMATA[rumah] : 'rumah masing-masing') + ' sekarang. Acara ' + a.no + ' (contoh)' });
+      }
+    }
+    if (g && g.hidup && g.rumah) {
+      var p = DEMO.murid.filter(function (m) { return m.rumah === g.rumah && m.acara.indexOf(a.no) >= 0; });
+      if (p.length) notis.push({ tajuk: ('Kumpul peserta: ' + a.nama + ' ' + jan).trim(), tag: 'guru-' + a.no, url: './guru.html#sedia-' + a.no,
+        isi: p.length + ' peserta: ' + p.map(pendek).join(', ') + '. Hantar ke khemah ' + PERMATA[g.rumah] + ' sekarang. Acara ' + a.no + ' (contoh)' });
+    }
+    if (!notis.length) return 0;
     navigator.serviceWorker.getRegistration('./').then(function (reg) {
       if (!reg) return;
-      reg.showNotification(('Sila bersedia: ' + a.nama + ' ' + jan).trim(), {
-        body: anak.map(function (m) { return m.nama.split(/ BIN | BINTI /)[0]; }).join(' & ') + ', sila lapor di kemah ' +
-          (satu ? PERMATA[rumah] : 'rumah masing-masing') + ' sekarang. Acara ' + a.no + ' (contoh)',
-        tag: 'sedia-' + a.no, renotify: true, requireInteraction: true, icon: 'assets/img/ikon-192.png',
-        vibrate: [400, 150, 400, 150, 800], data: { url: './index.html#utama' }
+      notis.forEach(function (n) {
+        reg.showNotification(n.tajuk, { body: n.isi, tag: n.tag, renotify: true, requireInteraction: true, icon: 'assets/img/ikon-192.png',
+          vibrate: [400, 150, 400, 150, 800], data: { url: n.url } });
       });
     });
-    return 1;
+    return notis.length;
   }
 
   function cariDemo(no) {
@@ -166,6 +179,11 @@
       return Promise.resolve({ ok: true, anak: anak.map(function (k) { return k.nama; }) });
     },
     hentiLanggan: function () { return Promise.resolve({ ok: true }); },
+    langganGuru: function (sub, kod) {
+      var r = DEMO.kodGuru[String(kod || '').trim().toUpperCase()];
+      if (!r) return gagal('Password guru tidak sah. Log masuk semula.');
+      return Promise.resolve({ ok: true, rumah: r });
+    },
     // Mod contoh: amaran ujian ditunjuk terus pada telefon ini
     ujiAmaran: function () {
       var s; try { s = JSON.parse(localStorage.getItem('sukan_amaran_v1') || 'null'); } catch (e) { s = null; }
@@ -190,6 +208,15 @@
       else { a.status_keputusan = 'SEMENTARA'; a.dihantar = new Date().toISOString(); }
       simpan();
       return Promise.resolve({ ok: true, mesej: pinda ? 'Keputusan dipinda dan terus RASMI (God Master).' : 'Keputusan SEMENTARA dihantar kepada Sir Akmal di Telegram. Auto RASMI selepas 30 minit jika tiada tindakan.' });
+    },
+    padamKeputusan: function (kod, no, godMaster) {
+      if (!semakAdmin(kod)) return gagal('Kod admin tidak sah.');
+      if (!semakGod(godMaster)) return gagal('Password God Master salah.');
+      var a = cariDemo(no); if (!a) return gagal('Acara tiada.');
+      if (!a.keputusan || !a.keputusan.length) return gagal('Acara ini belum ada keputusan.');
+      a.keputusan = []; a.status = 'akan'; a.dikunci = false; a.dihantar = null; a.status_keputusan = null;
+      simpan();
+      return Promise.resolve({ ok: true, mesej: 'Keputusan Acara ' + no + ' dipadam. Markah dikira semula dan acara kembali "akan datang".' });
     },
     perbarisan: function (kod, godMaster, markah) {
       if (!semakAdmin(kod)) return gagal('Kod admin tidak sah.');
@@ -243,10 +270,12 @@
     admin: function (kod) { return post({ action: 'admin', kod: kod }); },
     statusAcara: function (kod, no, status) { return post({ action: 'statusAcara', kod: kod, no: no, status: status }); },
     keputusan: function (kod, no, baris, godMaster) { return post({ action: 'keputusan', kod: kod, no: no, keputusan: baris, godMaster: godMaster || '' }); },
+    padamKeputusan: function (kod, no, godMaster) { return post({ action: 'padamKeputusan', kod: kod, no: no, godMaster: godMaster || '' }); },
     perbarisan: function (kod, godMaster, markah) { return post({ action: 'perbarisan', kod: kod, godMaster: godMaster, markah: markah }); },
     tetapanMata: function (kod, godMaster, t) { return post({ action: 'tetapanMata', kod: kod, godMaster: godMaster, tetapan: t }); },
     langgan: function (sub, anak) { return post({ action: 'langgan', sub: { endpoint: sub.endpoint }, anak: anak }); },
-    hentiLanggan: function (endpoint) { return post({ action: 'hentiLanggan', endpoint: endpoint }); },
+    hentiLanggan: function (endpoint, jenis) { return post({ action: 'hentiLanggan', endpoint: endpoint, jenis: jenis || '' }); },
+    langganGuru: function (sub, kod) { return post({ action: 'langgan', jenis: 'guru', sub: { endpoint: sub.endpoint }, kod: kod }); },
     ujiAmaran: function (endpoint) { return post({ action: 'ujiAmaran', endpoint: endpoint }); }
   };
 

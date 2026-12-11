@@ -846,6 +846,7 @@ function doPost(e) {
       case 'admin': semakAdmin_(b); return json_(adminMurid_());
       case 'statusAcara': semakAdmin_(b); return json_(statusAcara_(b));
       case 'keputusan': semakAdmin_(b); return json_(hantarKeputusan_(b));
+      case 'padamKeputusan': semakAdmin_(b); return json_(padamKeputusan_(b));
       case 'perbarisan': semakAdmin_(b); return json_(perbarisan_(b));
       case 'tetapanMata': semakAdmin_(b); return json_(ubahTetapan_(b));
       default: return json_({ ralat: 'Tindakan tidak dikenali.' });
@@ -1143,6 +1144,30 @@ function hantarKeputusan_(b) {
 function senaraiTg_(a, baris, t) {
   return baris.map(k => k.kedudukan + '. ' + PERMATA[k.rumah] + ' (' + k.rumah + ')' + (k.nama ? ' · ' + esc_(k.nama) : '') +
     (k.catatan ? ' · ' + esc_(k.catatan) : '') + ' · +' + mataUntuk_(a, k, t)).join('\n');
+}
+
+/** Padam keputusan satu acara (cth. keputusan ujian). Perlu God Master. Acara kembali "akan". */
+function padamKeputusan_(b) {
+  semakGod_(b.godMaster);
+  const no = Number(b.no);
+  const lock = kunciKeputusan_();
+  if (!lock.tryLock(20000)) throw ralat_('Sistem sibuk. Cuba lagi.');
+  try {
+    const a = senaraiAcara_().filter(x => x.no === no)[0];
+    if (!a) throw ralat_('Acara tiada.');
+    const semua = bacaKeputusan_();
+    const ada = semua.filter(k => k.no === no);
+    if (!ada.length) throw ralat_('Acara ini belum ada keputusan.');
+    tulisKeputusan_(semua.filter(k => k.no !== no));
+    tab_(TAB.SENARAI).getRange(a.baris, 10).setValue('akan');
+    tutupMesejTelegram_(no, 'Keputusan ini telah dipadam oleh admin.');
+    buangCache_();
+    log_('ADMIN (web)', 'Padam keputusan (God Master)', 'Acara ' + no + ': ' + ada.length + ' baris dipadam');
+    tgHantar_('🗑️ Keputusan Acara ' + no + ' · ' + esc_(tajuk_(a)) + ' telah <b>dipadam</b> oleh admin (God Master). Markah dikira semula.');
+    return { ok: true, mesej: 'Keputusan Acara ' + no + ' dipadam. Markah dikira semula dan acara kembali "akan datang".' };
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 function perbarisan_(b) {
@@ -1680,17 +1705,29 @@ function langgan_(b) {
   if (!prop_('VAPID_PUBLIC')) throw ralat_('Amaran belum disediakan oleh sekolah.');
   const ep = endpointSah_(String((b.sub && b.sub.endpoint) || ''));
   if (!ep) throw ralat_('Langganan tidak sah. Cuba hidupkan amaran semula.');
-  const M = master_();
-  const anak = (Array.isArray(b.anak) ? b.anak : []).slice(0, 6)
-    .map(a => M.murid.filter(m => m.rumah && m.nama === bersih_(a && a.nama) && m.kelas === bersih_(a && a.kelas))[0])
-    .filter(Boolean);
-  if (!anak.length) throw ralat_('Pilih sekurang-kurangnya seorang anak.');
-  const id = idLanggan_(ep), kini = new Date(), nilai = anak.map(m => m.key).join(' ; ');
+  // jenis "guru": telefon guru menerima amaran untuk peserta rumahnya (password rumah menentukan rumah)
+  const guru = b.jenis === 'guru';
+  let entri, anak = [], rumahGuru = '';
+  if (guru) {
+    rumahGuru = rumahDariKod_(b.kod);
+    if (!rumahGuru) { Utilities.sleep(1200); throw ralat_('Password guru tidak sah. Log masuk semula.'); }
+    entri = ['GURU|' + rumahGuru];
+  } else {
+    const M = master_();
+    anak = (Array.isArray(b.anak) ? b.anak : []).slice(0, 6)
+      .map(a => M.murid.filter(m => m.rumah && m.nama === bersih_(a && a.nama) && m.kelas === bersih_(a && a.kelas))[0])
+      .filter(Boolean);
+    if (!anak.length) throw ralat_('Pilih sekurang-kurangnya seorang anak.');
+    entri = anak.map(m => m.key);
+  }
+  const id = idLanggan_(ep), kini = new Date();
+  const jenisLain = k => guru ? !/^GURU\|/.test(k) : /^GURU\|/.test(k);
   const lock = kunciKeputusan_();
   if (!lock.tryLock(15000)) throw ralat_('Sistem sibuk. Cuba lagi sebentar.');
   try {
     const sh = tabLanggan_();
     const ada = bacaLanggan_().filter(x => x.id === id)[0];
+    const nilai = (ada ? ada.anak.filter(jenisLain) : []).concat(entri).join(' ; ');
     if (ada) {
       sh.getRange(ada.baris, 3).setValue(nilai);
       sh.getRange(ada.baris, 5).setValue(kini);
@@ -1701,14 +1738,23 @@ function langgan_(b) {
   } finally {
     lock.releaseLock();
   }
-  return { ok: true, anak: anak.map(m => m.nama) };
+  return guru ? { ok: true, rumah: rumahGuru } : { ok: true, anak: anak.map(m => m.nama) };
 }
 function hentiLanggan_(b) {
   const ep = endpointSah_(String(b.endpoint || ''));
   if (!ep) return { ok: true };
   const lock = kunciKeputusan_();
   if (!lock.tryLock(15000)) throw ralat_('Sistem sibuk. Cuba lagi sebentar.');
-  try { padamLanggan_(bacaLanggan_().filter(x => x.id === idLanggan_(ep))); } finally { lock.releaseLock(); }
+  try {
+    const s = bacaLanggan_().filter(x => x.id === idLanggan_(ep))[0];
+    if (s) {
+      // jenis "anak" / "guru": buang bahagian itu sahaja; baris dipadam jika tiada lagi
+      const baki = b.jenis === 'guru' ? s.anak.filter(k => !/^GURU\|/.test(k))
+        : b.jenis === 'anak' ? s.anak.filter(k => /^GURU\|/.test(k)) : [];
+      if (baki.length) tabLanggan_().getRange(s.baris, 3).setValue(baki.join(' ; '));
+      else padamLanggan_([s]);
+    }
+  } finally { lock.releaseLock(); }
   return { ok: true };
 }
 function padamLanggan_(senarai) {
@@ -1720,7 +1766,14 @@ function notis_(ep) {
   ep = endpointSah_(String(ep || ''));
   if (!ep) return { notis: [] };
   const c = CacheService.getScriptCache().get('notis_' + idLanggan_(ep));
-  return { notis: c ? JSON.parse(c) : [] };
+  let semua = [];
+  try { semua = c ? JSON.parse(c) : []; } catch (e) { semua = []; }
+  // Hanya mesej baharu (3 minit terakhir); jika tiada, mesej terakhir sahaja.
+  // Mesej lama (cth. ujian bunyi) tidak dipaparkan semula bila acara dipanggil.
+  const kini = Date.now();
+  semua.sort((a, b) => (a.t || 0) - (b.t || 0));
+  const baru = semua.filter(n => kini - (n.t || 0) < 180000);
+  return { notis: baru.length ? baru : semua.slice(-1) };
 }
 
 /** Ibu bapa tekan "Uji bunyi": hantar satu amaran ujian ke telefon itu sahaja (had 5 setiap 10 minit). */
@@ -1737,7 +1790,7 @@ function ujiAmaran_(b) {
   const k = 'notis_' + s.id;
   let lama = [];
   try { lama = JSON.parse(cache.get(k) || '[]'); } catch (e) { lama = []; }
-  lama = lama.filter(n => n.tag !== 'uji').concat([{ tajuk: 'Ujian amaran Hari Sukan', isi: 'Jika telefon berbunyi, amaran sudah sedia untuk ' + nama + '. Tiada tindakan lain diperlukan.', tag: 'uji' }]).slice(-5);
+  lama = lama.filter(n => n.tag !== 'uji').concat([{ tajuk: 'Ujian amaran Hari Sukan', isi: 'Jika telefon berbunyi, amaran sudah sedia untuk ' + nama + '. Tiada tindakan lain diperlukan.', tag: 'uji', t: Date.now() }]).slice(-5);
   cache.put(k, JSON.stringify(lama), 1200);
   const r = UrlFetchApp.fetchAll([mintaPush_(s.endpoint)])[0], c = r.getResponseCode();
   if (c === 404 || c === 410) {
@@ -1760,23 +1813,45 @@ function namaPendek_(nama) { return String(nama).split(/\s+(?:BIN|BINTI|BT\.?|B\
 /** Dipanggil bila acara ditanda "bersedia". Pulangkan bilangan telefon yang menerima amaran. */
 function hantarAmaran_(a, dalamKunci) {
   if (!prop_('VAPID_PRIVATE') || !prop_('VAPID_PUBLIC')) return 0;
-  const ikut = {};
-  bacaPeserta_().forEach(p => { if (p.no === a.no && DIKIRA.test(p.status)) ikut[p.nama + '|' + p.kelas] = p; });
+  const ikut = {}, ikutRumah = {};
+  bacaPeserta_().forEach(p => {
+    if (p.no !== a.no || !DIKIRA.test(p.status)) return;
+    ikut[p.nama + '|' + p.kelas] = p;
+    (ikutRumah[p.rumah] = ikutRumah[p.rumah] || []).push(p);
+  });
   if (!Object.keys(ikut).length) return 0;
-  const sasaran = bacaLanggan_().map(s => ({ s: s, anak: s.anak.map(k => ikut[k]).filter(Boolean) })).filter(x => x.anak.length);
+  const sasaran = bacaLanggan_().map(s => ({
+    s: s, anak: s.anak.map(k => ikut[k]).filter(Boolean),
+    guru: s.anak.filter(k => /^GURU\|/.test(k)).map(k => k.split('|')[1]).filter(r => ikutRumah[r])
+  })).filter(x => x.anak.length || x.guru.length);
   if (!sasaran.length) return 0;
 
   const cache = CacheService.getScriptCache();
   const tajuk = 'Sila bersedia: ' + (a.nama + ' ' + (JAN_AWAM[a.jantina] || '')).trim();
+  const warna = r => 'Rumah ' + r.charAt(0) + r.slice(1).toLowerCase();
+  const sub = tajukAwam_(a).split(' · ').slice(1).join(' · ');
   sasaran.forEach(x => {
-    const rumah = x.anak.map(p => p.rumah).filter((r, i, arr) => arr.indexOf(r) === i);
-    const isi = x.anak.map(p => namaPendek_(p.nama)).join(' & ') + ', sila lapor di kemah ' +
-      (rumah.length === 1 ? PERMATA[rumah[0]] + ' (Rumah ' + rumah[0].charAt(0) + rumah[0].slice(1).toLowerCase() + ')' : 'rumah masing-masing') +
-      ' sekarang. ' + tajukAwam_(a).split(' · ').slice(1).join(' · ') + ' · Acara ' + a.no;
+    const baru = [];
+    if (x.anak.length) {
+      const rumah = x.anak.map(p => p.rumah).filter((r, i, arr) => arr.indexOf(r) === i);
+      const isi = x.anak.map(p => namaPendek_(p.nama)).join(' & ') + ', sila lapor di khemah ' +
+        (rumah.length === 1 ? PERMATA[rumah[0]] + ' (' + warna(rumah[0]) + ')' : 'rumah masing-masing') +
+        ' sekarang. ' + sub + ' · Acara ' + a.no;
+      baru.push({ tajuk: tajuk, isi: isi.trim(), tag: 'sedia-' + a.no, no: a.no, url: './index.html#sedia-' + a.no, t: Date.now() });
+    }
+    x.guru.forEach(r => {
+      const p = ikutRumah[r];
+      baru.push({
+        tajuk: 'Kumpul peserta: ' + (a.nama + ' ' + (JAN_AWAM[a.jantina] || '')).trim(),
+        isi: warna(r) + ' · ' + p.length + ' peserta: ' + p.map(q => namaPendek_(q.nama)).join(', ') + '. Hantar ke khemah ' + PERMATA[r] + ' sekarang. Acara ' + a.no,
+        tag: 'guru-' + a.no, no: a.no, url: './guru.html#sedia-' + a.no, t: Date.now()
+      });
+    });
     const k = 'notis_' + x.s.id;
     let lama = [];
     try { lama = JSON.parse(cache.get(k) || '[]'); } catch (e) { lama = []; }
-    lama = lama.filter(n => n.tag !== 'sedia-' + a.no).concat([{ tajuk: tajuk, isi: isi.trim(), tag: 'sedia-' + a.no }]).slice(-5);
+    const tag = baru.map(n => n.tag);
+    lama = lama.filter(n => tag.indexOf(n.tag) < 0 && n.tag !== 'uji').concat(baru).slice(-5);
     cache.put(k, JSON.stringify(lama), 1200);
   });
 

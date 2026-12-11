@@ -38,18 +38,33 @@
     for (var i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
     return out;
   }
-  function langgan(anak) {
+  // Kebenaran + service worker + langganan push (dikongsi dengan halaman guru)
+  function pushSub() {
     var izin = Notification.permission === 'granted' ? 'granted' : Notification.requestPermission();
     return Promise.resolve(izin).then(function (p) {
       if (p !== 'granted') throw new Error(p === 'denied' ? 'Notifikasi disekat. Benarkan dalam tetapan telefon, kemudian cuba lagi.' : 'Kebenaran notifikasi belum diberi.');
       return daftarSW();
     }).then(function (reg) {
       if (API.demo) return { endpoint: 'demo' };
+      if (!kunciAwam) throw new Error('Amaran belum disediakan oleh sekolah.');
       return reg.pushManager.getSubscription().then(function (sub) {
         return sub || reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: kunciU8(kunciAwam) });
       });
+    }).then(function (sub) { return sub.toJSON ? sub.toJSON() : sub; });
+  }
+  function guruHidup() { try { var g = JSON.parse(localStorage.getItem('sukan_amaran_guru_v1') || 'null'); return !!(g && g.hidup); } catch (e) { return false; } }
+  // Matikan push telefon ini. jenis 'anak' / 'guru': jika bahagian lain masih hidup, langganan push dikekalkan.
+  function hentiPush(jenis, endpointLama, masihPerlu) {
+    if (API.demo) return Promise.resolve();
+    return navigator.serviceWorker.getRegistration('./').then(function (reg) {
+      return reg && reg.pushManager.getSubscription();
     }).then(function (sub) {
-      var json = sub.toJSON ? sub.toJSON() : sub;
+      var ep = (sub && sub.endpoint) || endpointLama;
+      return Promise.all([sub && !masihPerlu ? sub.unsubscribe() : null, ep ? API.hentiLanggan(ep, jenis) : null]);
+    }).catch(function () { /* abaikan */ });
+  }
+  function langgan(anak) {
+    return pushSub().then(function (json) {
       return API.langgan(json, anak.map(function (k) { return { nama: k.nama, kelas: k.kelas }; })).then(function () {
         var lama = baca();
         tulis({ hidup: true, anak: anak, endpoint: json.endpoint, diuji: !!(lama.hidup && lama.diuji && lama.endpoint === json.endpoint) }); ubah();
@@ -58,13 +73,7 @@
   }
   function matikan() {
     var s = baca();
-    var henti = API.demo ? Promise.resolve() : navigator.serviceWorker.getRegistration('./').then(function (reg) {
-      return reg && reg.pushManager.getSubscription();
-    }).then(function (sub) {
-      var ep = (sub && sub.endpoint) || s.endpoint;
-      return Promise.all([sub ? sub.unsubscribe() : null, ep ? API.hentiLanggan(ep) : null]);
-    });
-    return henti.catch(function () { /* abaikan */ }).then(function () { tulis({ hidup: false, anak: [] }); draf = []; uji = null; ubah(); });
+    return hentiPush('anak', s.endpoint, guruHidup()).then(function () { tulis({ hidup: false, anak: [] }); draf = []; uji = null; ubah(); });
   }
   // Hantar satu amaran ujian ke telefon ini, kemudian tanya: berbunyi atau tidak?
   function hantarUji() {
@@ -135,7 +144,8 @@
         (on ? '<button type="button" class="btn ' + (baca().diuji ? 'btn-ghost' : 'btn-dark') + ' am-penuh" data-uji' + (sibuk ? ' disabled' : '') + '>' + S.ikonSedia() + ' Uji bunyi</button>' +
             '<button type="button" class="btn btn-ghost am-penuh" data-matikan' + (sibuk ? ' disabled' : '') + '>Matikan amaran</button>'
           : '<button type="button" class="btn btn-dark am-penuh" data-hidup' + (!senarai.length || sibuk ? ' disabled' : '') + '>' + (sibuk ? 'Sedang menghidupkan…' : 'Hidupkan amaran') + '</button>') +
-        '<p class="am-nota">Pastikan telefon tidak dalam mod senyap.' + (API.demo ? ' Mod contoh: cuba tekan <b>Sedia</b> di laman admin pada telefon yang sama.' : '') + '</p>' +
+        '<p class="am-nota">Pastikan telefon tidak dalam mod senyap.' +
+          (on && !IOS ? ' Mahu bunyi lain yang lebih kuat? <b>Tetapan › Apps › Chrome › Notifikasi</b> › pilih laman ini › <b>Bunyi</b>.' : '') + (API.demo ? ' Mod contoh: cuba tekan <b>Sedia</b> di laman admin pada telefon yang sama.' : '') + '</p>' +
         (promptPasang && !APP ? '<button type="button" class="btn btn-ghost btn-sm am-penuh" data-pasang>Pasang app di skrin utama (pilihan)</button>' : '');
     }
     d.innerHTML = html;
@@ -228,6 +238,7 @@
     // Tunjuk butang amaran? Mod sebenar perlukan kunci daripada pelayan.
     tersedia: function () { return (API.demo || !!kunciAwam) && keadaan() !== 'tidak'; },
     hidup: hidup,
+    pushSub: pushSub, hentiPush: hentiPush, keadaan: keadaan,
     anak: function () { return hidup() ? baca().anak : []; },
     ikut: function (k) { return hidup() && baca().anak.some(function (x) { return sama(x, k); }); },
     buka: function (k) {

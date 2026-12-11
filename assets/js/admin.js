@@ -13,6 +13,7 @@
   var edit = null;             // { no, baris: [{rumah,nama,catatan}], god }
   var penyKat = 'SEMUA';
   var godPerb = '', godTetapan = '';
+  var padam = null;            // { no, god } kotak padam keputusan
 
   var TABS = [
     ['ringkasan', 'Ringkasan'], ['keputusan', 'Keputusan'], ['penyertaan', 'Penyertaan'],
@@ -145,15 +146,23 @@
   // ---------- KEPUTUSAN ----------
   function viewKeputusan() {
     var list = DATA.acara.slice().sort(S.ikutMasa);
-    return '<p class="hint mb">Tekan <strong>Sedia</strong> untuk panggil peserta ke kemah (semua paparan tunjuk "Sila bersedia"). Tekan <strong>Mula</strong> bila acara bermula. Masukkan keputusan selepas tamat.</p>' +
+    var ditolak = list.filter(function (a) { return a.dikunci && a.keputusan && a.keputusan.length; });
+    return (ditolak.length ? '<div class="tolak-ringkas" role="alert"><strong>⚠️ ' + ditolak.length + ' keputusan DITOLAK perlu dibetulkan</strong>' +
+        '<span>Tidak dikira dalam markah sehingga dibetulkan dengan password God Master.</span><div class="actions">' +
+        ditolak.map(function (a) { return '<button type="button" class="btn btn-sm btn-tolak" data-lompat="' + esc(a.no) + '">Acara ' + esc(a.no) + ' · ' + esc(S.tajukAcara(a)) + '</button>'; }).join('') +
+        '</div></div>' : '') +
+      '<p class="hint mb">Tekan <strong>Sedia</strong> untuk panggil peserta ke khemah (semua paparan tunjuk "Sila bersedia"). Tekan <strong>Mula</strong> bila acara bermula. Masukkan keputusan selepas tamat.</p>' +
       '<div class="ev-list">' + list.map(function (a) {
         var ada = a.keputusan && a.keputusan.length;
         var pills = (a.status === 'berlangsung' ? '<span class="pill pill-live">Berlangsung</span>' : '') +
           (a.status === 'bersedia' ? '<span class="pill pill-sedia">Bersedia</span>' : '') +
           (ada ? (a.dikunci ? '<span class="pill pill-bad">Ditolak</span>' : S.pillKeputusan(a)) : '');
-        var html = '<div class="ev adm-ev' + (a.status === 'berlangsung' ? ' is-live' : (a.status === 'bersedia' ? ' is-sedia' : '')) + '" id="ev-' + esc(a.no) + '"><div class="ev-row">' + S.masaHTML(a.masa) +
+        var tolak = ada && a.dikunci;
+        var html = '<div class="ev adm-ev' + (tolak ? ' is-tolak' : '') + (a.status === 'berlangsung' ? ' is-live' : (a.status === 'bersedia' ? ' is-sedia' : '')) + '" id="ev-' + esc(a.no) + '"><div class="ev-row">' + S.masaHTML(a.masa) +
           '<div class="ev-title"><strong>' + esc(S.tajukAcara(a)) + '</strong><span>' + esc(S.subAcara(a)) + '</span></div><span class="ev-side">' + pills + '</span></div>';
         html += '<div class="ev-body">';
+        if (tolak) html += '<div class="tolak-banner"><span class="tolak-alih">SEMENTARA <b>→</b> DITOLAK</span>' +
+          '<p>Sir Akmal menekan <b>Gagal</b>. Keputusan ini <b>tidak dikira</b> dalam markah. Tekan <b>Betulkan keputusan</b>, semak tempat dan nama, kemudian masukkan password God Master.</p></div>';
         if (ada) html += hasilHTML(a, a.status_keputusan === 'SEMENTARA' || (edit && String(edit.no) === String(a.no)));
         if (edit && String(edit.no) === String(a.no)) {
           html += editorHTML(a);
@@ -165,10 +174,16 @@
             if (a.status === 'akan') html += '<button type="button" class="btn btn-ghost btn-sm" data-status="bersedia" data-no="' + esc(a.no) + '">Sedia</button>';
             if (a.status === 'akan' || a.status === 'bersedia') html += '<button type="button" class="btn btn-ghost btn-sm" data-mula="' + esc(a.no) + '">Mula</button>';
             if (a.status === 'bersedia') html += '<button type="button" class="btn btn-ghost btn-sm" data-status="akan" data-no="' + esc(a.no) + '">Batal sedia</button>';
-            if (a.status !== 'akan' || ada) html += '<button type="button" class="btn ' + (ada ? 'btn-ghost' : 'btn-dark') + ' btn-sm" data-edit="' + esc(a.no) + '">' + (ada ? 'Pinda keputusan' : 'Masukkan keputusan') + '</button>';
+            if (a.status !== 'akan' || ada) html += '<button type="button" class="btn ' + (tolak ? 'btn-tolak' : (ada ? 'btn-ghost' : 'btn-dark')) + ' btn-sm" data-edit="' + esc(a.no) + '">' + (tolak ? 'Betulkan keputusan' : (ada ? 'Pinda keputusan' : 'Masukkan keputusan')) + '</button>';
+            if (ada) html += '<button type="button" class="btn btn-ghost btn-sm btn-padam" data-padam="' + esc(a.no) + '">Padam keputusan</button>';
             if (a.status === 'akan' && !ada) html += '<button type="button" class="btn btn-ghost btn-sm" data-edit="' + esc(a.no) + '">Keputusan</button>';
           }
           html += '</div>';
+          if (padam && String(padam.no) === String(a.no)) {
+            html += '<div class="padam-kotak"><p><b>Padam keputusan Acara ' + esc(a.no) + '?</b> Semua tempat dan mata acara ini dibuang, dan acara kembali "akan datang". Perlu password God Master.</p>' +
+              '<label for="god-padam" class="lbl">Password God Master</label><input id="god-padam" class="fld" type="password" autocomplete="off" value="' + esc(padam.god) + '">' +
+              '<div class="actions"><button type="button" class="btn btn-sm btn-tolak" data-padam-ya="' + esc(a.no) + '">Ya, padam</button><button type="button" class="btn btn-ghost btn-sm" data-padam-batal>Batal</button></div></div>';
+          }
         }
         return html + '</div></div>';
       }).join('') + '</div>';
@@ -183,7 +198,7 @@
         '<div class="res-who"><strong>' + esc(h.permata) + '</strong><span>' + esc(a.jenis === 'individu' && r.nama ? r.nama : 'Rumah ' + h.warna) + (r.catatan ? ' · ' + esc(r.catatan) : '') + '</span></div>' +
         '<span class="res-pts">+' + esc(r.mata) + '</span></li>';
     }).join('') + '</ol></details>';
-    if (a.status_keputusan === 'SEMENTARA') {
+    if (a.status_keputusan === 'SEMENTARA' && !a.dikunci) {
       html += '<p class="note mb-s">' + statusKelulusan(a) + '</p>';
       if (API.demo && !a.dikunci) {
         html += '<div class="actions sim"><span class="note">Simulasi butang Telegram Sir Akmal:</span>' +
@@ -215,10 +230,15 @@
         }).join('') + '</div>';
       if (a.jenis === 'individu' && b.rumah) {
         var calon = peserta(a.no, b.rumah);
+        // Nama yang sudah dipilih di tempat lain tidak ditawarkan lagi
+        var dipakai = edit.baris.filter(function (x, j) { return j !== i && x.nama; }).map(function (x) { return API.norm(x.nama); });
+        var bebas = calon.filter(function (m) { return dipakai.indexOf(API.norm(m.nama)) < 0; });
         html += '<label class="sr-only" for="nm-' + i + '">Nama peserta tempat ' + (i + 1) + '</label>' +
-          '<input id="nm-' + i + '" class="fld" list="dl-' + i + '" data-fld="nama" data-pos="' + i + '" placeholder="Nama peserta (taip atau pilih)" value="' + esc(b.nama) + '" autocomplete="off">' +
-          '<datalist id="dl-' + i + '">' + calon.map(function (m) { return '<option value="' + esc(m.nama) + '"></option>'; }).join('') + '</datalist>' +
-          (calon.length ? '<span class="note">Berdaftar: ' + calon.map(function (m) { return esc(m.nama); }).join(', ') + '</span>' : '<span class="note">Tiada peserta berdaftar dari rumah ini.</span>');
+          '<input id="nm-' + i + '" class="fld" data-fld="nama" data-pos="' + i + '" placeholder="Nama peserta (tekan nama di bawah atau taip)" value="' + esc(b.nama) + '" autocomplete="off">' +
+          (bebas.length ? '<div class="nm-pilih" role="group" aria-label="Peserta berdaftar">' + bebas.map(function (m) {
+            return '<button type="button" class="chip nm-pick" data-pos="' + i + '" data-nama="' + esc(m.nama) + '" aria-pressed="' + (API.norm(b.nama) === API.norm(m.nama)) + '">' + esc(m.nama) + '</button>';
+          }).join('') + '</div>'
+            : '<span class="note">' + (calon.length ? 'Semua peserta berdaftar rumah ini sudah dipilih di tempat lain.' : 'Tiada peserta berdaftar dari rumah ini.') + '</span>');
       }
       html += '<label class="sr-only" for="ct-' + i + '">Masa atau jarak tempat ' + (i + 1) + '</label>' +
         '<input id="ct-' + i + '" class="fld" data-fld="catatan" data-pos="' + i + '" placeholder="Masa / jarak (pilihan)" value="' + esc(b.catatan) + '"></fieldset>';
@@ -387,6 +407,25 @@
       return;
     }
     if (t.id === 'batal-edit') { edit = null; render(); return; }
+    if (t.hasAttribute('data-lompat')) {
+      var ev = $('#ev-' + t.getAttribute('data-lompat')); if (ev) ev.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      return;
+    }
+    if (t.hasAttribute('data-padam')) { padam = { no: t.getAttribute('data-padam'), god: '' }; edit = null; render(); var gp = $('#god-padam'); if (gp) gp.focus(); return; }
+    if (t.hasAttribute('data-padam-batal')) { padam = null; render(); return; }
+    if (t.hasAttribute('data-padam-ya')) {
+      if (!padam.god.trim()) { setFlash('bad', 'Masukkan password God Master.'); render(); return; }
+      t.disabled = true;
+      API.padamKeputusan(kod, padam.no, padam.god).then(function (r) {
+        padam = null; setFlash('ok', r.mesej); return muat().then(render);
+      }).catch(function (er) { setFlash('bad', er.message); render(); });
+      return;
+    }
+    if (t.classList.contains('nm-pick')) {
+      var bb = edit.baris[+t.getAttribute('data-pos')];
+      bb.nama = API.norm(bb.nama) === API.norm(t.getAttribute('data-nama')) ? '' : t.getAttribute('data-nama');
+      render(); return;
+    }
     if (t.classList.contains('hp')) {
       var pos = +t.getAttribute('data-pos'), r = t.getAttribute('data-rumah');
       var b = edit.baris[pos];
@@ -418,6 +457,7 @@
       else edit.baris[+el.getAttribute('data-pos')][f] = el.value;
     }
     if (el.id === 'god-perb') godPerb = el.value;
+    if (el.id === 'god-padam' && padam) padam.god = el.value;
     if (el.id === 'god-tetapan') godTetapan = el.value;
   });
   document.addEventListener('change', function (e) {

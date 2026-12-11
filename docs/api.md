@@ -86,8 +86,9 @@ guru hanya boleh membukanya jika Sir Akmal sudah berkongsi Sheet itu dengan mere
 | action | Medan lain | Nota |
 |---|---|---|
 | `admin` | — | `{ "murid": [ …semua murid, dengan "rumah" dan "acara" ], "data": { …bentuk awam, tetapi penuh } }` |
-| `statusAcara` | `no`, `status` | `bersedia` (panggil peserta ke kemah; boleh lebih daripada satu), `berlangsung` (yang lain automatik berhenti), `akan` (batal sedia) |
+| `statusAcara` | `no`, `status` | `bersedia` (panggil peserta ke khemah; amaran telefon kepada ibu bapa dan guru rumah yang ada peserta; boleh lebih daripada satu), `berlangsung` (yang lain automatik berhenti), `akan` (batal sedia) |
 | `keputusan` | `no`, `keputusan[]`, `godMaster` | Kali pertama: SEMENTARA → Telegram (Lulus/Gagal, auto RASMI 30 minit). Pinda: perlu `godMaster` |
+| `padamKeputusan` | `no`, `godMaster` | Perlu `godMaster`. Buang semua baris keputusan acara itu, status kembali `akan`, mata dikira semula; Telegram dimaklumkan |
 | `perbarisan` | `godMaster`, `markah{BIRU..}` | Perlu `godMaster` |
 | `tetapanMata` | `godMaster`, `tetapan{}` | Perlu `godMaster`; kira semula semua |
 
@@ -108,9 +109,10 @@ kemudian bertanya mesejnya sendiri. Yang tidak hidupkan amaran tetap nampak kad 
 |---|---|---|
 | data awam `amaran` | — | `{ "kunci": "<VAPID_PUBLIC>" }` atau `null` (amaran belum disediakan: butang disembunyikan) |
 | POST `langgan` | `sub: { endpoint }`, `anak: [{ nama, kelas }]` (≤ 6) | `{ ok, anak: [nama…] }`; disimpan dalam tab LANGGANAN AMARAN |
-| POST `hentiLanggan` | `endpoint` | `{ ok }` |
+| POST `langgan` (guru) | `jenis: 'guru'`, `sub: { endpoint }`, `kod` (password rumah) | `{ ok, rumah }`; entri `GURU|RUMAH` digabung dengan anak pada telefon sama |
+| POST `hentiLanggan` | `endpoint`, `jenis` (`anak` / `guru` / kosong = semua) | `{ ok }`; hanya bahagian itu dibuang |
 | POST `ujiAmaran` | `endpoint` | `{ ok }`; hantar satu amaran ujian ke telefon itu sahaja (had 5 setiap 10 minit) |
-| GET `?action=notis&e=<endpoint>` | — | `{ notis: [{ tajuk, isi, tag }] }` (disediakan semasa amaran dihantar, 20 minit) |
+| GET `?action=notis&e=<endpoint>` | — | `{ notis: [{ tajuk, isi, tag, no, url, t }] }` (disediakan semasa amaran dihantar, 20 minit; hanya yang < 3 minit, atau yang terakhir). `url` membuka popup `#sedia-N` |
 | POST `statusAcara` (`bersedia`) | — | `{ ok, amaran: <bilangan telefon> }` |
 
 Sebaik amaran dihidupkan, web terus menghantar **amaran ujian** dan bertanya "Adakah telefon anda berbunyi?".

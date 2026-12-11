@@ -647,3 +647,44 @@ body.no-tabbar { padding-bottom: 32px; }
   .b-table td.c { text-align: center; width: 9%; }
   .b-sign { display: flex; justify-content: space-between; margin-top: 28px; }
 }
+
+/* ---------- Borang keputusan: pilih nama peserta ---------- */
+.nm-pilih { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 4px; }
+.nm-pilih .chip { white-space: normal; text-align: left; font-size: 13px; line-height: 1.3; padding: 8px 12px; }
+
+/* ---------- Keputusan DITOLAK & padam ---------- */
+.ev.is-tolak { border: 2px solid #D3203B; background: #FFF4F5; box-shadow: 0 10px 24px -18px #D3203B; }
+.tolak-banner { background: #D3203B; color: #fff; border-radius: 14px; padding: 12px 14px; margin-bottom: 10px; }
+.tolak-banner p { margin: 6px 0 0; font-size: 14px; line-height: 1.45; }
+.tolak-alih { display: inline-block; font-size: 12px; font-weight: 800; letter-spacing: .06em; background: rgba(255,255,255,.18); padding: 4px 10px; border-radius: 999px; }
+.tolak-ringkas { background: #FFE8EB; border: 2px solid #D3203B; color: #7A0A1C; border-radius: 16px; padding: 14px; margin-bottom: 14px; display: flex; flex-direction: column; gap: 4px; }
+.tolak-ringkas span { font-size: 14px; }
+.btn-tolak { background: #D3203B; color: #fff; border-color: #D3203B; }
+.btn-tolak:hover { background: #B0132D; }
+.btn-padam { color: #B0132D; }
+.padam-kotak { margin-top: 10px; padding: 12px; border-radius: 14px; border: 1px dashed #D3203B; background: #FFF8F9; }
+.padam-kotak p { margin: 0 0 8px; font-size: 14px; }
+
+/* ---------- Popup panggilan "SILA BERSEDIA" ---------- */
+.panggil { width: min(440px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow: auto; border: 0; padding: 0; border-radius: 22px; background: #fff; color: var(--ink, #0F172A); box-shadow: 0 24px 60px rgba(0,0,0,.35); }
+.panggil[open] { animation: panggil-masuk .32s cubic-bezier(.2,.9,.3,1.2); }
+.panggil::backdrop { background: rgba(8,15,30,.62); backdrop-filter: blur(2px); }
+@keyframes panggil-masuk { from { transform: translateY(24px) scale(.94); opacity: 0; } to { transform: none; opacity: 1; } }
+.panggil-kepala { display: flex; gap: 12px; align-items: center; padding: 16px 18px; background: #F0CC00; color: #2A2200; }
+.panggil-ikon { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: #2A2200; color: #FFD83D; flex: none; animation: panggil-denyut 1s ease-in-out infinite; }
+.panggil-ikon svg { width: 26px; height: 26px; }
+@keyframes panggil-denyut { 50% { transform: scale(1.1); box-shadow: 0 0 0 8px rgba(42,34,0,.12); } }
+.panggil-label { font-size: 12px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+.panggil-kepala h2 { margin: 0; font-size: 24px; font-weight: 900; letter-spacing: .02em; line-height: 1.1; }
+.panggil-kad { margin: 14px 14px 0; border-radius: 16px; background: var(--h-bg); border: 2px solid var(--h-main); overflow: hidden; }
+.panggil-acara { padding: 12px 14px 8px; }
+.panggil-acara span { display: inline-block; font-size: 12px; font-weight: 800; color: #fff; background: var(--h-dark); padding: 3px 10px; border-radius: 999px; }
+.panggil-acara strong { display: block; font-size: 20px; line-height: 1.2; margin-top: 6px; color: var(--h-dark); }
+.panggil-acara small { display: block; font-size: 13px; opacity: .8; }
+.panggil-nama { list-style: none; margin: 0; padding: 0 14px 10px; display: flex; flex-wrap: wrap; gap: 6px; }
+.panggil-nama li { background: #fff; border: 1px solid var(--h-main); border-radius: 10px; padding: 6px 10px; font-weight: 700; font-size: 15px; }
+.panggil-lapor { display: flex; gap: 10px; align-items: center; padding: 10px 14px; background: var(--h-main); color: #fff; }
+.panggil-lapor img { width: 40px; height: 40px; object-fit: contain; flex: none; }
+.panggil-lapor p { margin: 0; font-size: 15px; line-height: 1.35; }
+.panggil-ok { display: block; width: calc(100% - 28px); margin: 14px; font-size: 17px; padding: 14px; }
+@media (prefers-reduced-motion: reduce) { .panggil[open], .panggil-ikon { animation: none; } }
