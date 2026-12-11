@@ -646,6 +646,7 @@ body.no-tabbar { padding-bottom: 32px; }
   .b-table th { background: #eee; font-size: 9.5pt; }
   .b-table td.c { text-align: center; width: 9%; }
   .b-sign { display: flex; justify-content: space-between; margin-top: 28px; }
+  .borang + .borang { break-before: page; page-break-before: always; }
 }
 
 /* ---------- Borang keputusan: pilih nama peserta ---------- */
@@ -896,3 +897,12 @@ body.mod-tv:fullscreen .tv-alat, :fullscreen .tv-alat { display: none; }
 @media (min-width: 1440px) { .tabbar { right: calc((100vw - 1360px) / 2 + 32px); } }
 /* TV: buang butang yang hanya berguna di telefon */
 .tv-sisi .btn-sedia, .tv-sisi .sedia-amaran { display: none; }
+
+/* ---------- Kongsi gambar papan markah ---------- */
+.kongsi-dialog { padding: 0 0 16px; }
+.kg-kepala { display: flex; align-items: center; justify-content: space-between; padding: 16px 16px 8px; }
+.kg-kepala h2 { font-size: 20px; }
+.kg-gambar { padding: 0 16px; }
+.kg-gambar img { width: 100%; height: auto; border-radius: 14px; box-shadow: 0 10px 24px -14px rgba(0,0,0,.6); }
+.kg-butang { display: flex; flex-direction: column; gap: 8px; padding: 14px 16px 0; }
+.kg-butang .btn-wa { margin-top: 0; }

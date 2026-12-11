@@ -123,6 +123,28 @@ Jangan kongsi Sheet Admin atau master list dengan guru.
 
 ---
 
+## Tab INFO (maklumat untuk ibu bapa)
+
+Lajur A = perkara, lajur B = nilai. Tambah baris bila maklumat ada; baris kosong tidak dipaparkan.
+
+| Perkara (lajur A) | Contoh nilai | Dipaparkan |
+|---|---|---|
+| `TARIKH` | taip sebagai tarikh (cth. 20/3/2027) | Banner + **kira detik "X hari lagi"** |
+| `MASA` | 7:30 pagi – 12:30 tengah hari | Banner, Info |
+| `LOKASI` | Padang Sekolah Tinta | Banner, Info |
+| `PETA` | pautan Google Maps (https://…) | Butang **Buka peta** |
+| `TEMA` | Sukan Tahunan Sekolah Tinta | Tajuk kecil banner |
+| `PAKAIAN BIRU` … `PAKAIAN HIJAU` | Baju rumah biru, seluar trek | Info, butiran rumah |
+| `KETUA BIRU` … `KETUA HIJAU` | Cikgu … | Butiran rumah (tekan papan markah) |
+| `NOTA 1`, `NOTA 2` … | Bawa botol air | Info |
+| `INFOPACK` | pautan PDF (https://…) | Info › Pautan |
+| `JAWATANKUASA` | pautan gambar/PDF carta | Info › Pautan |
+| `GALERI` | pautan folder Google Drive / Photos | Info › Pautan |
+| `FACEBOOK`, `INSTAGRAM`, `TIKTOK`, `YOUTUBE` | pautan https://… | Info › Pautan |
+| `PENAJA 1`, `PENAJA 2` … | nama penaja | Info › Terima kasih kepada penaja |
+
+Pautan mesti bermula `https://`. Perubahan muncul di web dalam masa ~1 minit.
+
 ## Menu dalam Sheet Admin
 
 Selepas pasang, buka semula Sheet Admin. Menu **Hari Sukan** muncul:

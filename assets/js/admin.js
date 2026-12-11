@@ -286,7 +286,9 @@
     var list = DATA.acara.filter(function (a) { return a.kuota && (penyKat === 'SEMUA' || S.katAda(a.kategori, penyKat)); }).sort(function (a, b) { return a.no - b.no; });
     var tiada = MURID.filter(function (m) { return !m.acara.length; });
 
-    var html = '<div class="card"><h2 class="mb-s">Acara & peserta</h2>' +
+    var html = '<div class="card"><div class="card-head"><h2>Acara & peserta</h2>' +
+      (list.length ? '<button type="button" class="btn btn-dark btn-sm" data-cetak-semua>Cetak semua (' + list.length + ') · PDF</button>' : '') + '</div>' +
+      '<p class="note mb">Cetak semua: satu borang setiap muka surat. Pilih <b>Simpan sebagai PDF</b> di tetingkap cetak untuk dapatkan fail PDF.</p>' +
       '<div class="chips" role="group" aria-label="Tapis kategori">' + pilihan.map(function (k) {
         return '<button type="button" class="chip" data-pk="' + k + '" aria-pressed="' + (penyKat === k) + '">' + (k === 'SEMUA' ? 'Semua' : (k === 'LT' ? 'LT' : 'Kategori ' + k)) + '</button>';
       }).join('') + '</div><ul class="quota">' + list.map(function (a) {
@@ -309,6 +311,17 @@
   function cetak(no) {
     var a = cariAcara(no);
     if (!a) return;
+    $('#print-area').innerHTML = borangHTML(a);
+    window.print();
+  }
+  // Semua borang (ikut tapisan kategori semasa) dalam satu cetakan / PDF
+  function cetakSemua() {
+    var list = DATA.acara.filter(function (a) { return a.kuota && (penyKat === 'SEMUA' || S.katAda(a.kategori, penyKat)); }).sort(function (a, b) { return a.no - b.no; });
+    if (!list.length) return;
+    $('#print-area').innerHTML = list.map(borangHTML).join('');
+    window.print();
+  }
+  function borangHTML(a) {
     var p = peserta(a.no);
     var minBaris = Math.max(8, p.length);
     var rows = '';
@@ -317,13 +330,12 @@
       rows += '<tr><td class="c">' + (i + 1) + '</td><td>' + (m ? esc(m.nama) : '') + '</td><td>' + (m ? esc(m.kelas) : '') + '</td><td>' +
         (m ? esc(S.rumah(m.rumah).permata + ' (' + S.rumah(m.rumah).warna + ')') : '') + '</td><td></td><td></td></tr>';
     }
-    $('#print-area').innerHTML = '<div class="borang"><div class="b-head"><span>HARI SUKAN 2027 · SEKOLAH TINTA</span><span>THE 4 JEWELS</span></div>' +
+    return '<div class="borang"><div class="b-head"><span>HARI SUKAN 2027 · SEKOLAH TINTA</span><span>THE 4 JEWELS</span></div>' +
       '<table class="b-meta"><tr><th>NO. ACARA</th><td>' + esc(a.no) + '</td><th>ACARA</th><td>' + esc(a.nama) + '</td></tr>' +
       '<tr><th>JANTINA</th><td>' + esc((S.JAN[a.jantina] || '').toUpperCase()) + '</td><th>KATEGORI</th><td>' + esc(S.katNama(a.kategori)) + '</td></tr>' +
       '<tr><th>MASA</th><td>' + esc(S.masaPapar(a.masa)) + '</td><th>JENIS</th><td>' + (a.jenis === 'berpasukan' ? 'Berpasukan' : 'Individu') + '</td></tr></table>' +
       '<table class="b-table"><thead><tr><th>LORONG / NO</th><th>NAMA</th><th>KELAS</th><th>RUMAH</th><th>MASA / KEDUDUKAN</th><th>MATA</th></tr></thead><tbody>' + rows + '</tbody></table>' +
       '<div class="b-sign"><span>Hakim: ______________________</span><span>Pencatat masa: ______________________</span></div></div>';
-    window.print();
   }
 
   // ---------- PERBARISAN ----------
@@ -384,6 +396,7 @@
     if (t.hasAttribute('data-tab')) { tab = t.getAttribute('data-tab'); edit = null; render(); window.scrollTo(0, 0); return; }
     if (t.hasAttribute('data-pk')) { penyKat = t.getAttribute('data-pk'); render(); return; }
     if (t.hasAttribute('data-cetak')) { cetak(t.getAttribute('data-cetak')); return; }
+    if (t.hasAttribute('data-cetak-semua')) { cetakSemua(); return; }
     if (t.hasAttribute('data-status')) {
       var st = t.getAttribute('data-status');
       API.statusAcara(kod, t.getAttribute('data-no'), st).then(function (r) {

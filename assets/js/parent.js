@@ -491,11 +491,38 @@
     });
   }
 
+  // ---------- Kongsi gambar papan markah ----------
+  var gambarFail = null, gambarUrl = null;
+  function teksKongsi() { return 'Hari Sukan 2027 · Sekolah Tinta — kedudukan terkini\n' + urlAwam(); }
+  function kongsiGambar() {
+    var d = $('#kongsi-dialog');
+    d.innerHTML = '<div class="kg-kepala"><h2>Kongsi papan markah</h2><button type="button" class="sheet-tutup" data-tutup-kongsi aria-label="Tutup">✕</button></div>' +
+      '<div class="kg-gambar"><p class="empty">Menyediakan gambar…</p></div><div class="kg-butang"></div>';
+    if (!d.open) { if (d.showModal) d.showModal(); else d.setAttribute('open', ''); }
+    window.GambarMarkah.lukis(DATA, urlAwam()).then(function (blob) {
+      if (gambarUrl) URL.revokeObjectURL(gambarUrl);
+      var t = new Date(), nama = 'markah-hari-sukan-' + t.getFullYear() + ('0' + (t.getMonth() + 1)).slice(-2) + ('0' + t.getDate()).slice(-2) + '-' + ('0' + t.getHours()).slice(-2) + ('0' + t.getMinutes()).slice(-2) + '.png';
+      gambarFail = new File([blob], nama, { type: 'image/png' });
+      gambarUrl = URL.createObjectURL(blob);
+      var bolehKongsi = navigator.canShare && navigator.canShare({ files: [gambarFail] });
+      $('.kg-gambar', d).innerHTML = '<img src="' + gambarUrl + '" alt="Gambar papan markah terkini">';
+      $('.kg-butang', d).innerHTML = (bolehKongsi ? '<button type="button" class="btn btn-wa" data-kongsi-fail>Kongsi gambar (WhatsApp dan lain-lain)</button>' : '') +
+        '<a class="btn ' + (bolehKongsi ? 'btn-ghost' : 'btn-dark') + '" href="' + gambarUrl + '" download="' + nama + '">Muat turun gambar</a>' +
+        '<button type="button" class="btn btn-ghost" data-share="markah-teks">Hantar teks sahaja</button>' +
+        (bolehKongsi ? '' : '<p class="note">Muat turun gambar, kemudian lampirkan dalam WhatsApp.</p>');
+    }).catch(function (e) {
+      $('.kg-gambar', d).innerHTML = '<p class="empty">Gambar tidak dapat disediakan (' + esc(e.message) + ').</p>';
+      $('.kg-butang', d).innerHTML = '<button type="button" class="btn btn-wa" data-share="markah-teks">Hantar teks ke WhatsApp</button>';
+    });
+  }
+  function tutupKongsi() { var d = $('#kongsi-dialog'); if (d.open) d.close(); }
+
   // ---------- Peristiwa ----------
   // Tekan baris papan markah / pingat → butiran rumah
   document.addEventListener('click', function (e) {
     var d = $('#rumah-dialog');
     if (e.target === d) { tutupRumah(); return; }
+    if (e.target === $('#kongsi-dialog')) { tutupKongsi(); return; }
     var row = e.target.closest('#scoreboard .sb-row, #pingat tr[data-id]');
     if (row && DATA) bukaRumah(row.getAttribute('data-id'));
   });
@@ -508,6 +535,11 @@
     if (!t) return;
     if (t.id === 'cuba-lagi') { muat(); return; }
     if (t.hasAttribute('data-tutup-rumah')) { tutupRumah(); return; }
+    if (t.hasAttribute('data-tutup-kongsi')) { tutupKongsi(); return; }
+    if (t.hasAttribute('data-kongsi-fail') && gambarFail) {
+      navigator.share({ files: [gambarFail], text: teksKongsi() }).catch(function () { /* dibatalkan */ });
+      return;
+    }
     if (t.hasAttribute('data-kep')) { hanyaKeputusan = !hanyaKeputusan; renderPenapis(); renderJadual(); return; }
     if (t.hasAttribute('data-semua-keputusan')) { hanyaKeputusan = true; filterKat = 'SEMUA'; renderPenapis(); renderJadual(); return; }
     if (t.hasAttribute('data-skrin-penuh')) {
@@ -519,7 +551,8 @@
     if (t.hasAttribute('data-amaran-anak')) { window.Amaran.buka(hasilCari[+t.getAttribute('data-amaran-anak')]); return; }
     if (t.hasAttribute('data-kat')) { filterKat = t.getAttribute('data-kat'); renderPenapis(); renderJadual(); return; }
     var s = t.getAttribute('data-share');
-    if (s === 'markah' && DATA) {
+    if (s === 'markah' && DATA) { kongsiGambar(); return; }
+    if (s === 'markah-teks' && DATA) {
       var rows = DATA.rumah.slice().sort(function (a, b) { return a.kedudukan - b.kedudukan; });
       kongsiWA('Hari Sukan 2027 · Sekolah Tinta\nKedudukan terkini:\n' + rows.map(function (r) {
         var h = S.rumah(r.id); return r.kedudukan + '. ' + h.permata + ' (Rumah ' + h.warna + '): ' + r.mata + ' mata';
