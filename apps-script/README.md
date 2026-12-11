@@ -122,6 +122,8 @@ Selepas pasang, buka semula Sheet Admin. Menu **Hari Sukan** muncul:
 "Sila bersedia" (guru nampak nama murid rumahnya). Ibu bapa yang **memilih** untuk hidupkan amaran
 (butang loceng di web, pilih nama anak) menerima notifikasi telefon walaupun app tidak dibuka.
 iPhone: perlu *Add to Home Screen* dahulu (iOS 16.4 ke atas). Telefon dalam mod senyap tidak berbunyi.
+Selepas hidupkan, telefon terus menerima **amaran ujian** dan ibu bapa ditanya sama ada telefon berbunyi
+(jika tidak, langkah membaiki dipaparkan). Butang **Uji bunyi** boleh ditekan bila-bila masa.
 Senarai telefon yang melanggan ada dalam tab LANGGANAN AMARAN (Sheet Admin).
 
 **Nama murid.** Guru taip nama dan kelas. Sistem cari dalam master list (rumah 2027 guru itu):

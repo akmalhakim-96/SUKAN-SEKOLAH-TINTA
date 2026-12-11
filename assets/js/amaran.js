@@ -7,6 +7,7 @@
   var S = window.Sukan, API = window.SukanAPI, C = window.SUKAN_CONFIG || {}, esc = S.esc, $ = S.$;
   var KUNCI = 'sukan_amaran_v1';
   var kunciAwam = null, promptPasang = null, draf = [], mesej = '', sibuk = false, tCari = null;
+  var uji = null; // null | 'hantar' | 'tanya' | 'tidak'
   var IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   var APP = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
 
@@ -50,7 +51,8 @@
     }).then(function (sub) {
       var json = sub.toJSON ? sub.toJSON() : sub;
       return API.langgan(json, anak.map(function (k) { return { nama: k.nama, kelas: k.kelas }; })).then(function () {
-        tulis({ hidup: true, anak: anak, endpoint: json.endpoint }); ubah();
+        var lama = baca();
+        tulis({ hidup: true, anak: anak, endpoint: json.endpoint, diuji: !!(lama.hidup && lama.diuji && lama.endpoint === json.endpoint) }); ubah();
       });
     });
   }
@@ -62,8 +64,17 @@
       var ep = (sub && sub.endpoint) || s.endpoint;
       return Promise.all([sub ? sub.unsubscribe() : null, ep ? API.hentiLanggan(ep) : null]);
     });
-    return henti.catch(function () { /* abaikan */ }).then(function () { tulis({ hidup: false, anak: [] }); draf = []; ubah(); });
+    return henti.catch(function () { /* abaikan */ }).then(function () { tulis({ hidup: false, anak: [] }); draf = []; uji = null; ubah(); });
   }
+  // Hantar satu amaran ujian ke telefon ini, kemudian tanya: berbunyi atau tidak?
+  function hantarUji() {
+    uji = 'hantar'; mesej = ''; render();
+    var ep = baca().endpoint;
+    API.ujiAmaran(ep).then(function () { uji = 'tanya'; })
+      .catch(function (er) { uji = null; mesej = er.message; })
+      .then(render);
+  }
+  function tandaDiuji() { var s = baca(); s.diuji = true; tulis(s); uji = null; mesej = 'Bagus! Amaran sudah sedia. Anda boleh tutup tetingkap ini.'; render(); }
   // Semak langganan masih wujud (contoh: selepas pelayar membersihkan data)
   function semakLangganan() {
     if (API.demo || !baca().hidup || !('serviceWorker' in navigator)) return;
@@ -112,7 +123,8 @@
       html += '<p class="am-kotak">Notifikasi disekat untuk laman ini. Buka tetapan pelayar › Notifikasi › benarkan laman ini, kemudian cuba lagi.</p>';
     } else {
       var senarai = on ? baca().anak : draf;
-      html += (on ? '<p class="am-status">✓ Amaran hidup</p>' : '') +
+      if (on && uji) { html += ujiHTML(); d.innerHTML = html; return; }
+      html += (on ? '<p class="am-status">✓ Amaran hidup' + (baca().diuji ? ' · sudah diuji' : '') + '</p>' : '') +
         '<h3 class="am-sub">Anak anda</h3>' +
         (senarai.length ? '<ul class="am-senarai">' + senarai.map(function (k) { return anakHTML(k, true); }).join('') + '</ul>'
           : '<p class="am-nota">Belum ada. Taip nama anak di bawah.</p>') +
@@ -120,12 +132,37 @@
         '<input id="am-cari" class="fld" type="search" placeholder="Taip nama anak untuk tambah" autocomplete="off" enterkeyhint="search">' +
         '<ul id="am-hasil" class="am-hasil"></ul>' +
         (mesej ? '<p class="am-mesej" role="status">' + esc(mesej) + '</p>' : '') +
-        (on ? '<button type="button" class="btn btn-ghost am-penuh" data-matikan' + (sibuk ? ' disabled' : '') + '>Matikan amaran</button>'
+        (on ? '<button type="button" class="btn ' + (baca().diuji ? 'btn-ghost' : 'btn-dark') + ' am-penuh" data-uji' + (sibuk ? ' disabled' : '') + '>' + S.ikonSedia() + ' Uji bunyi</button>' +
+            '<button type="button" class="btn btn-ghost am-penuh" data-matikan' + (sibuk ? ' disabled' : '') + '>Matikan amaran</button>'
           : '<button type="button" class="btn btn-dark am-penuh" data-hidup' + (!senarai.length || sibuk ? ' disabled' : '') + '>' + (sibuk ? 'Sedang menghidupkan…' : 'Hidupkan amaran') + '</button>') +
         '<p class="am-nota">Pastikan telefon tidak dalam mod senyap.' + (API.demo ? ' Mod contoh: cuba tekan <b>Sedia</b> di laman admin pada telefon yang sama.' : '') + '</p>' +
         (promptPasang && !APP ? '<button type="button" class="btn btn-ghost btn-sm am-penuh" data-pasang>Pasang app di skrin utama (pilihan)</button>' : '');
     }
     d.innerHTML = html;
+  }
+
+  function ujiHTML() {
+    var nama = baca().anak.map(function (k) { return esc(k.nama.split(' ')[0]); }).join(' & ');
+    if (uji === 'hantar') return '<div class="am-uji"><p class="am-uji-tanya">Menghantar amaran ujian…</p><p class="am-nota">Tunggu sebentar.</p></div>';
+    if (uji === 'tanya') return '<div class="am-uji"><p class="am-status">✓ Amaran hidup untuk ' + nama + '</p>' +
+      '<p class="am-uji-langkah">Langkah terakhir: ujian</p>' +
+      '<p class="am-uji-tanya">Kami baru hantar satu amaran ujian. Adakah telefon anda berbunyi?</p>' +
+      '<div class="am-uji-pilih"><button type="button" class="btn btn-dark" data-uji-ya>Ya, berbunyi</button>' +
+      '<button type="button" class="btn btn-ghost" data-uji-tidak>Tidak berbunyi</button></div>' +
+      '<p class="am-nota">Tiada apa-apa muncul? Tunggu 10 saat, kemudian pilih <b>Tidak berbunyi</b>.</p></div>';
+    // uji === 'tidak': langkah membaiki, ringkas
+    var tip = IOS
+      ? '<li>Matikan mod senyap (suis di tepi iPhone) dan <b>Fokus / Jangan Ganggu</b>.</li>' +
+        '<li>Buka <b>Tetapan › Pemberitahuan › Sukan Tinta</b>: hidupkan <b>Benarkan</b> dan <b>Bunyi</b>.</li>' +
+        '<li>Pastikan app dibuka dari ikon <b>Sukan Tinta</b> di skrin utama.</li>'
+      : '<li>Matikan mod senyap dan <b>Jangan Ganggu</b>, kuatkan bunyi notifikasi.</li>' +
+        '<li>Buka <b>Tetapan › Apps › Chrome › Notifikasi</b>: benarkan, dan pastikan laman ini dibenarkan.</li>' +
+        '<li>Matikan <b>Penjimat bateri</b> untuk Chrome jika ada.</li>';
+    return '<div class="am-uji"><p class="am-uji-tanya">Cuba langkah ini, kemudian uji sekali lagi:</p><ol class="am-langkah">' + tip + '</ol>' +
+      '<div class="am-uji-pilih"><button type="button" class="btn btn-dark" data-uji>Uji sekali lagi</button>' +
+      '<button type="button" class="btn btn-ghost" data-uji-ya>Sudah berbunyi</button></div>' +
+      '<p class="am-nota">Jika masih tidak berbunyi, jangan risau: kad <b>Sila bersedia</b> tetap dipaparkan di laman utama.</p>' +
+      '<button type="button" class="btn btn-ghost btn-sm am-penuh" data-uji-tutup>Kembali</button></div>';
   }
 
   function simpanSenarai(senarai) {
@@ -152,11 +189,14 @@
     }
     if (t.hasAttribute('data-hidup')) {
       sibuk = true; mesej = ''; render();
-      langgan(draf).then(function () { mesej = 'Siap! Telefon akan berbunyi bila ' + draf.map(function (k) { return k.nama.split(' ')[0]; }).join(' & ') + ' diminta bersedia.'; draf = []; })
-        .catch(function (er) { mesej = er.message; })
-        .then(function () { sibuk = false; render(); });
+      langgan(draf).then(function () { draf = []; sibuk = false; hantarUji(); })
+        .catch(function (er) { mesej = er.message; sibuk = false; render(); });
       return;
     }
+    if (t.hasAttribute('data-uji')) { hantarUji(); return; }
+    if (t.hasAttribute('data-uji-ya')) { tandaDiuji(); return; }
+    if (t.hasAttribute('data-uji-tidak')) { uji = 'tidak'; render(); return; }
+    if (t.hasAttribute('data-uji-tutup')) { uji = null; render(); return; }
     if (t.hasAttribute('data-matikan')) { sibuk = true; render(); matikan().then(function () { sibuk = false; mesej = 'Amaran dimatikan.'; render(); }); return; }
     if (t.hasAttribute('data-pasang') && promptPasang) {
       promptPasang.prompt(); promptPasang.userChoice.then(function () { promptPasang = null; render(); });
@@ -191,7 +231,7 @@
     anak: function () { return hidup() ? baca().anak : []; },
     ikut: function (k) { return hidup() && baca().anak.some(function (x) { return sama(x, k); }); },
     buka: function (k) {
-      mesej = '';
+      mesej = ''; uji = null;
       if (k && keadaan() === 'boleh') {
         var sen = senaraiSemasa();
         if (!sen.some(function (x) { return sama(x, k); })) {

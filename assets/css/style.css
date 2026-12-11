@@ -337,6 +337,14 @@ img { display: block; }
 .am-kotak { padding: 12px; border-radius: 14px; background: var(--soft); font-size: 15px; }
 .am-langkah { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 10px; font-size: 15px; }
 .am-ikon svg { width: 18px; height: 18px; vertical-align: -3px; color: #007AFF; }
+.am-penuh svg { width: 18px; height: 18px; vertical-align: -3px; margin-right: 4px; }
+.am-uji { display: flex; flex-direction: column; gap: 10px; }
+.am-uji-langkah { font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--brand); margin: 4px 0 0; }
+.am-uji-tanya { font-size: 18px; font-weight: 700; line-height: 1.35; margin: 0; }
+.am-uji-pilih { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.am-uji-pilih .btn { min-height: 52px; }
+.am-uji .am-langkah { font-size: 14px; gap: 8px; }
+.am-uji .am-nota, .am-uji .am-penuh { margin-top: 0; }
 
 /* ---------- Pautan cari ---------- */
 .cta { display: flex; align-items: center; gap: 14px; text-decoration: none; }

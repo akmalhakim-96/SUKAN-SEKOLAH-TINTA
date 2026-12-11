@@ -107,8 +107,13 @@ kemudian bertanya mesejnya sendiri. Yang tidak hidupkan amaran tetap nampak kad 
 | data awam `amaran` | — | `{ "kunci": "<VAPID_PUBLIC>" }` atau `null` (amaran belum disediakan: butang disembunyikan) |
 | POST `langgan` | `sub: { endpoint }`, `anak: [{ nama, kelas }]` (≤ 6) | `{ ok, anak: [nama…] }`; disimpan dalam tab LANGGANAN AMARAN |
 | POST `hentiLanggan` | `endpoint` | `{ ok }` |
+| POST `ujiAmaran` | `endpoint` | `{ ok }`; hantar satu amaran ujian ke telefon itu sahaja (had 5 setiap 10 minit) |
 | GET `?action=notis&e=<endpoint>` | — | `{ notis: [{ tajuk, isi, tag }] }` (disediakan semasa amaran dihantar, 20 minit) |
 | POST `statusAcara` (`bersedia`) | — | `{ ok, amaran: <bilangan telefon> }` |
+
+Sebaik amaran dihidupkan, web terus menghantar **amaran ujian** dan bertanya "Adakah telefon anda berbunyi?".
+Jika tidak, web tunjuk langkah membaiki (mod senyap, kebenaran notifikasi, penjimat bateri) dan butang uji semula.
+Butang **Uji bunyi** kekal dalam tetingkap amaran.
 
 Langganan yang tamat (jawapan 404/410 daripada pelayan push) dibuang automatik.
 

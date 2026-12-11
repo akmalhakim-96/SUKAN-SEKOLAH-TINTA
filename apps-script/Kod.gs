@@ -842,6 +842,7 @@ function doPost(e) {
       case 'guru': return json_(guru_(b));
       case 'langgan': return json_(langgan_(b));
       case 'hentiLanggan': return json_(hentiLanggan_(b));
+      case 'ujiAmaran': return json_(ujiAmaran_(b));
       case 'admin': semakAdmin_(b); return json_(adminMurid_());
       case 'statusAcara': semakAdmin_(b); return json_(statusAcara_(b));
       case 'keputusan': semakAdmin_(b); return json_(hantarKeputusan_(b));
@@ -1655,6 +1656,38 @@ function notis_(ep) {
   return { notis: c ? JSON.parse(c) : [] };
 }
 
+/** Ibu bapa tekan "Uji bunyi": hantar satu amaran ujian ke telefon itu sahaja (had 5 setiap 10 minit). */
+function ujiAmaran_(b) {
+  if (!prop_('VAPID_PRIVATE')) throw ralat_('Amaran belum disediakan oleh sekolah.');
+  const ep = endpointSah_(String(b.endpoint || ''));
+  const s = ep ? bacaLanggan_().filter(x => x.id === idLanggan_(ep))[0] : null;
+  if (!s) throw ralat_('Amaran belum hidup di telefon ini. Hidupkan amaran dahulu.');
+  const cache = CacheService.getScriptCache(), kHad = 'uji_' + s.id;
+  const kali = Number(cache.get(kHad) || 0);
+  if (kali >= 5) throw ralat_('Terlalu banyak ujian. Cuba lagi selepas 10 minit.');
+  cache.put(kHad, String(kali + 1), 600);
+  const nama = s.anak.map(k => namaPendek_(k.split('|')[0])).join(' & ');
+  const k = 'notis_' + s.id;
+  let lama = [];
+  try { lama = JSON.parse(cache.get(k) || '[]'); } catch (e) { lama = []; }
+  lama = lama.filter(n => n.tag !== 'uji').concat([{ tajuk: 'Ujian amaran Hari Sukan', isi: 'Jika telefon berbunyi, amaran sudah sedia untuk ' + nama + '. Tiada tindakan lain diperlukan.', tag: 'uji' }]).slice(-5);
+  cache.put(k, JSON.stringify(lama), 1200);
+  const r = UrlFetchApp.fetchAll([mintaPush_(s.endpoint)])[0], c = r.getResponseCode();
+  if (c === 404 || c === 410) {
+    const lock = kunciKeputusan_();
+    if (lock.tryLock(10000)) { try { padamLanggan_([s]); } finally { lock.releaseLock(); } }
+    throw ralat_('Langganan telefon ini sudah tamat. Tekan Matikan amaran, kemudian hidupkan semula.');
+  }
+  if (c < 200 || c >= 300) { console.warn('Uji push ' + c + ': ' + String(r.getContentText()).slice(0, 200)); throw ralat_('Amaran ujian gagal dihantar (' + c + '). Cuba lagi sebentar.'); }
+  return { ok: true };
+}
+function mintaPush_(ep) {
+  return {
+    url: ep, method: 'post', payload: '', muteHttpExceptions: true,
+    headers: { TTL: '900', Urgency: 'high', Authorization: 'vapid t=' + jwtVapid_(ep.match(/^https:\/\/[^/]+/)[0]) + ', k=' + prop_('VAPID_PUBLIC') }
+  };
+}
+
 // ---------- hantar amaran ----------
 function namaPendek_(nama) { return String(nama).split(/\s+(?:BIN|BINTI|BT\.?|B\.|A\/L|A\/P)\s+/)[0]; }
 /** Dipanggil bila acara ditanda "bersedia". Pulangkan bilangan telefon yang menerima amaran. */
@@ -1680,11 +1713,7 @@ function hantarAmaran_(a) {
     cache.put(k, JSON.stringify(lama), 1200);
   });
 
-  const pub = prop_('VAPID_PUBLIC');
-  const minta = sasaran.map(x => ({
-    url: x.s.endpoint, method: 'post', payload: '', muteHttpExceptions: true,
-    headers: { TTL: '900', Urgency: 'high', Authorization: 'vapid t=' + jwtVapid_(x.s.endpoint.match(/^https:\/\/[^/]+/)[0]) + ', k=' + pub }
-  }));
+  const minta = sasaran.map(x => mintaPush_(x.s.endpoint));
   let berjaya = 0;
   const buang = [];
   for (let i = 0; i < minta.length; i += 50) {

@@ -166,6 +166,18 @@
       return Promise.resolve({ ok: true, anak: anak.map(function (k) { return k.nama; }) });
     },
     hentiLanggan: function () { return Promise.resolve({ ok: true }); },
+    // Mod contoh: amaran ujian ditunjuk terus pada telefon ini
+    ujiAmaran: function () {
+      var s; try { s = JSON.parse(localStorage.getItem('sukan_amaran_v1') || 'null'); } catch (e) { s = null; }
+      if (!s || !s.hidup || !navigator.serviceWorker) return gagal('Amaran belum hidup di telefon ini. Hidupkan amaran dahulu.');
+      return navigator.serviceWorker.getRegistration('./').then(function (reg) {
+        if (!reg) throw new Error('Amaran belum hidup di telefon ini. Hidupkan amaran dahulu.');
+        return reg.showNotification('Ujian amaran Hari Sukan', {
+          body: 'Jika telefon berbunyi, amaran sudah sedia untuk ' + s.anak.map(function (k) { return k.nama.split(/ BIN | BINTI /)[0]; }).join(' & ') + '. Tiada tindakan lain diperlukan. (contoh)',
+          tag: 'uji', renotify: true, icon: 'assets/img/ikon-192.png', vibrate: [400, 150, 400, 150, 800], data: { url: './index.html#utama' }
+        });
+      }).then(function () { return { ok: true }; });
+    },
     keputusan: function (kod, no, baris, godMaster) {
       if (!semakAdmin(kod)) return gagal('Kod admin tidak sah.');
       var a = cariDemo(no); if (!a) return gagal('Acara tiada.');
@@ -234,7 +246,8 @@
     perbarisan: function (kod, godMaster, markah) { return post({ action: 'perbarisan', kod: kod, godMaster: godMaster, markah: markah }); },
     tetapanMata: function (kod, godMaster, t) { return post({ action: 'tetapanMata', kod: kod, godMaster: godMaster, tetapan: t }); },
     langgan: function (sub, anak) { return post({ action: 'langgan', sub: { endpoint: sub.endpoint }, anak: anak }); },
-    hentiLanggan: function (endpoint) { return post({ action: 'hentiLanggan', endpoint: endpoint }); }
+    hentiLanggan: function (endpoint) { return post({ action: 'hentiLanggan', endpoint: endpoint }); },
+    ujiAmaran: function (endpoint) { return post({ action: 'ujiAmaran', endpoint: endpoint }); }
   };
 
   window.SukanAPI = URL_API ? sebenar : demo;
