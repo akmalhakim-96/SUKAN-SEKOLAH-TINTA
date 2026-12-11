@@ -1044,7 +1044,7 @@ function adminMurid_() {
 
 function statusAcara_(b) {
   const status = String(b.status || '').toLowerCase();
-  if (['akan', 'berlangsung', 'selesai'].indexOf(status) < 0) throw ralat_('Status tidak sah.');
+  if (['akan', 'bersedia', 'berlangsung', 'selesai'].indexOf(status) < 0) throw ralat_('Status tidak sah.');
   const lock = kunciKeputusan_();
   if (!lock.tryLock(20000)) throw ralat_('Sistem sibuk. Cuba lagi.');
   try {

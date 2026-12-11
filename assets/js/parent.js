@@ -8,7 +8,7 @@
 
   var DATA = null;
   var filterKat = 'SEMUA';
-  var hasilCari = [];
+  var hasilCari = [], cariSusunan = null, cariLebih = false;
 
   function cariAcara(no) {
     var list = (DATA && DATA.acara) || [];
@@ -17,6 +17,7 @@
   }
   function pillStatus(a) {
     if (a.status === 'berlangsung') return '<span class="pill pill-live">Berlangsung</span>';
+    if (a.status === 'bersedia') return '<span class="pill pill-sedia">Bersedia</span>';
     if (a.status === 'selesai' && !(a.keputusan && a.keputusan.length)) return '<span class="pill pill-done">Menunggu keputusan</span>';
     return '';
   }
@@ -50,7 +51,20 @@
         return '<li><time>' + esc(S.masaPapar(a.masa)) + '</time><span>' + esc(S.tajukAcara(a)) + ' · ' + esc(S.katPendek(a.kategori)) + '</span></li>';
       }).join('') + '</ul></div>';
     }
-    $('#live').innerHTML = html + '</div>';
+    $('#live').innerHTML = html + '</div>' + kadSedia(list);
+  }
+
+  // Acara yang Sir Akmal umumkan "bersedia" (contoh: /sedia 12 di Telegram)
+  function kadSedia(list) {
+    var sedia = list.filter(function (a) { return a.status === 'bersedia'; });
+    if (!sedia.length) return '';
+    return '<section class="card sedia" aria-live="polite"><div class="sedia-head">' + S.ikonSedia() +
+      '<div><span class="sedia-label"><span class="dot dot-sedia" aria-hidden="true"></span>Sila bersedia</span>' +
+      '<p class="sedia-note">Peserta acara di bawah, sila lapor di kemah rumah masing-masing sekarang.</p></div></div>' +
+      '<ul class="sedia-list">' + sedia.map(function (a) {
+        return '<li><time>' + esc(S.masaPapar(a.masa)) + '</time><div><strong>' + esc(S.tajukAcara(a)) + '</strong><span>' + esc(S.subAcara(a)) + '</span></div></li>';
+      }).join('') + '</ul>' +
+      '<a class="btn btn-sedia" href="#cari">Semak acara anak saya</a></section>';
   }
 
   function renderPapanMarkah() {
@@ -90,13 +104,19 @@
       '<div><div class="kid-name">' + esc(k.nama) + '</div>' +
       '<div class="kid-meta">' + esc(k.kelas || '') + (k.kategori ? ' · ' + esc(S.katPendek(k.kategori)) : '') + '</div>' +
       '<div class="kid-house">' + esc(S.namaRumah(k.rumah)) + '</div></div></div>';
+    var sediaAnak = ev.filter(function (a) { return a.status === 'bersedia'; });
+    if (sediaAnak.length) {
+      html += '<div class="kid-alert" role="status">' + S.ikonSedia() + '<p><strong>Sila bersedia: ' +
+        sediaAnak.map(function (a) { return esc(S.tajukAcara(a)); }).join(', ') + '</strong>' +
+        'Lapor di kemah ' + esc(h.permata) + ' (Rumah ' + esc(h.warna) + ') sekarang.</p></div>';
+    }
     if (!ev.length) {
       html += '<p class="kid-none">Belum didaftarkan dalam mana-mana acara.</p>';
     } else {
       html += '<ul class="kid-events">' + ev.map(function (a) {
         var r = keputusanAnak(a, k);
         var side = r ? '<span class="pill pill-place">Tempat ' + r.kedudukan + (a.status_keputusan === 'SEMENTARA' ? '*' : '') + '</span>' : pillStatus(a);
-        return '<li class="kid-ev">' + S.masaHTML(a.masa) +
+        return '<li class="kid-ev' + (a.status === 'bersedia' ? ' is-sedia' : (a.status === 'berlangsung' ? ' is-live' : '')) + '">' + S.masaHTML(a.masa) +
           '<div><strong>' + esc(S.tajukAcara(a)) + '</strong><span class="sub">' + esc(S.subAcara(a)) + '</span></div>' + side + '</li>';
       }).join('') + '</ul>';
       if (ev.some(function (a) { return a.status_keputusan === 'SEMENTARA' && keputusanAnak(a, k); })) {
@@ -107,12 +127,19 @@
     return html + '</article>';
   }
 
+  function binaHasil() {
+    return cariSusunan.map(function (x) {
+      return x.adik ? '<p class="sib-title">Adik-beradik ' + esc(x.adik) + '</p>' : kadAnak(hasilCari[x.i], x.i);
+    }).join('') + (cariLebih ? '<p class="note">Hanya 5 nama pertama ditunjukkan. Taip nama yang lebih lengkap.</p>' : '');
+  }
+
   var tCari = null, cariSiri = 0;
   function jalankanCari(q) {
     q = String(q || '').trim();
     var out = $('#cari-hasil');
     if (API.norm(q).replace(/ /g, '').length < 3) { out.innerHTML = ''; return; }
     var siri = ++cariSiri;
+    cariSusunan = null;
     out.innerHTML = '<p class="empty">Mencari…</p>';
     API.cari(q).then(function (d) {
       if (siri !== cariSiri) return;
@@ -122,19 +149,19 @@
         out.innerHTML = '<p class="empty">Tiada nama sepadan.<br>Cuba taip sebahagian nama sahaja, contohnya nama pertama.</p>';
         return;
       }
-      var html = '', dah = {};
+      var susun = [], dah = {};
       hasil.forEach(function (k) {
         if (dah[k.nama]) return;
         dah[k.nama] = 1;
-        hasilCari.push(k); html += kadAnak(k, hasilCari.length - 1);
+        hasilCari.push(k); susun.push({ i: hasilCari.length - 1 });
         var adik = (k.adikBeradik || []).filter(function (s) { return !dah[s.nama]; });
         if (adik.length) {
-          html += '<p class="sib-title">Adik-beradik ' + esc(k.nama.split(' ')[0]) + '</p>';
-          adik.forEach(function (s) { dah[s.nama] = 1; hasilCari.push(s); html += kadAnak(s, hasilCari.length - 1); });
+          susun.push({ adik: k.nama.split(' ')[0] });
+          adik.forEach(function (s) { dah[s.nama] = 1; hasilCari.push(s); susun.push({ i: hasilCari.length - 1 }); });
         }
       });
-      if (hasil.length >= 5) html += '<p class="note">Hanya 5 nama pertama ditunjukkan. Taip nama yang lebih lengkap.</p>';
-      out.innerHTML = html;
+      cariSusunan = susun; cariLebih = hasil.length >= 5;
+      out.innerHTML = binaHasil();
     }).catch(function (e) {
       if (siri !== cariSiri) return;
       out.innerHTML = '<p class="empty">Carian gagal: ' + esc(e.message) + '</p>';
@@ -174,7 +201,7 @@
     $('#jadual-list').innerHTML = '<div class="ev-list">' + list.map(function (a) {
       var kepala = S.masaHTML(a.masa) +
         '<div class="ev-title"><strong>' + esc(S.tajukAcara(a)) + '</strong><span>' + esc(S.subAcara(a)) + '</span></div>';
-      var cls = 'ev' + (a.status === 'berlangsung' ? ' is-live' : '');
+      var cls = 'ev' + (a.status === 'berlangsung' ? ' is-live' : (a.status === 'bersedia' ? ' is-sedia' : ''));
       if (a.keputusan && a.keputusan.length) {
         return '<details class="' + cls + '" data-no="' + esc(a.no) + '"' + (terbuka[a.no] ? ' open' : '') + '><summary>' + kepala +
           '<span class="ev-side">' + S.pillKeputusan(a) + S.chevron() + '</span></summary>' +
@@ -246,6 +273,7 @@
   function renderSemua() {
     renderLive(); renderPapanMarkah(); renderInfoMini();
     renderPenapis(); renderJadual(); renderInfo();
+    if (cariSusunan && $('#cari-hasil')) $('#cari-hasil').innerHTML = binaHasil();
   }
   function muat() {
     return API.awam().then(function (d) {
@@ -307,4 +335,6 @@
   tukarView();
   muat();
   setInterval(function () { if (!document.hidden) muat(); }, Math.max(20, C.REFRESH_SAAT || 60) * 1000);
+  // Kembali ke laman (buka semula telefon): terus muat data terkini
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && DATA) muat(); });
 })();

@@ -22,7 +22,7 @@
   // =========================================================
   // MOD CONTOH — perubahan admin disimpan dalam pelayar ini sahaja
   // =========================================================
-  var KUNCI = 'sukan_demo_v2';
+  var KUNCI = 'sukan_demo_v3';
   var DEMO_ADMIN = 'DEMO-ADMIN', DEMO_GOD = 'DEMO-GOD';
 
   function simpan() {

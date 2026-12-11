@@ -24,6 +24,9 @@
     return RUMAH[String(id || '').toUpperCase()] ||
       { id: id, permata: id || '?', warna: id || '', gelap: '#15161A', utama: '#555966', latar: '#EEF0F4', logo: 'assets/img/sapphire.svg' };
   }
+  var IKON_SEDIA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+    '<path d="M3 10.5v3a1 1 0 0 0 1 1h2.5L12 19V5L6.5 9.5H4a1 1 0 0 0-1 1z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>';
+  function ikonSedia() { return IKON_SEDIA; }
   function permataKecil() {
     return '<span class="login-gems" aria-hidden="true">' + ['sapphire', 'topaz', 'ruby', 'emerald'].map(function (g) {
       return '<img src="assets/img/' + g + '.svg" alt="">';
@@ -87,7 +90,7 @@
 
   window.Sukan = {
     RUMAH: RUMAH, URUTAN_RUMAH: URUTAN_RUMAH, KAT: KAT, KAT_PENDEK: KAT_PENDEK, JAN: JAN,
-    permataKecil: permataKecil,
+    permataKecil: permataKecil, ikonSedia: ikonSedia,
     katSenarai: katSenarai, katPendek: katPendek, katNama: katNama, katAda: katAda,
     $: $, $$: $$, esc: esc, rumah: rumah, hv: hv, namaRumah: namaRumah,
     masaPapar: masaPapar, masaHTML: masaHTML, jamKemaskini: jamKemaskini,

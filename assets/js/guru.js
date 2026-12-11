@@ -79,6 +79,21 @@
     });
   }
 
+  // ---------- Acara bersedia: murid rumah ini yang perlu dihantar ke kemah ----------
+  function kadSediaGuru(ahli, h) {
+    var sedia = (DATA.acara || []).filter(function (a) { return a.status === 'bersedia'; }).sort(S.ikutMasa);
+    if (!sedia.length) return '';
+    return '<section class="card sedia" aria-live="polite"><div class="sedia-head">' + S.ikonSedia() +
+      '<div><span class="sedia-label"><span class="dot dot-sedia" aria-hidden="true"></span>Sila bersedia</span>' +
+      '<p class="sedia-note">Kumpulkan peserta rumah ' + esc(h.warna) + ' di kemah sekarang.</p></div></div>' +
+      '<ul class="sedia-list">' + sedia.map(function (a) {
+        var p = ahli.filter(function (m) { return m.acara.indexOf(a.no) >= 0; });
+        return '<li><time>' + esc(S.masaPapar(a.masa)) + '</time><div><strong>' + esc(S.tajukAcara(a)) + '</strong><span>' + esc(S.subAcara(a)) + '</span>' +
+          (p.length ? '<ol class="sedia-nama">' + p.map(function (m) { return '<li>' + esc(m.nama) + ' <small>' + esc(m.kelas || '') + '</small></li>'; }).join('') + '</ol>'
+            : '<em class="sedia-tiada">Tiada peserta rumah ' + esc(h.warna) + '</em>') + '</div></li>';
+      }).join('') + '</ul></section>';
+  }
+
   // ---------- Papan pemuka rumah ----------
   function renderGuru() {
     var id = guru.rumah, h = S.rumah(id), ahli = guru.ahli || [];
@@ -91,7 +106,8 @@
       return ahli.filter(function (m) { return m.acara.indexOf(a.no) >= 0; }).length >= a.kuota;
     }).length;
 
-    var html = '<div class="card g-card" style="' + S.hv(id) + '"><div class="g-head"><img src="' + h.logo + '" alt="">' +
+    var html = kadSediaGuru(ahli, h);
+    html += '<div class="card g-card" style="' + S.hv(id) + '"><div class="g-head"><img src="' + h.logo + '" alt="">' +
       '<div><h2>' + h.permata + '</h2><p>Rumah ' + h.warna + (r ? ' · Kedudukan ke-' + r.kedudukan + ' · ' + r.mata + ' mata' : '') + '</p></div>' +
       '</div>' +
       '<div class="stats"><div class="stat"><strong>' + ahli.length + '</strong><span>Ahli</span></div>' +

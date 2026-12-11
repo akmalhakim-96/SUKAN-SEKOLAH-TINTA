@@ -53,7 +53,7 @@
       no: a[0], nama: a[1], jantina: a[2], kategori: a[3], jenis: a[4],
       masa: masaKe(i),
       kuota: a[4] === 'berpasukan' ? 4 : (a[4] === 'individu' ? 2 : 0),
-      status: i <= 7 ? 'selesai' : (i === 8 ? 'berlangsung' : 'akan'),
+      status: i <= 7 ? 'selesai' : (i === 8 ? 'berlangsung' : (i === 9 || i === 10 ? 'bersedia' : 'akan')),
       keputusan: null
     };
   });

@@ -104,6 +104,7 @@
     var lebih = had ? MURID.filter(function (m) { return m.acara.length > had; }).length : 0;
     var menunggu = DATA.acara.filter(function (a) { return a.keputusan && a.keputusan.length && a.status_keputusan === 'SEMENTARA'; });
     var live = DATA.acara.filter(function (a) { return a.status === 'berlangsung'; });
+    var sedia = DATA.acara.filter(function (a) { return a.status === 'bersedia'; }).sort(S.ikutMasa);
 
     var html = '<div class="card"><div class="card-head"><h2>Papan Markah</h2><span class="updated">' + esc(S.jamKemaskini(DATA.dikemaskini)) + '</span></div>' +
       '<ol class="scoreboard">' + S.papanMarkahHTML(DATA.rumah) + '</ol>' +
@@ -124,6 +125,9 @@
     html += '<div class="card"><h2 class="mb">Sedang berlangsung</h2>' + (live.length ? live.map(function (a) {
       return '<p><strong>' + esc(S.tajukAcara(a)) + '</strong><br><span class="note">' + esc(S.subAcara(a)) + '</span></p>';
     }).join('') : '<p class="placeholder">Tiada acara ditanda sedang berlangsung.</p>') +
+      '<h3 class="adm-sub">Sila bersedia</h3>' + (sedia.length ? sedia.map(function (a) {
+        return '<p><span class="pill pill-sedia">Bersedia</span> <strong>' + esc(S.tajukAcara(a)) + '</strong><br><span class="note">' + esc(S.subAcara(a)) + '</span></p>';
+      }).join('') : '<p class="placeholder">Tiada acara diumumkan bersedia.</p>') +
       '<button type="button" class="btn btn-ghost btn-sm mt" data-tab="keputusan">Urus acara & keputusan</button></div>';
 
     html += '<div class="card"><h2 class="mb">Menunggu kelulusan Sir Akmal</h2>' + (menunggu.length ? '<ul class="quota">' + menunggu.map(function (a) {
@@ -141,12 +145,13 @@
   // ---------- KEPUTUSAN ----------
   function viewKeputusan() {
     var list = DATA.acara.slice().sort(S.ikutMasa);
-    return '<p class="hint mb">Tekan <strong>Mula</strong> bila acara bermula supaya ibu bapa nampak "Sedang berlangsung". Masukkan keputusan selepas tamat.</p>' +
+    return '<p class="hint mb">Tekan <strong>Sedia</strong> untuk panggil peserta ke kemah (semua paparan tunjuk "Sila bersedia"). Tekan <strong>Mula</strong> bila acara bermula. Masukkan keputusan selepas tamat.</p>' +
       '<div class="ev-list">' + list.map(function (a) {
         var ada = a.keputusan && a.keputusan.length;
         var pills = (a.status === 'berlangsung' ? '<span class="pill pill-live">Berlangsung</span>' : '') +
+          (a.status === 'bersedia' ? '<span class="pill pill-sedia">Bersedia</span>' : '') +
           (ada ? (a.dikunci ? '<span class="pill pill-bad">Ditolak</span>' : S.pillKeputusan(a)) : '');
-        var html = '<div class="ev adm-ev' + (a.status === 'berlangsung' ? ' is-live' : '') + '" id="ev-' + esc(a.no) + '"><div class="ev-row">' + S.masaHTML(a.masa) +
+        var html = '<div class="ev adm-ev' + (a.status === 'berlangsung' ? ' is-live' : (a.status === 'bersedia' ? ' is-sedia' : '')) + '" id="ev-' + esc(a.no) + '"><div class="ev-row">' + S.masaHTML(a.masa) +
           '<div class="ev-title"><strong>' + esc(S.tajukAcara(a)) + '</strong><span>' + esc(S.subAcara(a)) + '</span></div><span class="ev-side">' + pills + '</span></div>';
         html += '<div class="ev-body">';
         if (ada) html += hasilHTML(a, a.status_keputusan === 'SEMENTARA' || (edit && String(edit.no) === String(a.no)));
@@ -157,7 +162,9 @@
           if (a.jenis === 'perbarisan') {
             html += '<button type="button" class="btn btn-ghost btn-sm" data-tab="perbarisan">Isi markah perbarisan</button>';
           } else {
-            if (a.status === 'akan') html += '<button type="button" class="btn btn-ghost btn-sm" data-mula="' + esc(a.no) + '">Mula</button>';
+            if (a.status === 'akan') html += '<button type="button" class="btn btn-ghost btn-sm" data-status="bersedia" data-no="' + esc(a.no) + '">Sedia</button>';
+            if (a.status === 'akan' || a.status === 'bersedia') html += '<button type="button" class="btn btn-ghost btn-sm" data-mula="' + esc(a.no) + '">Mula</button>';
+            if (a.status === 'bersedia') html += '<button type="button" class="btn btn-ghost btn-sm" data-status="akan" data-no="' + esc(a.no) + '">Batal sedia</button>';
             if (a.status !== 'akan' || ada) html += '<button type="button" class="btn ' + (ada ? 'btn-ghost' : 'btn-dark') + ' btn-sm" data-edit="' + esc(a.no) + '">' + (ada ? 'Pinda keputusan' : 'Masukkan keputusan') + '</button>';
             if (a.status === 'akan' && !ada) html += '<button type="button" class="btn btn-ghost btn-sm" data-edit="' + esc(a.no) + '">Keputusan</button>';
           }
@@ -357,6 +364,14 @@
     if (t.hasAttribute('data-tab')) { tab = t.getAttribute('data-tab'); edit = null; render(); window.scrollTo(0, 0); return; }
     if (t.hasAttribute('data-pk')) { penyKat = t.getAttribute('data-pk'); render(); return; }
     if (t.hasAttribute('data-cetak')) { cetak(t.getAttribute('data-cetak')); return; }
+    if (t.hasAttribute('data-status')) {
+      var st = t.getAttribute('data-status');
+      API.statusAcara(kod, t.getAttribute('data-no'), st).then(function () {
+        setFlash('ok', st === 'bersedia' ? 'Peserta dipanggil: semua paparan tunjuk "Sila bersedia".' : 'Panggilan bersedia dibatalkan.');
+        return muat().then(render);
+      }).catch(function (er) { setFlash('bad', er.message); render(); });
+      return;
+    }
     if (t.hasAttribute('data-mula')) {
       var no = t.getAttribute('data-mula');
       API.statusAcara(kod, no, 'berlangsung').then(function () {

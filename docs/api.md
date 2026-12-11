@@ -36,7 +36,7 @@ Kunci lain (`TG_OFFSET`, `TG_MSG_<no>`, `LENGKAP_<no>`, `ADA_SEMENTARA`, `SEMAK_
   "acara": [ {
     "no": 1, "nama": "50M", "jantina": "L|P|C", "kategori": "LT|A|B|C|D|TERBUKA atau gabungan, cth. \"LT,A\"",
     "jenis": "individu|berpasukan|perbarisan", "masa": "08:00", "tarikh": "", "sesi": "Hari Sukan",
-    "kuota": 2, "catatan": "", "status": "akan|berlangsung|selesai",
+    "kuota": 2, "catatan": "", "status": "akan|bersedia|berlangsung|selesai",
     "status_keputusan": "SEMENTARA|RASMI", "dikunci": false, "dihantar": "ISO masa dihantar ke Telegram",
     "keputusan": [ { "kedudukan": 1, "rumah": "HIJAU", "nama": "…", "catatan": "8.9s", "mata": 10, "markah": 182 } ]
   } ],
@@ -82,7 +82,7 @@ guru hanya boleh membukanya jika Sir Akmal sudah berkongsi Sheet itu dengan mere
 | action | Medan lain | Nota |
 |---|---|---|
 | `admin` | — | `{ "murid": [ …semua murid, dengan "rumah" dan "acara" ], "data": { …bentuk awam, tetapi penuh } }` |
-| `statusAcara` | `no`, `status` | Tanda acara `berlangsung` (yang lain automatik berhenti) |
+| `statusAcara` | `no`, `status` | `bersedia` (panggil peserta ke kemah; boleh lebih daripada satu), `berlangsung` (yang lain automatik berhenti), `akan` (batal sedia) |
 | `keputusan` | `no`, `keputusan[]`, `godMaster` | Kali pertama: SEMENTARA → Telegram (Lulus/Gagal, auto RASMI 30 minit). Pinda: perlu `godMaster` |
 | `perbarisan` | `godMaster`, `markah{BIRU..}` | Perlu `godMaster` |
 | `tetapanMata` | `godMaster`, `tetapan{}` | Perlu `godMaster`; kira semula semua |
