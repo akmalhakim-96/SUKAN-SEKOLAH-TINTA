@@ -15,8 +15,10 @@ Semua jawapan JSON. Ralat: `{ "ralat": "mesej untuk pengguna" }`.
 | `KOD_BIRU`, `KOD_KUNING`, `KOD_MERAH`, `KOD_HIJAU` | Password rumah untuk guru (banding tanpa kira huruf besar/kecil) |
 | `KOD_ADMIN` | Kod admin |
 | `GOD_MASTER` | Password God Master |
-| `TELEGRAM_TOKEN` | Token bot peribadi Sir Akmal (daripada BotFather) |
-| `TELEGRAM_CHAT_ID` | Diisi automatik oleh `ujiTelegram()`; hanya akaun ini boleh tekan Lulus/Gagal |
+| `TELEGRAM_TOKEN` | Token bot (daripada BotFather) |
+| `TELEGRAM_CHAT_ID` | Diisi automatik oleh `ujiTelegram()`: group urus setia (ID negatif) atau chat peribadi |
+| `TELEGRAM_SIR_ID` | Diisi automatik oleh `ujiTelegram()`: akaun Sir; satu-satunya yang boleh tekan Lulus/Gagal |
+| `TELEGRAM_AJK` | Pilihan: ID akaun AJK (dipisah koma) yang boleh guna `/sedia` dan `/mula` |
 | `MASTER_ID` | ID master list "RUMAH SUKAN 2027" (baca sahaja) |
 | `SHEET_BIRU`, `SHEET_KUNING`, `SHEET_MERAH`, `SHEET_HIJAU` | ID Sheet rumah |
 | `ADMIN_ID` | Diisi automatik oleh `pasang()` |
@@ -120,7 +122,9 @@ Langganan yang tamat (jawapan 404/410 daripada pelayan push) dibuang automatik.
 ## Telegram (bukan API web)
 
 Skrip menyemak bot setiap minit (polling, tiada webhook), jadi butang **Lulus/Gagal** mengambil masa
-sehingga ~1 minit. Hanya akaun `TELEGRAM_CHAT_ID` diterima. Arahan bot: `/sedia <no…>` (status `bersedia` + amaran ibu bapa, sama seperti butang Sedia; maksimum 6 acara),
+sehingga ~1 minit. Hanya mesej dalam `TELEGRAM_CHAT_ID` (dan chat peribadi Sir) diterima; Lulus/Gagal hanya akaun
+`TELEGRAM_SIR_ID`; `/sedia` dan `/mula` hanya Sir dan `TELEGRAM_AJK`; `/saya` memberi ID akaun. Dalam group, `/arahan@NamaBot`
+diterima dan perbualan biasa diabaikan. Arahan bot: `/sedia <no…>` (status `bersedia` + amaran ibu bapa, sama seperti butang Sedia; maksimum 6 acara),
 `/mula <no>` (status `berlangsung`; satu acara sahaja), `/sedia` tanpa nombor (senarai acara seterusnya), `/markah`, `/status`.
 Acara `selesai` tidak diubah melalui Telegram; acara yang sudah `bersedia` tidak menghantar amaran semula.
 Mesej lama (keputusan sudah dipinda) tidak lagi berkesan.

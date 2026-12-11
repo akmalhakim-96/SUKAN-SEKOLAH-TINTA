@@ -1265,7 +1265,10 @@ function autoRasmi_() {
 }
 
 // =====================================================================
-// 8. TELEGRAM (bot peribadi Sir Akmal; hanya akaun TELEGRAM_CHAT_ID diterima)
+// 8. TELEGRAM (group urus setia atau chat peribadi Sir Akmal)
+//    TELEGRAM_CHAT_ID = tempat mesej dihantar (group atau chat peribadi).
+//    TELEGRAM_SIR_ID  = akaun Sir Akmal: satu-satunya yang boleh tekan Lulus/Gagal.
+//    TELEGRAM_AJK     = ID akaun AJK (dipisah koma) yang boleh guna /sedia dan /mula.
 // =====================================================================
 function tg_(method, payload) {
   const token = prop_('TELEGRAM_TOKEN');
@@ -1284,8 +1287,16 @@ function tg_(method, payload) {
     return null;
   }
 }
-function tgHantar_(teks, butang) {
-  const chat = prop_('TELEGRAM_CHAT_ID');
+/** ID akaun Sir Akmal. Chat peribadi: sama dengan TELEGRAM_CHAT_ID. */
+function sirTg_() {
+  const s = String(prop_('TELEGRAM_SIR_ID') || '').trim();
+  if (s) return s;
+  const c = String(prop_('TELEGRAM_CHAT_ID') || '').trim();
+  return c && c.charAt(0) !== '-' ? c : '';
+}
+function ajkTg_() { return String(prop_('TELEGRAM_AJK') || '').split(/[\s,;]+/).filter(Boolean); }
+function tgHantar_(teks, butang, keChat) {
+  const chat = keChat || prop_('TELEGRAM_CHAT_ID');
   if (!chat) return null;
   const p = { chat_id: chat, text: teks, parse_mode: 'HTML', disable_web_page_preview: true };
   if (butang) p.reply_markup = { inline_keyboard: butang };
@@ -1313,10 +1324,10 @@ function semakTelegram_() {
   });
 }
 function prosesUpdate_(u) {
-  const chat = prop_('TELEGRAM_CHAT_ID');
+  const chat = String(prop_('TELEGRAM_CHAT_ID') || ''), sir = sirTg_();
   if (u.callback_query) {
     const q = u.callback_query;
-    if (String(q.from && q.from.id) !== chat) { tg_('answerCallbackQuery', { callback_query_id: q.id, text: 'Tiada kebenaran.' }); return; }
+    if (!sir || String(q.from && q.from.id) !== sir) { tg_('answerCallbackQuery', { callback_query_id: q.id, text: 'Tiada kebenaran.' }); return; }
     const p = String(q.data || '').split('|');
     if (p[0] !== 'L' && p[0] !== 'G') { tg_('answerCallbackQuery', { callback_query_id: q.id }); return; }
     const h = putuskan_(Number(p[1]), p[0] === 'L' ? 'LULUS' : 'GAGAL', Number(p[2]) || 0);
@@ -1324,18 +1335,31 @@ function prosesUpdate_(u) {
     if (q.message) tg_('editMessageText', { chat_id: q.message.chat.id, message_id: q.message.message_id, text: h.teks, parse_mode: 'HTML' });
     return;
   }
-  if (u.message && String(u.message.chat && u.message.chat.id) === chat) {
-    const t = String(u.message.text || '').trim().toLowerCase();
-    const arahan = (t.match(/^\/([a-z]+)/) || [])[1] || '';
-    if (arahan === 'markah') tgHantar_(teksMarkah_());
-    else if (arahan === 'status') tgHantar_(laporan_());
-    else if (arahan === 'sedia' || arahan === 'mula') tgHantar_(tgStatus_(arahan, t.slice(arahan.length + 1)));
-    else tgHantar_(BANTUAN_TG);
-  }
+  const m = u.message;
+  if (!m || !m.chat) return;
+  const dari = String(m.chat.id);
+  // Group dinaik taraf kepada supergroup: ID group bertukar
+  if (m.migrate_to_chat_id && dari === chat) { setProp_('TELEGRAM_CHAT_ID', m.migrate_to_chat_id); return; }
+  const peribadi = m.chat.type === 'private';
+  if (dari !== chat && !(peribadi && sir && dari === sir)) return;   // chat lain diabaikan
+  const t = String(m.text || '').trim().toLowerCase();
+  const pa = t.match(/^\/([a-z]+)(@\w+)?/);
+  if (!pa) return;                                                   // bukan arahan (perbualan group)
+  const arahan = pa[1], baki = t.slice(pa[0].length), orang = String((m.from && m.from.id) || '');
+  const namaOrang = String((m.from && (m.from.first_name || m.from.username)) || orang).slice(0, 40);
+  const balas = teks => tgHantar_(teks, null, dari);
+  if (arahan === 'markah') balas(teksMarkah_());
+  else if (arahan === 'status') balas(laporan_());
+  else if (arahan === 'saya') balas('Nama: ' + esc_(namaOrang) + '\nID Telegram: <code>' + esc_(orang) + '</code>\n' +
+    (orang === sir ? '(Akaun Sir Akmal)' : ajkTg_().indexOf(orang) >= 0 ? '(AJK: boleh guna /sedia dan /mula)' : 'AJK? Beri ID ini kepada Sir Akmal.'));
+  else if (arahan === 'sedia' || arahan === 'mula') {
+    if (!orang || (orang !== sir && ajkTg_().indexOf(orang) < 0)) { balas('Hanya Sir Akmal dan AJK yang didaftarkan boleh guna /' + arahan + '. Taip /saya untuk dapatkan ID anda.'); return; }
+    balas(tgStatus_(arahan, baki, orang === sir ? 'SIR AKMAL (Telegram)' : 'AJK ' + namaOrang + ' (Telegram)'));
+  } else if (peribadi || pa[2]) balas(BANTUAN_TG);
 }
-const BANTUAN_TG = 'Arahan:\n/sedia 12 · panggil peserta acara 12 (boleh lebih: /sedia 12 13)\n/mula 12 · acara 12 sedang berlangsung\n/sedia · senarai acara seterusnya\n/markah · papan markah semasa\n/status · kemajuan penyertaan';
+const BANTUAN_TG = 'Arahan:\n/sedia 12 · panggil peserta acara 12 (boleh lebih: /sedia 12 13)\n/mula 12 · acara 12 sedang berlangsung\n/sedia · senarai acara seterusnya\n/markah · papan markah semasa\n/status · kemajuan penyertaan\n/saya · ID Telegram anda (untuk daftar AJK)';
 /** /sedia & /mula daripada Telegram. Dipanggil dalam kunci (tiapMinit). */
-function tgStatus_(arahan, teks) {
+function tgStatus_(arahan, teks, siapa) {
   const status = arahan === 'sedia' ? 'bersedia' : 'berlangsung';
   const nos = (String(teks).match(/\d+/g) || []).map(Number).filter((n, i, arr) => arr.indexOf(n) === i);
   if (!nos.length) {
@@ -1352,7 +1376,7 @@ function tgStatus_(arahan, teks) {
     const nama = 'Acara ' + no + ' · ' + esc_(tajuk_(a));
     if (a.status === 'selesai') return '⚠️ ' + nama + ' sudah selesai. Tukar di laman admin jika perlu.';
     if (a.status === status) return 'ℹ️ ' + nama + ' sudah ' + (status === 'bersedia' ? 'bersedia. Amaran tidak dihantar semula.' : 'berlangsung.');
-    const r = tukarStatus_(no, status, 'SIR AKMAL (Telegram)');
+    const r = tukarStatus_(no, status, siapa || 'SIR AKMAL (Telegram)');
     if (status === 'berlangsung') return '▶️ ' + nama + '\nKini SEDANG BERLANGSUNG di semua paparan.';
     let n = 0;
     try { n = hantarAmaran_(r.a, true); } catch (e) { console.error('hantarAmaran_: ' + (e.stack || e)); }
@@ -1491,21 +1515,27 @@ function ujiTelegram() {
   tg_('deleteWebhook', {});
   if (!prop_('TELEGRAM_CHAT_ID')) {
     const j = tg_('getUpdates', { timeout: 0, allowed_updates: ['message'] });
-    const msj = ((j && j.result) || []).filter(u => u.message && u.message.chat && u.message.chat.type === 'private');
-    if (!msj.length) { maklum_('Tiada mesej ditemui. Buka bot anda di Telegram, tekan Start (atau hantar /start), kemudian jalankan ujiTelegram sekali lagi.'); return; }
+    // Mesej terakhir menentukan tempat: chat peribadi dengan bot, atau group (Sir hantar /start di group)
+    const msj = ((j && j.result) || []).filter(u => u.message && u.message.chat && u.message.from && !u.message.from.is_bot &&
+      (u.message.chat.type === 'private' || u.message.chat.type === 'group' || u.message.chat.type === 'supergroup'));
+    if (!msj.length) { maklum_('Tiada mesej ditemui. Hantar /start kepada bot (chat peribadi), atau masukkan bot ke dalam group dan hantar /start di group itu. Kemudian jalankan ujiTelegram sekali lagi.'); return; }
     const m = msj[msj.length - 1].message;
     setProp_('TELEGRAM_CHAT_ID', m.chat.id);
+    setProp_('TELEGRAM_SIR_ID', m.from.id);
     setProp_('TG_OFFSET', msj[msj.length - 1].update_id + 1);
-    log_('SIR AKMAL (editor)', 'Sambung Telegram', 'Chat: ' + (m.from && (m.from.first_name || m.from.username) || ''));
+    log_('SIR AKMAL (editor)', 'Sambung Telegram', (m.chat.type === 'private' ? 'Chat peribadi' : 'Group: ' + (m.chat.title || '')) + ' · Sir: ' + (m.from.first_name || m.from.username || ''));
   }
   tg_('setMyCommands', { commands: [
     { command: 'sedia', description: 'Panggil peserta (cth. /sedia 12)' },
     { command: 'mula', description: 'Acara sedang berlangsung (cth. /mula 12)' },
     { command: 'markah', description: 'Papan markah semasa' },
-    { command: 'status', description: 'Kemajuan penyertaan' }
+    { command: 'status', description: 'Kemajuan penyertaan' },
+    { command: 'saya', description: 'ID Telegram saya (daftar AJK)' }
   ] });
   const id = tgHantar_('<b>Bot Hari Sukan 2027 bersambung.</b>\nAnda akan menerima keputusan untuk Lulus/Gagal, backup borang dan laporan harian.\n\n' + BANTUAN_TG);
-  maklum_(id ? 'Telegram bersambung. Semak mesej daripada bot.' : 'Gagal menghantar mesej. Semak TELEGRAM_TOKEN dan TELEGRAM_CHAT_ID.');
+  const grp = String(prop_('TELEGRAM_CHAT_ID')).charAt(0) === '-', ajk = ajkTg_().length;
+  maklum_(id ? 'Telegram bersambung' + (grp ? ' ke GROUP. Hanya akaun Sir boleh tekan Lulus/Gagal. AJK berdaftar: ' + ajk + ' (isi TELEGRAM_AJK).' : ' (chat peribadi).') + ' Semak mesej daripada bot.'
+    : 'Gagal menghantar mesej. Semak TELEGRAM_TOKEN dan TELEGRAM_CHAT_ID.');
 }
 
 // =====================================================================

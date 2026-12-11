@@ -26,9 +26,15 @@ Kod: [`Kod.gs`](Kod.gs) (satu fail). Ia dipasang dalam **Sheet Admin** dan menja
 1. Dalam Telegram, cari **@BotFather** › hantar `/newbot` › beri nama (cth. *Hari Sukan Tinta*) dan
    username yang berakhir dengan `bot`.
 2. BotFather memberi **token** (panjang, ada tanda `:`). Simpan untuk langkah 3.
-3. Buka bot baharu itu dan tekan **Start**.
+3. **Group urus setia** (keputusan Sir: semua mesej masuk ke group):
+   - Buat group Telegram (cth. *Urus Setia Hari Sukan*) dan masukkan AJK.
+   - Tambah bot ke dalam group itu (*Add member* › cari nama bot).
+   - Sir sendiri hantar `/start@usernamebot` dalam group itu (ganti dengan username bot). Jangan biar orang lain hantar arahan kepada bot sebelum langkah 5.
 
-Jangan kongsi token atau username bot. Bot hanya menerima arahan daripada akaun Sir Akmal.
+   Jika bot tidak membalas arahan dalam group, taip arahan dengan nama bot, contoh `/sedia@usernamebot 12`,
+   atau pilih arahan daripada menu `/` (Telegram menambah nama bot sendiri).
+
+Jangan kongsi token bot dengan sesiapa. Bot hanya melayan group itu (dan chat peribadi Sir); group atau orang lain diabaikan.
 
 ## 3. Script Properties
 
@@ -49,12 +55,13 @@ Dalam Apps Script: ikon gear **Tetapan projek** (*Project Settings*) › bawah s
 | `SHEET_MERAH` | ID Sheet Rumah Merah |
 | `SHEET_HIJAU` | ID Sheet Rumah Hijau |
 | `TELEGRAM_TOKEN` | Token daripada BotFather |
+| `TELEGRAM_AJK` | Pilihan: ID Telegram AJK yang boleh guna `/sedia` dan `/mula`, dipisah koma (cth. `11111111, 22222222`). Boleh diisi kemudian |
 
 **ID Sheet** ialah bahagian pautan antara `/d/` dan `/edit`:
 `https://docs.google.com/spreadsheets/d/`**`ID_DI_SINI`**`/edit`
 
 Password rumah dibanding tanpa kira huruf besar/kecil, dan mesti berbeza bagi setiap rumah.
-`ADMIN_ID` dan `TELEGRAM_CHAT_ID` diisi sendiri oleh sistem.
+`ADMIN_ID`, `TELEGRAM_CHAT_ID` dan `TELEGRAM_SIR_ID` diisi sendiri oleh sistem.
 
 Tekan **Simpan sifat skrip** (*Save script properties*).
 
@@ -74,11 +81,28 @@ Jika ada ralat "Script Properties belum lengkap", isi sifat yang disebut dan jal
 
 ## 5. Sambung Telegram
 
-Pastikan Sir sudah tekan **Start** pada bot (langkah 2), kemudian terus pilih fungsi **`ujiTelegram`** › **Jalankan**.
-Sir akan menerima mesej "Bot Hari Sukan 2027 bersambung". Arahan bot (juga dalam menu `/` Telegram):
-`/sedia 12` (panggil peserta; boleh `/sedia 12 13`), `/mula 12` (sedang berlangsung), `/sedia` sahaja (senarai acara seterusnya), `/markah`, `/status`.
+Pastikan Sir sudah hantar `/start` dalam group (langkah 2), kemudian terus pilih fungsi **`ujiTelegram`** › **Jalankan**.
+Group akan menerima mesej "Bot Hari Sukan 2027 bersambung". Sistem menyimpan group itu (`TELEGRAM_CHAT_ID`)
+dan akaun yang menghantar `/start` sebagai akaun Sir (`TELEGRAM_SIR_ID`). Jalankan `ujiTelegram` segera selepas `/start`.
 
-Jalankan `ujiTelegram` segera selepas menekan Start: sistem menyimpan akaun yang terakhir menghantar mesej kepada bot.
+**Siapa boleh buat apa**
+
+| | Sir | AJK berdaftar | Ahli group lain |
+|---|---|---|---|
+| Nampak keputusan, backup borang, laporan | ✓ | ✓ | ✓ |
+| Butang **Lulus / Gagal** | ✓ | ✗ | ✗ |
+| `/sedia 12`, `/mula 12` | ✓ | ✓ | ✗ |
+| `/markah`, `/status`, `/saya` | ✓ | ✓ | ✓ |
+
+**Daftar AJK:** AJK taip `/saya` dalam group › bot balas ID mereka › Sir masukkan ID itu dalam
+Script Properties `TELEGRAM_AJK` (dipisah koma). Berkuat kuasa serta-merta, tiada deploy semula.
+Untuk membuang AJK, padam ID mereka daripada senarai itu.
+
+Arahan bot (juga dalam menu `/` Telegram): `/sedia 12` (panggil peserta; boleh `/sedia 12 13`),
+`/mula 12` (sedang berlangsung), `/sedia` sahaja (senarai acara seterusnya), `/markah`, `/status`, `/saya`.
+Sir juga boleh menghantar arahan dalam chat peribadi dengan bot. Perbualan biasa dalam group diabaikan oleh bot.
+
+Mahu tukar ke group lain? Padam `TELEGRAM_CHAT_ID` dalam Script Properties, hantar `/start` dalam group baharu, jalankan `ujiTelegram`.
 
 ## 6. Web App (sambung web ke Sheet)
 
