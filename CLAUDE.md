@@ -34,6 +34,7 @@ token Telegram. Semua dalam Apps Script Script Properties. Data contoh mesti nam
   admin = ungu (body.tema-admin).
 
 - Status acara "bersedia": admin tekan Sedia → kad kuning "Sila bersedia" di semua paparan.
+  Sir juga boleh guna Telegram `/sedia 12` dan `/mula 12` (laluan sama, amaran ibu bapa ikut dihantar).
 - Amaran telefon ibu bapa ialah PILIHAN (Web Push, PWA): ibu bapa hidupkan sendiri dan pilih nama anak;
   yang tidak mahu tetap nampak kad di web. Paparan mesti ringkas, tidak memeningkan ibu bapa.
   Kunci VAPID dalam Script Properties sahaja (dijana oleh pasang()).

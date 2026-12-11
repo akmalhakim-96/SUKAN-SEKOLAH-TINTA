@@ -1053,29 +1053,30 @@ function statusAcara_(b) {
   if (['akan', 'bersedia', 'berlangsung', 'selesai'].indexOf(status) < 0) throw ralat_('Status tidak sah.');
   const lock = kunciKeputusan_();
   if (!lock.tryLock(20000)) throw ralat_('Sistem sibuk. Cuba lagi.');
-  let a, baru;
-  try {
-    const acara = senaraiAcara_();
-    a = acara.filter(x => x.no === Number(b.no))[0];
-    if (!a) throw ralat_('Acara tiada.');
-    baru = a.status !== status;
-    const sh = tab_(TAB.SENARAI);
-    const ada = {};
-    bacaKeputusan_().forEach(k => { ada[k.no] = 1; });
-    if (status === 'berlangsung') {
-      acara.forEach(x => { if (x.status === 'berlangsung' && x.no !== a.no) sh.getRange(x.baris, 10).setValue(ada[x.no] ? 'selesai' : 'akan'); });
-    }
-    sh.getRange(a.baris, 10).setValue(status);
-    buangCache_();
-    log_('ADMIN (web)', 'Status acara', 'Acara ' + a.no + ' → ' + status);
-  } finally {
-    lock.releaseLock();
-  }
+  let r;
+  try { r = tukarStatus_(b.no, status, 'ADMIN (web)'); } finally { lock.releaseLock(); }
   let amaran = 0;
-  if (status === 'bersedia' && baru) {
-    try { amaran = hantarAmaran_(a); } catch (e) { console.error('hantarAmaran_: ' + (e.stack || e)); }
+  if (status === 'bersedia' && r.baru) {
+    try { amaran = hantarAmaran_(r.a); } catch (e) { console.error('hantarAmaran_: ' + (e.stack || e)); }
   }
   return { ok: true, amaran: amaran };
+}
+/** Tukar status satu acara (web admin & Telegram). Pemanggil MESTI memegang kunciKeputusan_. */
+function tukarStatus_(no, status, siapa) {
+  const acara = senaraiAcara_();
+  const a = acara.filter(x => x.no === Number(no))[0];
+  if (!a) throw ralat_('Acara tiada.');
+  const baru = a.status !== status;
+  const sh = tab_(TAB.SENARAI);
+  if (status === 'berlangsung') {
+    const ada = {};
+    bacaKeputusan_().forEach(k => { ada[k.no] = 1; });
+    acara.forEach(x => { if (x.status === 'berlangsung' && x.no !== a.no) sh.getRange(x.baris, 10).setValue(ada[x.no] ? 'selesai' : 'akan'); });
+  }
+  sh.getRange(a.baris, 10).setValue(status);
+  buangCache_();
+  log_(siapa, 'Status acara', 'Acara ' + a.no + ' → ' + status);
+  return { a: a, baru: baru };
 }
 
 // =====================================================================
@@ -1325,10 +1326,38 @@ function prosesUpdate_(u) {
   }
   if (u.message && String(u.message.chat && u.message.chat.id) === chat) {
     const t = String(u.message.text || '').trim().toLowerCase();
-    if (t.indexOf('/markah') === 0) tgHantar_(teksMarkah_());
-    else if (t.indexOf('/status') === 0) tgHantar_(laporan_());
-    else tgHantar_('Arahan:\n/markah · papan markah semasa\n/status · kemajuan penyertaan');
+    const arahan = (t.match(/^\/([a-z]+)/) || [])[1] || '';
+    if (arahan === 'markah') tgHantar_(teksMarkah_());
+    else if (arahan === 'status') tgHantar_(laporan_());
+    else if (arahan === 'sedia' || arahan === 'mula') tgHantar_(tgStatus_(arahan, t.slice(arahan.length + 1)));
+    else tgHantar_(BANTUAN_TG);
   }
+}
+const BANTUAN_TG = 'Arahan:\n/sedia 12 · panggil peserta acara 12 (boleh lebih: /sedia 12 13)\n/mula 12 · acara 12 sedang berlangsung\n/sedia · senarai acara seterusnya\n/markah · papan markah semasa\n/status · kemajuan penyertaan';
+/** /sedia & /mula daripada Telegram. Dipanggil dalam kunci (tiapMinit). */
+function tgStatus_(arahan, teks) {
+  const status = arahan === 'sedia' ? 'bersedia' : 'berlangsung';
+  const nos = (String(teks).match(/\d+/g) || []).map(Number).filter((n, i, arr) => arr.indexOf(n) === i);
+  if (!nos.length) {
+    const lagi = senaraiAcara_().filter(a => a.status !== 'selesai' && a.status !== 'berlangsung').slice(0, 8);
+    return '<b>Acara seterusnya</b>\n' + (lagi.length ? lagi.map(a => a.no + ' · ' + esc_(tajuk_(a)) + (a.masa ? ' · ' + a.masa : '') + (a.status === 'bersedia' ? ' (bersedia)' : '')).join('\n') : 'Tiada.') +
+      '\n\nContoh: /' + arahan + ' ' + (lagi[0] ? lagi[0].no : 12);
+  }
+  if (status === 'berlangsung' && nos.length > 1) return 'Hanya satu acara boleh berlangsung pada satu masa. Contoh: /mula ' + nos[0];
+  if (nos.length > 6) return 'Maksimum 6 acara sekali gus.';
+  const peta = petaAcara_(senaraiAcara_());
+  return nos.map(no => {
+    const a = peta[no];
+    if (!a) return '❌ Acara ' + no + ' tiada dalam senarai acara.';
+    const nama = 'Acara ' + no + ' · ' + esc_(tajuk_(a));
+    if (a.status === 'selesai') return '⚠️ ' + nama + ' sudah selesai. Tukar di laman admin jika perlu.';
+    if (a.status === status) return 'ℹ️ ' + nama + ' sudah ' + (status === 'bersedia' ? 'bersedia. Amaran tidak dihantar semula.' : 'berlangsung.');
+    const r = tukarStatus_(no, status, 'SIR AKMAL (Telegram)');
+    if (status === 'berlangsung') return '▶️ ' + nama + '\nKini SEDANG BERLANGSUNG di semua paparan.';
+    let n = 0;
+    try { n = hantarAmaran_(r.a, true); } catch (e) { console.error('hantarAmaran_: ' + (e.stack || e)); }
+    return '📣 ' + nama + '\n"Sila bersedia" dipaparkan di semua paparan.' + (prop_('VAPID_PUBLIC') ? ' Amaran ke ' + n + ' telefon ibu bapa.' : '');
+  }).join('\n\n');
 }
 function teksMarkah_() {
   const d = dataPenuh_();
@@ -1469,7 +1498,13 @@ function ujiTelegram() {
     setProp_('TG_OFFSET', msj[msj.length - 1].update_id + 1);
     log_('SIR AKMAL (editor)', 'Sambung Telegram', 'Chat: ' + (m.from && (m.from.first_name || m.from.username) || ''));
   }
-  const id = tgHantar_('<b>Bot Hari Sukan 2027 bersambung.</b>\nAnda akan menerima keputusan untuk Lulus/Gagal, backup borang dan laporan harian.\n\n/markah · papan markah\n/status · kemajuan penyertaan');
+  tg_('setMyCommands', { commands: [
+    { command: 'sedia', description: 'Panggil peserta (cth. /sedia 12)' },
+    { command: 'mula', description: 'Acara sedang berlangsung (cth. /mula 12)' },
+    { command: 'markah', description: 'Papan markah semasa' },
+    { command: 'status', description: 'Kemajuan penyertaan' }
+  ] });
+  const id = tgHantar_('<b>Bot Hari Sukan 2027 bersambung.</b>\nAnda akan menerima keputusan untuk Lulus/Gagal, backup borang dan laporan harian.\n\n' + BANTUAN_TG);
   maklum_(id ? 'Telegram bersambung. Semak mesej daripada bot.' : 'Gagal menghantar mesej. Semak TELEGRAM_TOKEN dan TELEGRAM_CHAT_ID.');
 }
 
@@ -1691,7 +1726,7 @@ function mintaPush_(ep) {
 // ---------- hantar amaran ----------
 function namaPendek_(nama) { return String(nama).split(/\s+(?:BIN|BINTI|BT\.?|B\.|A\/L|A\/P)\s+/)[0]; }
 /** Dipanggil bila acara ditanda "bersedia". Pulangkan bilangan telefon yang menerima amaran. */
-function hantarAmaran_(a) {
+function hantarAmaran_(a, dalamKunci) {
   if (!prop_('VAPID_PRIVATE') || !prop_('VAPID_PUBLIC')) return 0;
   const ikut = {};
   bacaPeserta_().forEach(p => { if (p.no === a.no && DIKIRA.test(p.status)) ikut[p.nama + '|' + p.kelas] = p; });
@@ -1725,8 +1760,11 @@ function hantarAmaran_(a) {
     });
   }
   if (buang.length) {
-    const lock = kunciKeputusan_();
-    if (lock.tryLock(10000)) { try { padamLanggan_(buang); } finally { lock.releaseLock(); } }
+    if (dalamKunci) padamLanggan_(buang);
+    else {
+      const lock = kunciKeputusan_();
+      if (lock.tryLock(10000)) { try { padamLanggan_(buang); } finally { lock.releaseLock(); } }
+    }
   }
   log_('SISTEM', 'Amaran bersedia', 'Acara ' + a.no + ': ' + berjaya + ' telefon' + (buang.length ? ', ' + buang.length + ' langganan lama dibuang' : ''));
   return berjaya;

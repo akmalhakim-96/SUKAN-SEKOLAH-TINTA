@@ -75,7 +75,8 @@ Jika ada ralat "Script Properties belum lengkap", isi sifat yang disebut dan jal
 ## 5. Sambung Telegram
 
 Pastikan Sir sudah tekan **Start** pada bot (langkah 2), kemudian terus pilih fungsi **`ujiTelegram`** › **Jalankan**.
-Sir akan menerima mesej "Bot Hari Sukan 2027 bersambung". Arahan bot: `/markah` dan `/status`.
+Sir akan menerima mesej "Bot Hari Sukan 2027 bersambung". Arahan bot (juga dalam menu `/` Telegram):
+`/sedia 12` (panggil peserta; boleh `/sedia 12 13`), `/mula 12` (sedang berlangsung), `/sedia` sahaja (senarai acara seterusnya), `/markah`, `/status`.
 
 Jalankan `ujiTelegram` segera selepas menekan Start: sistem menyimpan akaun yang terakhir menghantar mesej kepada bot.
 
@@ -118,7 +119,7 @@ Selepas pasang, buka semula Sheet Admin. Menu **Hari Sukan** muncul:
 
 ## Cara sistem berfungsi (ringkas)
 
-**Sila bersedia & amaran ibu bapa.** Admin tekan **Sedia** pada acara › semua paparan tunjuk kad kuning
+**Sila bersedia & amaran ibu bapa.** Admin tekan **Sedia** pada acara (atau Sir hantar `/sedia 12` di Telegram; tindak balas dalam ~1 minit) › semua paparan tunjuk kad kuning
 "Sila bersedia" (guru nampak nama murid rumahnya). Ibu bapa yang **memilih** untuk hidupkan amaran
 (butang loceng di web, pilih nama anak) menerima notifikasi telefon walaupun app tidak dibuka.
 iPhone: perlu *Add to Home Screen* dahulu (iOS 16.4 ke atas). Telefon dalam mod senyap tidak berbunyi.

@@ -120,5 +120,7 @@ Langganan yang tamat (jawapan 404/410 daripada pelayan push) dibuang automatik.
 ## Telegram (bukan API web)
 
 Skrip menyemak bot setiap minit (polling, tiada webhook), jadi butang **Lulus/Gagal** mengambil masa
-sehingga ~1 minit. Hanya akaun `TELEGRAM_CHAT_ID` diterima. Arahan bot: `/markah`, `/status`.
+sehingga ~1 minit. Hanya akaun `TELEGRAM_CHAT_ID` diterima. Arahan bot: `/sedia <no…>` (status `bersedia` + amaran ibu bapa, sama seperti butang Sedia; maksimum 6 acara),
+`/mula <no>` (status `berlangsung`; satu acara sahaja), `/sedia` tanpa nombor (senarai acara seterusnya), `/markah`, `/status`.
+Acara `selesai` tidak diubah melalui Telegram; acara yang sudah `bersedia` tidak menghantar amaran semula.
 Mesej lama (keputusan sudah dipinda) tidak lagi berkesan.
