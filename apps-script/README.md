@@ -164,6 +164,10 @@ telefon, maks 1920px), isi nama dan keterangan jika mahu, dan tanda setuju gamba
    kira-kira 1–2 minit, dengan animasi masuk. Buang → fail ke Trash.
 3. Tanpa Telegram: Sir boleh seret sendiri fail dari folder "Menunggu semakan" ke folder galeri.
 
+Paparan TV (`#tv`) menunjukkan **kod QR** di kepala dan semasa selingan galeri. Ibu bapa imbas dengan
+kamera telefon → `sport.sekolahtinta.my/#kongsi` → borang kongsi gambar terus terbuka.
+Pautan yang sama boleh dikongsi di WhatsApp atau dicetak.
+
 Tutup ciri ini: tab **TETAPAN** › tambah baris `KONGSI GAMBAR IBU BAPA` = `TIDAK` (butang hilang dari web).
 Had: 80 gambar setiap 10 minit, dan 150 gambar menunggu semakan.
 

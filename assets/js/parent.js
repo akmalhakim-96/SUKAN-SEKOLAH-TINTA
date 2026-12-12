@@ -208,14 +208,15 @@
   function renderTV() {
     if (!$('#tv-sb')) {
       $('#tv').innerHTML = '<div class="tv-kepala"><span class="logo-chip"><img src="assets/img/logo-sekolah-tinta.png" alt="Sekolah Tinta"></span>' +
-        '<div class="tv-judul"><span>The 4 Jewels</span><h1>HARI SUKAN 2027</h1></div><div class="tv-jam" id="tv-jam"></div>' +
+        '<div class="tv-judul"><span>The 4 Jewels</span><h1>HARI SUKAN 2027</h1></div><div class="tv-qr" id="tv-qr" hidden></div><div class="tv-jam" id="tv-jam"></div>' +
         '<div class="tv-alat"><button type="button" class="btn btn-ghost btn-sm" data-tv-galeri>Galeri</button><button type="button" class="btn btn-ghost btn-sm" data-skrin-penuh>Skrin penuh</button><a class="btn btn-ghost btn-sm" href="#utama">Keluar</a></div></div>' +
         '<div class="tv-grid"><section class="tv-kad tv-papan"><h2>Papan Markah</h2><ol class="scoreboard" id="tv-sb"></ol></section>' +
         '<div class="tv-sisi"><div id="tv-live"></div><section class="tv-kad"><h2>Kedudukan Pingat</h2><div id="tv-pingat"></div></section>' +
         '<section class="tv-kad"><h2>Keputusan Terkini</h2><div id="tv-terkini"></div></section></div></div>' +
-        '<div class="tv-selang" id="tv-selang" hidden><div id="tv-slaid"></div></div>';
+        '<div class="tv-selang" id="tv-selang" hidden><div id="tv-slaid"></div><div class="tv-qr tv-qr-besar" id="tv-qr-selang" hidden></div></div>';
     }
     detikJam();
+    renderQRTV();
     S.tukarAnimasi($('#tv-sb'), S.papanMarkahHTML(DATA.rumah));
     S.lembut($('#tv-live'), liveHTML());
     S.tukarAnimasi($('#tv-pingat'), S.pingatHTML(DATA.acara));
@@ -445,10 +446,35 @@
     S.lembut($('#info-full'), html);
   }
 
+  // ---------- Kod QR (TV): ibu bapa imbas → terus ke borang kongsi gambar ----------
+  function qrSVG(teks) {
+    if (typeof window.qrcode !== 'function') return '';
+    var q = window.qrcode(0, 'M');
+    q.addData(teks); q.make();
+    var n = q.getModuleCount(), d = '';
+    for (var y = 0; y < n; y++) for (var x = 0; x < n; x++) if (q.isDark(y, x)) d += 'M' + (x + 2) + ' ' + (y + 2) + 'h1v1h-1z';
+    return '<svg viewBox="0 0 ' + (n + 4) + ' ' + (n + 4) + '" shape-rendering="crispEdges" role="img" aria-label="Kod QR kongsi gambar"><rect width="100%" height="100%" fill="#fff"/><path d="' + d + '" fill="#0C2D52"/></svg>';
+  }
+  function urlKongsi() { return urlAwam().replace(/#.*$/, '') + '#kongsi'; }
+  function renderQRTV() {
+    var html = GALERI_KONGSI ? '<div class="tv-qr-kod">' + qrSVG(urlKongsi()) + '</div><div class="tv-qr-teks"><b>Kongsi gambar sukan</b><span>Imbas dengan kamera telefon</span></div>' : '';
+    ['#tv-qr', '#tv-qr-selang'].forEach(function (k) {
+      var el = $(k);
+      if (!el) return;
+      el.hidden = !html;
+      if (el.__html !== html) { el.__html = html; el.innerHTML = html; }
+    });
+  }
+
   // ---------- Navigasi ----------
-  var VIEWS = ['utama', 'cari', 'jadual', 'galeri', 'info', 'tv'], viewKini = null;
+  var VIEWS = ['utama', 'cari', 'jadual', 'galeri', 'info', 'tv'], viewKini = null, mintaKongsi = false;
   function tukarView() {
     var v = (location.hash || '#utama').slice(1);
+    // #kongsi (daripada kod QR): buka Galeri dan terus borang kongsi gambar
+    if (v === 'kongsi') {
+      mintaKongsi = true; v = 'galeri';
+      if (history.replaceState) history.replaceState(null, '', '#galeri');
+    }
     if (VIEWS.indexOf(v) < 0) v = 'utama';
     var tukar = function () {
       VIEWS.forEach(function (x) { $('#v-' + x).hidden = x !== v; });
@@ -462,7 +488,7 @@
     // Peralihan lembut antara tab (kecuali kali pertama dan mod TV)
     if (viewKini && viewKini !== v && v !== 'tv' && viewKini !== 'tv') S.peralihan(tukar); else tukar();
     viewKini = v;
-    if (v === 'galeri') { renderGaleri(); if (Date.now() - galeriMasa > 30000) muatGaleri(); }
+    if (v === 'galeri') { renderGaleri(); if (Date.now() - galeriMasa > 30000) muatGaleri(); else bukaKongsiDiminta(); }
     if (v === 'cari') setTimeout(function () { var i = $('#cari-input'); if (i && !i.value) i.focus(); }, 50);
   }
 
@@ -476,6 +502,8 @@
       GALERI_KONGSI = !!(d && d.kongsi);
       galeriMasa = Date.now();
       renderGaleri();
+      renderQRTV();
+      bukaKongsiDiminta();
       if (DATA && document.body.classList.contains('mod-tv')) renderTV();
     }).catch(function () { if (!GALERI) { GALERI = []; renderGaleri(); } });
   }
@@ -557,6 +585,11 @@
       '<p id="hantar-ralat" class="hantar-ralat" hidden></p>' +
       '<button type="submit" class="btn btn-dark" id="hantar-btn" disabled>Hantar gambar</button></form>';
     if (!d.open) { if (d.showModal) d.showModal(); else d.setAttribute('open', ''); }
+  }
+  function bukaKongsiDiminta() {
+    if (!mintaKongsi || !GALERI) return;
+    mintaKongsi = false;
+    if (GALERI_KONGSI) setTimeout(bukaKongsiGambar, 350);
   }
   function tutupKongsiGambar() { var d = $('#hantar-dialog'); if (d && d.open) d.close(); }
   function kemasHantar() {
