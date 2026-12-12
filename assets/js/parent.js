@@ -462,16 +462,19 @@
     // Peralihan lembut antara tab (kecuali kali pertama dan mod TV)
     if (viewKini && viewKini !== v && v !== 'tv' && viewKini !== 'tv') S.peralihan(tukar); else tukar();
     viewKini = v;
-    if (v === 'galeri') renderGaleri();
+    if (v === 'galeri') { renderGaleri(); if (Date.now() - galeriMasa > 30000) muatGaleri(); }
     if (v === 'cari') setTimeout(function () { var i = $('#cari-input'); if (i && !i.value) i.focus(); }, 50);
   }
 
   // ---------- GALERI (folder Google Drive "Galeri Sukan 2027") ----------
-  var GALERI = null, slaidGaleri = null, slaidMini = null, slaidPenuh = null, slaidTV = null;
+  var galeriMasa = 0;
+  var GALERI = null, GALERI_KONGSI = false, slaidGaleri = null, slaidMini = null, slaidPenuh = null, slaidTV = null;
   function muatGaleri() {
     if (!API.galeri) return Promise.resolve();
     return API.galeri().then(function (d) {
       GALERI = (d && d.gambar) || [];
+      GALERI_KONGSI = !!(d && d.kongsi);
+      galeriMasa = Date.now();
       renderGaleri();
       if (DATA && document.body.classList.contains('mod-tv')) renderTV();
     }).catch(function () { if (!GALERI) { GALERI = []; renderGaleri(); } });
@@ -491,21 +494,30 @@
     }
     var isi = $('#galeri-isi');
     if (!isi || viewKini !== 'galeri') return;
+    var cta = GALERI_KONGSI ? '<button type="button" class="card gl-cta" data-kongsi-gambar>' + IKON_MUAT + '<span><strong>Kongsi gambar anda</strong>' +
+      '<span>Ada gambar menarik hari ini? Hantar di sini. Gambar disemak oleh sekolah sebelum dipaparkan.</span></span></button>' : '';
     if (!ada) {
+      isi.__kunci = null; slaidGaleri = null;
       S.lembut(isi, '<div class="card gl-kosong"><div class="gl-kosong-ikon" aria-hidden="true">' + IKON_KAMERA + '</div>' +
-        '<h2>Galeri akan dikemas kini</h2><p class="note">Gambar-gambar Hari Sukan 2027 akan dimuat naik di sini. Nantikan!</p></div>');
+        '<h2>Galeri akan dikemas kini</h2><p class="note">Gambar-gambar Hari Sukan 2027 akan dimuat naik di sini. Nantikan!</p></div>' + cta);
       return;
     }
     var kunci = GALERI.map(function (g) { return g.id; }).join(',');
-    if (isi.__kunci !== kunci) {
-      isi.__kunci = kunci;
+    if (isi.__kunci === kunci) return;
+    if (!slaidGaleri || !$('#gl-slaid')) {
       isi.__html = null;
-      isi.innerHTML = '<div class="gl-utama"><div id="gl-slaid"></div></div>' +
-        '<div class="card-head gl-kepala"><h2>Semua gambar</h2><span class="updated">' + GALERI.length + ' gambar · tekan untuk besarkan</span></div>' +
-        window.Galeri.gridHTML(GALERI);
+      isi.innerHTML = '<div class="gl-utama"><div id="gl-slaid"></div></div><div id="gl-cta"></div>' +
+        '<div class="card-head gl-kepala"><h2>Semua gambar</h2><span class="updated" id="gl-bil"></span></div><div id="gl-senarai"></div>';
       slaidGaleri = window.Galeri.Slaid($('#gl-slaid'), { penuh: bukaPenuh, label: 'Slaid galeri' });
-      slaidGaleri.set(GALERI);
     }
+    // Gambar baharu: grid kekal, hanya gambar baharu masuk dengan animasi; slaid terus ke gambar terbaru
+    var kenal = null;
+    if (isi.__kunci) { kenal = {}; isi.__kunci.split(',').forEach(function (id) { kenal[id] = 1; }); }
+    isi.__kunci = kunci;
+    $('#gl-cta').innerHTML = cta;
+    $('#gl-bil').textContent = GALERI.length + ' gambar · tekan untuk besarkan';
+    $('#gl-senarai').innerHTML = window.Galeri.gridHTML(GALERI, kenal);
+    slaidGaleri.set(GALERI);
   }
   function bukaPenuh(n) {
     var d = $('#galeri-dialog');
@@ -526,6 +538,92 @@
     if (slaidPenuh) slaidPenuh.jeda(true);
     if (slaidGaleri) slaidGaleri.jeda(false);
   }
+  var IKON_MUAT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>';
+
+  // ---------- Ibu bapa hantar gambar (disemak sekolah sebelum keluar) ----------
+  var pilihanGambar = [];
+  function bukaKongsiGambar() {
+    var d = $('#hantar-dialog');
+    pilihanGambar = [];
+    d.innerHTML = '<div class="kg-kepala"><h2>Kongsi gambar anda</h2><button type="button" class="sheet-tutup" data-tutup-hantar aria-label="Tutup">✕</button></div>' +
+      '<form id="hantar-form" class="hantar-isi">' +
+      '<label class="hantar-pilih" for="hantar-fail">' + IKON_MUAT + '<strong>Pilih gambar</strong><span>Maksimum 5 gambar sekali hantar</span></label>' +
+      '<input id="hantar-fail" type="file" accept="image/*" multiple hidden>' +
+      '<div id="hantar-pratonton" class="hantar-pratonton"></div>' +
+      '<label class="medan"><span>Nama anda (pilihan)</span><input id="hantar-nama" maxlength="40" placeholder="Contoh: Ibu Aisyah"></label>' +
+      '<label class="medan"><span>Keterangan (pilihan)</span><input id="hantar-tajuk" maxlength="80" placeholder="Contoh: Larian 100m Kat. C"></label>' +
+      '<label class="hantar-setuju"><input type="checkbox" id="hantar-setuju"><span>Saya setuju gambar ini dipaparkan kepada umum di web sekolah, dan gambar ini sesuai untuk dikongsi.</span></label>' +
+      '<p class="note">Semua gambar disemak oleh pihak sekolah sebelum dipaparkan dalam galeri.</p>' +
+      '<p id="hantar-ralat" class="hantar-ralat" hidden></p>' +
+      '<button type="submit" class="btn btn-dark" id="hantar-btn" disabled>Hantar gambar</button></form>';
+    if (!d.open) { if (d.showModal) d.showModal(); else d.setAttribute('open', ''); }
+  }
+  function tutupKongsiGambar() { var d = $('#hantar-dialog'); if (d && d.open) d.close(); }
+  function kemasHantar() {
+    var btn = $('#hantar-btn');
+    if (!btn) return;
+    btn.disabled = !pilihanGambar.length || !$('#hantar-setuju').checked;
+    btn.textContent = pilihanGambar.length ? 'Hantar ' + pilihanGambar.length + ' gambar' : 'Hantar gambar';
+  }
+  // Kecilkan gambar dalam telefon (maks 1920px, JPEG) supaya cepat dihantar
+  function kecilkan(fail) {
+    return new Promise(function (ok, gagal) {
+      var u = URL.createObjectURL(fail), img = new Image();
+      img.onload = function () {
+        var w = img.naturalWidth, h = img.naturalHeight, k = Math.min(1, 1920 / Math.max(w, h));
+        var c = document.createElement('canvas');
+        c.width = Math.round(w * k); c.height = Math.round(h * k);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(u);
+        ok(c.toDataURL('image/jpeg', 0.85));
+      };
+      img.onerror = function () { URL.revokeObjectURL(u); gagal(new Error('Format gambar ini tidak disokong. Pilih gambar JPG atau PNG.')); };
+      img.src = u;
+    });
+  }
+  function tambahGambar(files) {
+    var ralat = $('#hantar-ralat');
+    ralat.hidden = true;
+    var baki = 5 - pilihanGambar.length;
+    var senarai = Array.prototype.slice.call(files || []).filter(function (f) { return /^image\//.test(f.type) || /\.(jpe?g|png|heic|webp)$/i.test(f.name); });
+    if (senarai.length > baki) { ralat.hidden = false; ralat.textContent = 'Maksimum 5 gambar sekali hantar.'; senarai = senarai.slice(0, baki); }
+    Promise.all(senarai.map(function (f) {
+      return kecilkan(f).then(function (data) { pilihanGambar.push({ data: data }); }, function (e) { ralat.hidden = false; ralat.textContent = e.message; });
+    })).then(function () {
+      $('#hantar-pratonton').innerHTML = pilihanGambar.map(function (g, x) {
+        return '<figure class="hp-item" data-hp="' + x + '"><img src="' + g.data + '" alt=""><button type="button" class="hp-buang" data-hp-buang="' + x + '" aria-label="Buang">✕</button><i></i></figure>';
+      }).join('');
+      kemasHantar();
+    });
+  }
+  function hantarSemua() {
+    var nama = $('#hantar-nama').value, tajuk = $('#hantar-tajuk').value, btn = $('#hantar-btn'), ralat = $('#hantar-ralat');
+    btn.disabled = true; btn.textContent = 'Menghantar…'; ralat.hidden = true;
+    $('#hantar-form').classList.add('menghantar');
+    var berjaya = 0, x = 0;
+    function seterusnya() {
+      if (x >= pilihanGambar.length) return Promise.resolve();
+      var i = x++, el = $('[data-hp="' + i + '"]');
+      if (el) el.classList.add('naik');
+      return API.kongsiGambar({ gambar: pilihanGambar[i].data, nama: nama, tajuk: tajuk }).then(function () {
+        berjaya++; if (el) { el.classList.toggle('naik', false); el.classList.add('siap'); }
+        return seterusnya();
+      }, function (e) {
+        if (el) { el.classList.toggle('naik', false); el.classList.add('gagal'); }
+        ralat.hidden = false; ralat.textContent = e.message;
+        return seterusnya();
+      });
+    }
+    seterusnya().then(function () {
+      if (!berjaya) { btn.disabled = false; btn.textContent = 'Cuba hantar semula'; $('#hantar-form').classList.toggle('menghantar', false); return; }
+      setTimeout(function () {
+        $('#hantar-dialog').innerHTML = '<div class="hantar-siap"><div class="hs-tanda" aria-hidden="true"><svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="24"/><path d="M15 27l7 7 15-16"/></svg></div>' +
+          '<h2>Terima kasih!</h2><p>' + berjaya + ' gambar diterima. Gambar akan dipaparkan dalam galeri selepas disemak oleh pihak sekolah.</p>' +
+          '<button type="button" class="btn btn-dark" data-tutup-hantar>Selesai</button></div>';
+      }, 500);
+    });
+  }
+
   var IKON_KAMERA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l1.5-2h7L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/></svg>';
 
   // ---------- Panggilan: popup bila acara anak dipanggil ----------
@@ -617,6 +715,7 @@
     if (e.target === d) { tutupRumah(); return; }
     if (e.target === $('#kongsi-dialog')) { tutupKongsi(); return; }
     if (e.target === $('#galeri-dialog')) { tutupPenuh(); return; }
+    if (e.target === $('#hantar-dialog') && !document.querySelector('#hantar-form.menghantar')) { tutupKongsiGambar(); return; }
     if (e.target.closest && e.target.closest('#tv-selang')) { tvSelang(false); return; }
     var row = e.target.closest('#scoreboard .sb-row, #pingat tr[data-id]');
     if (row && DATA) bukaRumah(row.getAttribute('data-id'));
@@ -632,6 +731,15 @@
     if (t.hasAttribute('data-tutup-rumah')) { tutupRumah(); return; }
     if (t.hasAttribute('data-tutup-kongsi')) { tutupKongsi(); return; }
     if (t.hasAttribute('data-tutup-galeri')) { tutupPenuh(); return; }
+    if (t.hasAttribute('data-kongsi-gambar')) { bukaKongsiGambar(); return; }
+    if (t.hasAttribute('data-tutup-hantar')) { tutupKongsiGambar(); return; }
+    if (t.hasAttribute('data-hp-buang')) {
+      pilihanGambar.splice(+t.getAttribute('data-hp-buang'), 1);
+      $('#hantar-pratonton').innerHTML = pilihanGambar.map(function (g, x) {
+        return '<figure class="hp-item" data-hp="' + x + '"><img src="' + g.data + '" alt=""><button type="button" class="hp-buang" data-hp-buang="' + x + '" aria-label="Buang">✕</button><i></i></figure>';
+      }).join('');
+      kemasHantar(); return;
+    }
     if (t.hasAttribute('data-gi')) { bukaPenuh(+t.getAttribute('data-gi')); return; }
     if (t.hasAttribute('data-tv-galeri')) { tvSelang(true); return; }
     if (t.hasAttribute('data-kongsi-fail') && gambarFail) {
@@ -676,6 +784,11 @@
   });
   document.addEventListener('submit', function (e) {
     if (e.target.id === 'cari-form') { e.preventDefault(); clearTimeout(tCari); jalankanCari($('#cari-input').value); }
+    if (e.target.id === 'hantar-form') { e.preventDefault(); if (pilihanGambar.length && $('#hantar-setuju').checked) hantarSemua(); }
+  });
+  document.addEventListener('change', function (e) {
+    if (e.target.id === 'hantar-fail') { tambahGambar(e.target.files); e.target.value = ''; }
+    if (e.target.id === 'hantar-setuju') kemasHantar();
   });
   document.addEventListener('input', function (e) {
     if (e.target.id === 'cari-input') {
@@ -706,5 +819,5 @@
   document.addEventListener('amaran:ubah', function () { if (DATA) renderSemua(); muatAcaraAnak(); });
   document.addEventListener('panggilan:push', function () { muatAcaraAnak().then(muat); });
   // Kembali ke laman (buka semula telefon): terus muat data terkini
-  document.addEventListener('visibilitychange', function () { if (!document.hidden && DATA) muat(); });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && DATA) { muat(); if (Date.now() - galeriMasa > 30000) muatGaleri(); } });
 })();

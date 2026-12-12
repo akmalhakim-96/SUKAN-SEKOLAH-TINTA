@@ -152,6 +152,21 @@ yang tidak sepadan dipapar penuh di tengah atas latar kabur gambar yang sama (ti
 kepala terpotong), dan dua gambar potret berturut-turut dipapar berpasangan di skrin lebar.
 Hanya gambar (JPG, PNG, HEIC, WebP); video tidak dipaparkan.
 
+### Ibu bapa hantar gambar (disemak dahulu)
+
+Dalam tab Galeri ada butang **Kongsi gambar anda**. Ibu bapa pilih hingga 5 gambar (dikecilkan dalam
+telefon, maks 1920px), isi nama dan keterangan jika mahu, dan tanda setuju gambar dipapar kepada umum.
+
+1. Gambar masuk folder **Galeri Sukan 2027 · Menunggu semakan** (dicipta sendiri di sebelah folder galeri,
+   bukan di dalamnya, jadi tidak boleh dilihat awam; ID dalam `GALERI_MENUNGGU`).
+2. Group Telegram menerima gambar itu dengan butang **✅ Papar** dan **🗑 Buang**. Sir Akmal dan AJK
+   (`TELEGRAM_AJK`) boleh tekan. Papar → fail dipindah ke folder galeri dan keluar di web dalam masa
+   kira-kira 1–2 minit, dengan animasi masuk. Buang → fail ke Trash.
+3. Tanpa Telegram: Sir boleh seret sendiri fail dari folder "Menunggu semakan" ke folder galeri.
+
+Tutup ciri ini: tab **TETAPAN** › tambah baris `KONGSI GAMBAR IBU BAPA` = `TIDAK` (butang hilang dari web).
+Had: 80 gambar setiap 10 minit, dan 150 gambar menunggu semakan.
+
 Jika akaun sekolah menghalang perkongsian ke luar, `pasangGaleri` memberi amaran. Pilihan: guna folder
 dalam akaun Gmail peribadi (Share › Anyone with the link · Viewer, dan kongsi kepada akaun pemilik skrip
 sebagai Editor), kemudian letak ID folder itu dalam Script Properties `GALERI_FOLDER` dan jalankan `pasangGaleri` semula.

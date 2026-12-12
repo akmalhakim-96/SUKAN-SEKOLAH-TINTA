@@ -23,6 +23,7 @@
   // MOD CONTOH — perubahan admin disimpan dalam pelayar ini sahaja
   // =========================================================
   var KUNCI = 'sukan_demo_v3';
+  var DEMO_KONGSI = [];
   var DEMO_ADMIN = 'DEMO-ADMIN', DEMO_GOD = 'DEMO-GOD';
 
   function simpan() {
@@ -137,9 +138,17 @@
     // Galeri contoh: gambar rekaan (pelbagai saiz potret / landskap)
     galeri: function () {
       var tajuk = ['Larian 100m', 'Juara Lompat Jauh', 'Perbarisan rumah', 'Tarik tali', 'Sorakan penyokong', 'Garisan penamat', 'Penyampaian pingat', ''];
-      return Promise.resolve({ ada: true, contoh: true, gambar: tajuk.map(function (t, i) {
+      var asal = tajuk.map(function (t, i) {
         return { id: 'demo:assets/img/contoh/galeri-' + (i + 1) + '.svg', tajuk: t, t: Date.now() - i * 600000 };
-      }) });
+      });
+      return Promise.resolve({ ada: true, kongsi: true, contoh: true, gambar: DEMO_KONGSI.filter(function (g) { return g.lulus; }).concat(asal) });
+    },
+    // Mod contoh: gambar "diluluskan" sendiri selepas 6 saat (sebenar: Sir/AJK tekan Papar di Telegram)
+    kongsiGambar: function (o) {
+      var g = { id: 'demo:' + o.gambar, tajuk: o.tajuk || '', oleh: o.nama || '', t: Date.now(), lulus: false };
+      DEMO_KONGSI.unshift(g);
+      setTimeout(function () { g.lulus = true; }, 6000);
+      return new Promise(function (ok) { setTimeout(function () { ok({ ok: true, menunggu: true }); }, 700); });
     },
     // Data awam (ibu bapa & guru): hanya keputusan RASMI
     awam: function () {
@@ -286,6 +295,7 @@
     awam: function () { return get({ action: 'awam' }); },
     cari: function (q) { return get({ action: 'cari', q: q }); },
     galeri: function () { return get({ action: 'galeri' }); },
+    kongsiGambar: function (o) { return post({ action: 'kongsiGambar', gambar: o.gambar, nama: o.nama || '', tajuk: o.tajuk || '' }); },
     guru: function (kod, rumah) { return post({ action: 'guru', kod: kod, rumah: rumah || '' }); },
     admin: function (kod) { return post({ action: 'admin', kod: kod }); },
     statusAcara: function (kod, no, status) { return post({ action: 'statusAcara', kod: kod, no: no, status: status }); },

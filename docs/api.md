@@ -71,6 +71,14 @@ Senarai gambar dalam folder `GALERI_FOLDER` (cache 2 minit), terbaru dahulu, mak
 `https://lh3.googleusercontent.com/d/<id>=w<lebar>` (ganti: `https://drive.google.com/thumbnail?id=<id>&sz=w<lebar>`).
 Hanya `image/*`; fail dalam Trash atau bernama `_…` diabaikan. Tajuk = Description fail, atau nama fail tanpa sambungan.
 
+## POST `{ action: "kongsiGambar", gambar, nama, tajuk }`
+
+Ibu bapa hantar satu gambar (`gambar` = data URL JPEG, dikecilkan dalam pelayar). Disimpan dalam folder
+`GALERI_MENUNGGU` dan dihantar ke group Telegram dengan butang `GP|<id>` (papar: pindah ke `GALERI_FOLDER`)
+dan `GB|<id>` (buang: Trash), untuk Sir dan AJK. Jawapan: `{ ok: true, menunggu: true }`.
+Ditutup jika TETAPAN `KONGSI GAMBAR IBU BAPA` = `TIDAK` (`galeri` memulangkan `kongsi: false`).
+Item galeri boleh ada `oleh` (nama pengirim).
+
 ## GET `?action=cari&q=…`
 
 Minimum 3 huruf. Pulangkan **paling banyak 5** murid.

@@ -106,9 +106,11 @@
     }
     function htmlTajuk(f) {
       var t = f.g.map(function (g) { return g.tajuk; }).filter(Boolean).join(' · ');
+      var oleh = f.g.map(function (g) { return g.oleh; }).filter(Boolean).join(', ');
       var kata = t ? t.split(/\s+/) : [];
       return '<span class="sl-k">' + esc(opsyen.kicker || 'Galeri Sukan 2027') + '</span>' +
-        (kata.length ? '<strong>' + kata.map(function (k, x) { return '<span style="--d:' + (0.25 + x * 0.06).toFixed(2) + 's">' + esc(k) + '</span>'; }).join(' ') + '</strong>' : '');
+        (kata.length ? '<strong>' + kata.map(function (k, x) { return '<span style="--d:' + (0.25 + x * 0.06).toFixed(2) + 's">' + esc(k) + '</span>'; }).join(' ') + '</strong>' : '') +
+        (oleh ? '<em class="sl-oleh">📷 ' + esc(oleh) + '</em>' : '');
     }
 
     function papar(n, arah) {
@@ -219,12 +221,13 @@
   };
 
   // Grid "semua gambar": ikut bentuk asal gambar (lajur seperti Pinterest)
-  function gridHTML(list) {
+  function gridHTML(list, kenal) {
     return '<div class="gl-grid">' + list.map(function (g, x) {
-      return '<button type="button" class="gl-item" data-gi="' + x + '" style="--d:' + Math.min(x, 12) * 0.04 + 's">' +
+      var lama = kenal && kenal[g.id], baru = kenal && !lama;
+      return '<button type="button" class="gl-item' + (lama ? ' ada' : '') + (baru ? ' baru' : '') + '" data-gi="' + x + '" style="--d:' + (kenal ? 0 : Math.min(x, 12) * 0.04) + 's">' +
         '<img loading="lazy" decoding="async" src="' + esc(url(g, 600)) + '" alt="' + esc(g.tajuk || 'Gambar ' + (x + 1)) + '"' +
         ' onload="this.parentNode.classList.add(\'ada\')" onerror="if(!this.dataset.g&&this.src.indexOf(\'lh3.\')>0){this.dataset.g=1;this.src=\'' + (String(g.id).indexOf('demo:') ? esc(urlGanti(g, 600)) : '') + '\'}else{this.parentNode.hidden=true}">' +
-        (g.tajuk ? '<span>' + esc(g.tajuk) + '</span>' : '') + '</button>';
+        (g.tajuk || g.oleh ? '<span>' + esc(g.tajuk || '') + (g.oleh ? '<small>📷 ' + esc(g.oleh) + '</small>' : '') + '</span>' : '') + '</button>';
     }).join('') + '</div>';
   }
 

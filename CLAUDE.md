@@ -50,6 +50,9 @@ token Telegram. Semua dalam Apps Script Script Properties. Data contoh mesti nam
 - Galeri foto (permintaan Sir Akmal): folder Drive "Galeri Sukan 2027" (dicipta `pasangGaleri()`, ID dalam
   Script Properties GALERI_FOLDER, dikongsi Anyone with link · Viewer). Muat naik → keluar di web dalam 2 minit
   sebagai slaid (Ken Burns, potret/landskap disusun sendiri, latar kabur) + grid. TV: selingan galeri setiap 90 saat.
+- Ibu bapa boleh hantar gambar (keputusan Sir Akmal) tetapi WAJIB disemak: masuk folder "Menunggu semakan"
+  (bukan awam) → Telegram ✅ Papar / 🗑 Buang (Sir + AJK) → baru keluar di galeri. TETAPAN
+  "KONGSI GAMBAR IBU BAPA" = TIDAK untuk tutup.
 - Rupa "liquid glass" ala Apple (permintaan Sir Akmal): latar aurora, kad kaca kabur, menu kapsul terapung,
   semua perubahan beralih lembut (S.lembut, View Transitions). Hormati "kurangkan gerakan/ketelusan".
 

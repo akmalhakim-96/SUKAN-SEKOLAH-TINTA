@@ -108,7 +108,9 @@ function tetapan_() {
     hadAcara: n('HAD ACARA SETIAP MURID', 0),
     autoMinit: n('AUTO RASMI (MINIT)', 30),
     autoSedia: Math.max(0, Math.min(5, n('AUTO SEDIA (ACARA)', 1))),
-    padanan: n('PADANAN NAMA AUTO (%)', 90) / 100
+    padanan: n('PADANAN NAMA AUTO (%)', 90) / 100,
+    // Ibu bapa boleh hantar gambar ke galeri (disemak dahulu di Telegram). Tulis TIDAK untuk tutup.
+    kongsiGambar: !/^(TIDAK|NO|0|TUTUP|OFF)$/i.test(String(m['KONGSI GAMBAR IBU BAPA'] == null ? '' : m['KONGSI GAMBAR IBU BAPA']).trim())
   };
 }
 
@@ -845,6 +847,7 @@ function doPost(e) {
       case 'langgan': return json_(langgan_(b));
       case 'hentiLanggan': return json_(hentiLanggan_(b));
       case 'ujiAmaran': return json_(ujiAmaran_(b));
+      case 'kongsiGambar': return json_(kongsiGambar_(b));
       case 'admin': semakAdmin_(b); return json_(adminMurid_());
       case 'statusAcara': semakAdmin_(b); return json_(statusAcara_(b));
       case 'keputusan': semakAdmin_(b); return json_(hantarKeputusan_(b));
@@ -1408,6 +1411,16 @@ function prosesUpdate_(u) {
   const chat = String(prop_('TELEGRAM_CHAT_ID') || ''), sir = sirTg_();
   if (u.callback_query) {
     const q = u.callback_query;
+    const pg = String(q.data || '').split('|');
+    if (pg[0] === 'GP' || pg[0] === 'GB') {   // gambar ibu bapa: Sir atau AJK
+      const oid = String((q.from && q.from.id) || '');
+      if (!oid || (oid !== sir && ajkTg_().indexOf(oid) < 0)) { tg_('answerCallbackQuery', { callback_query_id: q.id, text: 'Hanya Sir Akmal dan AJK.' }); return; }
+      const h = putusGambar_(pg[0], pg[1], oid === sir ? 'Sir Akmal' : String((q.from.first_name || q.from.username || 'AJK')).slice(0, 40));
+      tg_('answerCallbackQuery', { callback_query_id: q.id, text: h.pendek });
+      if (q.message) tg_('editMessageCaption', { chat_id: q.message.chat.id, message_id: q.message.message_id, parse_mode: 'HTML',
+        caption: esc_(String(q.message.caption || '').replace(/\s*Papar dalam galeri web\?\s*$/, '')) + '\n\n<b>' + esc_(h.teks) + '</b>', reply_markup: { inline_keyboard: [] } });
+      return;
+    }
     if (!sir || String(q.from && q.from.id) !== sir) { tg_('answerCallbackQuery', { callback_query_id: q.id, text: 'Tiada kebenaran.' }); return; }
     const p = String(q.data || '').split('|');
     if (p[0] !== 'L' && p[0] !== 'G') { tg_('answerCallbackQuery', { callback_query_id: q.id }); return; }
@@ -1963,10 +1976,15 @@ function galeri_() {
       while (it.hasNext() && g.length < 400) {
         const x = it.next();
         if (!/^image\//.test(x.getMimeType()) || /^_/.test(x.getName()) || x.isTrashed()) continue;
-        g.push({ id: x.getId(), tajuk: tajukGambar_(x), t: x.getDateCreated().getTime() });
+        const oleh = (x.getName().match(/^Kongsi · (.+?) · \d{8}/) || [])[1];
+        const item = { id: x.getId(), tajuk: tajukGambar_(x), t: x.getDateCreated().getTime() };
+        if (oleh && oleh !== 'Ibu bapa') item.oleh = oleh;
+        g.push(item);
       }
       g.sort((a, b) => b.t - a.t);
-      o = { ada: true, gambar: g.slice(0, 300) };
+      let kongsi = false;
+      try { kongsi = tetapan_().kongsiGambar; } catch (e) { /* tiada tab TETAPAN */ }
+      o = { ada: true, kongsi: kongsi, gambar: g.slice(0, 300) };
     } catch (e) {
       console.error('Galeri: ' + e.message);
     }
@@ -1979,6 +1997,7 @@ function galeri_() {
 function tajukGambar_(x) {
   const d = String(x.getDescription() || '').trim();
   if (d) return d.slice(0, 120);
+  if (/^Kongsi · /.test(x.getName())) return '';
   const n = x.getName().replace(/\.[a-z0-9]{2,5}$/i, '').replace(/[_]+/g, ' ').replace(/\s+/g, ' ').trim();
   // Nama automatik kamera/telefon → tiada tajuk
   if (/^(img|pxl|dsc|dcim|mvimg|photo|image|screenshot|whatsapp|signal|telegram|\d)/i.test(n)) return '';
@@ -2020,4 +2039,70 @@ function pasangGaleri() {
     '• Guru lain boleh tolong: Share folder kepada mereka sebagai Editor.\n' +
     '• Sembunyi gambar: buang ke Trash, atau tukar nama fail supaya bermula dengan _ (garis bawah).\n' +
     '• Tajuk gambar: isi Description fail di Drive (contoh: Larian 100m Kat. C).');
+}
+
+// ---------- Gambar daripada ibu bapa: masuk folder "menunggu", disemak di Telegram ----------
+function folderMenunggu_() {
+  const id = prop_('GALERI_MENUNGGU');
+  if (id) { try { const f = DriveApp.getFolderById(id); if (!f.isTrashed()) return f; } catch (e) { /* cipta semula */ } }
+  const galeri = DriveApp.getFolderById(prop_('GALERI_FOLDER'));
+  // Di sebelah folder galeri (BUKAN di dalamnya) supaya tidak terdedah melalui pautan galeri
+  const induk = galeri.getParents();
+  const f = (induk.hasNext() ? induk.next() : DriveApp.getRootFolder()).createFolder(GALERI_NAMA + ' · Menunggu semakan');
+  setProp_('GALERI_MENUNGGU', f.getId());
+  return f;
+}
+function teksPendek_(s, n) { return String(s == null ? '' : s).replace(/<[^>]*>/g, '').replace(/[\u0000-\u001f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n); }
+
+function kongsiGambar_(b) {
+  if (!prop_('GALERI_FOLDER')) throw ralat_('Galeri belum dibuka.');
+  if (!tetapan_().kongsiGambar) throw ralat_('Perkongsian gambar ditutup buat masa ini.');
+  const data = String(b.gambar || '').replace(/^data:image\/jpeg;base64,/, '');
+  if (!data || data.length > 7000000) throw ralat_('Saiz gambar terlalu besar.');
+  const bait = Utilities.base64Decode(data);
+  if (bait.length < 1500 || (bait[0] & 255) !== 0xFF || (bait[1] & 255) !== 0xD8) throw ralat_('Fail ini bukan gambar.');
+  // Had kasar supaya tidak dibanjiri: 80 gambar setiap 10 minit, 150 menunggu
+  const cache = CacheService.getScriptCache(), kBil = 'kongsi_bil', bil = Number(cache.get(kBil) || 0);
+  if (bil >= 80) throw ralat_('Terlalu banyak gambar dihantar. Cuba lagi selepas 10 minit.');
+  const folder = folderMenunggu_();
+  let menunggu = 0; const it = folder.getFiles();
+  while (it.hasNext() && menunggu < 151) { it.next(); menunggu++; }
+  if (menunggu >= 150) throw ralat_('Banyak gambar sedang menunggu semakan. Cuba sebentar lagi.');
+  cache.put(kBil, String(bil + 1), 600);
+
+  const nama = teksPendek_(b.nama, 40), tajuk = teksPendek_(b.tajuk, 80);
+  const masa = Utilities.formatDate(new Date(), TZ, 'yyyyMMdd-HHmmss');
+  const blob = Utilities.newBlob(bait, 'image/jpeg', 'Kongsi · ' + (nama || 'Ibu bapa') + ' · ' + masa + '.jpg');
+  const f = folder.createFile(blob);
+  if (tajuk) f.setDescription(tajuk);
+  log_('IBU BAPA (web)', 'Kongsi gambar', f.getName());
+
+  const chat = prop_('TELEGRAM_CHAT_ID');
+  if (chat && prop_('TELEGRAM_TOKEN')) {
+    tg_('sendPhoto', {
+      chat_id: String(chat), photo: blob, parse_mode: 'HTML',
+      caption: '📷 <b>Gambar daripada ibu bapa</b>\n' + (tajuk ? esc_(tajuk) + '\n' : '') + 'Oleh: ' + esc_(nama || '(tidak dinyatakan)') + '\n\nPapar dalam galeri web?',
+      reply_markup: JSON.stringify({ inline_keyboard: [[{ text: '✅ Papar', callback_data: 'GP|' + f.getId() }, { text: '🗑 Buang', callback_data: 'GB|' + f.getId() }]] })
+    });
+  }
+  return { ok: true, menunggu: true };
+}
+
+/** Butang Telegram: GP = papar (pindah ke folder galeri), GB = buang (Trash). */
+function putusGambar_(jenis, id, siapa) {
+  let f;
+  try { f = DriveApp.getFileById(id); } catch (e) { return { pendek: 'Gambar tiada', teks: 'Gambar ini sudah tiada.' }; }
+  if (f.isTrashed()) return { pendek: 'Sudah dibuang', teks: '🗑 Sudah dibuang.' };
+  const galeriId = prop_('GALERI_FOLDER');
+  const diGaleri = (() => { const p = f.getParents(); while (p.hasNext()) if (p.next().getId() === galeriId) return true; return false; })();
+  if (jenis === 'GP') {
+    if (!diGaleri) f.moveTo(DriveApp.getFolderById(galeriId));
+    CacheService.getScriptCache().remove('galeri');
+    log_(siapa + ' (Telegram)', 'Papar gambar ibu bapa', f.getName());
+    return { pendek: 'Dipapar dalam galeri', teks: '✅ Dipapar dalam galeri oleh ' + siapa };
+  }
+  f.setTrashed(true);
+  if (diGaleri) CacheService.getScriptCache().remove('galeri');
+  log_(siapa + ' (Telegram)', 'Buang gambar ibu bapa', f.getName());
+  return { pendek: 'Dibuang', teks: '🗑 Dibuang oleh ' + siapa };
 }
