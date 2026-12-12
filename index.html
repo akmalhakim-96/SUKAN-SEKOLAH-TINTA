@@ -15,6 +15,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@700;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://lh3.googleusercontent.com">
 <link rel="stylesheet" href="assets/css/style.css">
 </head>
 <body>
@@ -66,6 +67,10 @@
           <span><strong>Cari nama anak</strong><span>Lihat acara, masa dan keputusan</span></span>
         </a>
         <div id="terkini"></div>
+        <div id="galeri-mini" class="card kad-galeri" hidden>
+          <div class="card-head"><h2>Galeri</h2><a class="updated" href="#galeri"><span id="gl-mini-kira"></span> · Lihat semua ›</a></div>
+          <div id="gl-mini" class="gl-mini"></div>
+        </div>
         <div id="info-mini"></div>
       </div>
     </div>
@@ -90,6 +95,12 @@
     <div id="jadual-list"></div>
   </section>
 
+  <!-- GALERI -->
+  <section id="v-galeri" class="view" aria-labelledby="h-galeri" hidden>
+    <h1 id="h-galeri" class="view-title">Galeri</h1>
+    <div id="galeri-isi"><p class="empty">Memuatkan gambar…</p></div>
+  </section>
+
   <!-- PAPARAN TV / PROJEKTOR -->
   <section id="v-tv" class="view" aria-label="Paparan skrin besar" hidden>
     <div id="tv"></div>
@@ -106,6 +117,7 @@
 
 <dialog id="kongsi-dialog" class="rumah-dialog kongsi-dialog" aria-label="Kongsi papan markah"></dialog>
 <dialog id="rumah-dialog" class="rumah-dialog" aria-labelledby="rd-tajuk"></dialog>
+<dialog id="galeri-dialog" class="galeri-dialog" aria-label="Galeri skrin penuh"></dialog>
 
 <footer class="foot"><strong>Unit Kokurikulum Sekolah Tinta</strong><br>Hari Sukan 2027 · The 4 Jewels</footer>
 
@@ -122,6 +134,10 @@
     <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 10h16M9 3v4M15 3v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
     <span>Jadual</span>
   </a>
+  <a href="#galeri" data-tab="galeri">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="9" cy="10" r="1.8" fill="currentColor"/><path d="M4 17l5-4.5 3.5 3 3-2.5 4.5 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+    <span>Galeri</span>
+  </a>
   <a href="#info" data-tab="info">
     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 11v5M12 8h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
     <span>Info</span>
@@ -135,6 +151,7 @@
 <script src="assets/js/amaran.js"></script>
 <script src="assets/js/panggilan.js"></script>
 <script src="assets/js/gambar.js"></script>
+<script src="assets/js/slaid.js"></script>
 <script src="assets/js/parent.js"></script>
 </body>
 </html>

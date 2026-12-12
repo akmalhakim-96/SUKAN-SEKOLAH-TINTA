@@ -134,6 +134,13 @@
   }
 
   var demo = {
+    // Galeri contoh: gambar rekaan (pelbagai saiz potret / landskap)
+    galeri: function () {
+      var tajuk = ['Larian 100m', 'Juara Lompat Jauh', 'Perbarisan rumah', 'Tarik tali', 'Sorakan penyokong', 'Garisan penamat', 'Penyampaian pingat', ''];
+      return Promise.resolve({ ada: true, contoh: true, gambar: tajuk.map(function (t, i) {
+        return { id: 'demo:assets/img/contoh/galeri-' + (i + 1) + '.svg', tajuk: t, t: Date.now() - i * 600000 };
+      }) });
+    },
     // Data awam (ibu bapa & guru): hanya keputusan RASMI
     awam: function () {
       var d = dataPenuh();
@@ -278,6 +285,7 @@
   var sebenar = {
     awam: function () { return get({ action: 'awam' }); },
     cari: function (q) { return get({ action: 'cari', q: q }); },
+    galeri: function () { return get({ action: 'galeri' }); },
     guru: function (kod, rumah) { return post({ action: 'guru', kod: kod, rumah: rumah || '' }); },
     admin: function (kod) { return post({ action: 'admin', kod: kod }); },
     statusAcara: function (kod, no, status) { return post({ action: 'statusAcara', kod: kod, no: no, status: status }); },

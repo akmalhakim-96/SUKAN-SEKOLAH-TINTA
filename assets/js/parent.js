@@ -27,7 +27,7 @@
   }
 
   // ---------- UTAMA ----------
-  function renderLive() { $('#live').innerHTML = liveHTML(); }
+  function renderLive() { S.lembut($('#live'), liveHTML()); }
   function liveHTML() {
     var list = DATA.acara.slice().sort(S.ikutMasa);
     var now = list.filter(function (a) { return a.status === 'berlangsung'; });
@@ -120,17 +120,17 @@
   function renderHero() {
     var i = DATA.info || {}, n = hariLagi(i.tarikhISO);
     if (sudahMula()) {   // hari sukan: banner besar diganti kad ringkas di bawah
-      $('#hero').innerHTML = '';
-      $('#info-mini').innerHTML = '<div class="card"><div class="card-head"><h2>Info ringkas</h2><a href="#info" class="updated">Info lanjut</a></div>' +
+      S.lembut($('#hero'), '');
+      S.lembut($('#info-mini'), '<div class="card"><div class="card-head"><h2>Info ringkas</h2><a href="#info" class="updated">Info lanjut</a></div>' +
         '<dl class="facts"><div><dt>Tarikh</dt><dd>' + (i.tarikh ? esc(i.tarikh) : BELUM) + '</dd></div>' +
         '<div><dt>Lokasi</dt><dd>' + (i.lokasi ? esc(i.lokasi) : BELUM) + '</dd></div></dl>' +
-        (butangPeta(i) ? '<div class="mt">' + butangPeta(i) + '</div>' : '') + '</div>';
+        (butangPeta(i) ? '<div class="mt">' + butangPeta(i) + '</div>' : '') + '</div>');
       return;
     }
-    $('#info-mini').innerHTML = '';
+    S.lembut($('#info-mini'), '');
     var detik = n == null ? '' : (n > 0 ? '<div class="hero-detik"><strong data-kira="' + n + '">' + n + '</strong><span>hari lagi</span></div>'
       : (n === 0 ? '<div class="hero-detik hari-ini"><strong>Hari ini!</strong></div>' : ''));
-    $('#hero').innerHTML = '<section class="card hero" aria-label="Hari Sukan 2027">' +
+    S.lembut($('#hero'), '<section class="card hero" aria-label="Hari Sukan 2027">' +
       '<div class="hero-atas"><div><span class="hero-kicker">' + esc(i.tema || 'Sukan Tahunan Sekolah Tinta') + '</span>' +
       '<h2 class="hero-tajuk">The 4 Jewels</h2>' +
       '<div class="hero-permata">' + S.URUTAN_RUMAH.map(function (r) { var h = S.rumah(r); return '<img src="' + h.logo + '" alt="' + h.permata + '">'; }).join('') + '</div></div>' +
@@ -138,7 +138,7 @@
       '<dl class="hero-fakta"><div><dt>Tarikh</dt><dd>' + (i.tarikh ? esc(i.tarikh) : BELUM) + '</dd></div>' +
       '<div><dt>Masa</dt><dd>' + (i.masa ? esc(i.masa) : BELUM) + '</dd></div>' +
       '<div><dt>Lokasi</dt><dd>' + (i.lokasi ? esc(i.lokasi) : BELUM) + '</dd></div></dl>' +
-      '<div class="hero-butang">' + butangPeta(i) + '<a class="btn btn-ghost btn-sm" href="#info">Info penting</a></div></section>';
+      '<div class="hero-butang">' + butangPeta(i) + '<a class="btn btn-ghost btn-sm" href="#info">Info penting</a></div></section>');
   }
 
   // ---------- Keputusan terkini (3 acara terakhir yang ada keputusan) ----------
@@ -162,7 +162,7 @@
   }
   function renderTerkini() {
     var isi = terkiniHTML(3);
-    $('#terkini').innerHTML = isi ? '<div class="card"><div class="card-head"><h2>Keputusan Terkini</h2><a class="updated" href="#jadual" data-semua-keputusan>Semua keputusan</a></div>' + isi + '</div>' : '';
+    S.lembut($('#terkini'), isi ? '<div class="card"><div class="card-head"><h2>Keputusan Terkini</h2><a class="updated" href="#jadual" data-semua-keputusan>Semua keputusan</a></div>' + isi + '</div>' : '');
   }
 
   // ---------- Butiran rumah (tekan papan markah / pingat) ----------
@@ -209,21 +209,45 @@
     if (!$('#tv-sb')) {
       $('#tv').innerHTML = '<div class="tv-kepala"><span class="logo-chip"><img src="assets/img/logo-sekolah-tinta.png" alt="Sekolah Tinta"></span>' +
         '<div class="tv-judul"><span>The 4 Jewels</span><h1>HARI SUKAN 2027</h1></div><div class="tv-jam" id="tv-jam"></div>' +
-        '<div class="tv-alat"><button type="button" class="btn btn-ghost btn-sm" data-skrin-penuh>Skrin penuh</button><a class="btn btn-ghost btn-sm" href="#utama">Keluar</a></div></div>' +
+        '<div class="tv-alat"><button type="button" class="btn btn-ghost btn-sm" data-tv-galeri>Galeri</button><button type="button" class="btn btn-ghost btn-sm" data-skrin-penuh>Skrin penuh</button><a class="btn btn-ghost btn-sm" href="#utama">Keluar</a></div></div>' +
         '<div class="tv-grid"><section class="tv-kad tv-papan"><h2>Papan Markah</h2><ol class="scoreboard" id="tv-sb"></ol></section>' +
         '<div class="tv-sisi"><div id="tv-live"></div><section class="tv-kad"><h2>Kedudukan Pingat</h2><div id="tv-pingat"></div></section>' +
-        '<section class="tv-kad"><h2>Keputusan Terkini</h2><div id="tv-terkini"></div></section></div></div>';
+        '<section class="tv-kad"><h2>Keputusan Terkini</h2><div id="tv-terkini"></div></section></div></div>' +
+        '<div class="tv-selang" id="tv-selang" hidden><div id="tv-slaid"></div></div>';
     }
     detikJam();
     S.tukarAnimasi($('#tv-sb'), S.papanMarkahHTML(DATA.rumah));
-    $('#tv-live').innerHTML = liveHTML();
+    S.lembut($('#tv-live'), liveHTML());
     S.tukarAnimasi($('#tv-pingat'), S.pingatHTML(DATA.acara));
-    $('#tv-terkini').innerHTML = terkiniHTML(2) || '<p class="placeholder pad">Belum ada keputusan.</p>';
+    S.lembut($('#tv-terkini'), terkiniHTML(2) || '<p class="placeholder pad">Belum ada keputusan.</p>');
+  }
+  /* TV: setiap 90 saat, galeri foto dimainkan skrin penuh selama ~30 saat, kemudian kembali ke papan markah */
+  var selangTV = null, tutupSelangT = null, indeksTV = 0;
+  function tvSelang(buka) {
+    var el = $('#tv-selang');
+    if (!el) return;
+    clearTimeout(tutupSelangT);
+    if (!buka || !GALERI || !GALERI.length || !document.body.classList.contains('mod-tv')) {
+      if (el.hidden) return;
+      el.classList.toggle('buka', false);
+      if (slaidTV) indeksTV = slaidTV.indeks() + 1;
+      tutupSelangT = setTimeout(function () { el.hidden = true; if (slaidTV) slaidTV.jeda(true); }, 900);
+      return;
+    }
+    if (!slaidTV) slaidTV = window.Galeri.Slaid($('#tv-slaid'), { kawalan: false, kicker: 'Galeri · Hari Sukan 2027', label: 'Galeri foto' });
+    el.hidden = false;
+    slaidTV.set(GALERI, indeksTV % GALERI.length);
+    slaidTV.jeda(false);
+    requestAnimationFrame(function () { requestAnimationFrame(function () { el.classList.add('buka'); }); });
+    tutupSelangT = setTimeout(function () { tvSelang(false); }, Math.min(6, GALERI.length) * 5500 + 1200);
   }
   function modTV(hidup) {
     document.body.classList.toggle('mod-tv', hidup);
     clearInterval(jamTV); jamTV = null;
+    clearInterval(selangTV); selangTV = null;
+    tvSelang(false);
     if (hidup) {
+      selangTV = setInterval(function () { tvSelang(true); }, 90000);
       jamTV = setInterval(function () { detikJam(); }, 15000);
       if (DATA) renderTV();
     }
@@ -343,8 +367,8 @@
       return (filterKat === 'SEMUA' || S.katAda(a.kategori, filterKat) || S.katAda(a.kategori, 'TERBUKA')) &&
         (!hanyaKeputusan || (a.keputusan && a.keputusan.length));
     }).sort(S.ikutMasa);
-    if (!list.length) { $('#jadual-list').innerHTML = '<p class="empty">' + (hanyaKeputusan ? 'Belum ada keputusan untuk pilihan ini.' : 'Tiada acara.') + '</p>'; return; }
-    $('#jadual-list').innerHTML = '<div class="ev-list">' + list.map(function (a) {
+    if (!list.length) { S.lembut($('#jadual-list'), '<p class="empty">' + (hanyaKeputusan ? 'Belum ada keputusan untuk pilihan ini.' : 'Tiada acara.') + '</p>'); return; }
+    S.lembut($('#jadual-list'), '<div class="ev-list">' + list.map(function (a) {
       var kepala = S.masaHTML(a.masa) +
         '<div class="ev-title"><strong>' + esc(S.tajukAcara(a)) + '</strong><span>' + esc(S.subAcara(a)) + '</span></div>';
       var cls = 'ev' + (a.status === 'berlangsung' ? ' is-live' : (a.status === 'bersedia' ? ' is-sedia' : ''));
@@ -354,7 +378,7 @@
           '<div class="ev-body">' + senaraiKeputusan(a) + '</div></details>';
       }
       return '<div class="' + cls + '"><div class="ev-row">' + kepala + '<span class="ev-side">' + pillStatus(a) + '</span></div></div>';
-    }).join('') + '</div>';
+    }).join('') + '</div>');
   }
 
   // ---------- INFO ----------
@@ -418,22 +442,91 @@
       i.penaja.map(function (n) { return '<li>' + esc(n) + '</li>'; }).join('') + '</ul></div>';
     html += '<div class="card"><h2 class="mb-s">Paparan skrin besar</h2><p class="note mb">Untuk TV atau projektor di padang: papan markah besar, dikemas kini sendiri.</p>' +
       '<a class="btn btn-dark btn-sm" href="#tv">Buka paparan TV</a></div>';
-    $('#info-full').innerHTML = html;
+    S.lembut($('#info-full'), html);
   }
 
   // ---------- Navigasi ----------
-  var VIEWS = ['utama', 'cari', 'jadual', 'info', 'tv'];
+  var VIEWS = ['utama', 'cari', 'jadual', 'galeri', 'info', 'tv'], viewKini = null;
   function tukarView() {
     var v = (location.hash || '#utama').slice(1);
     if (VIEWS.indexOf(v) < 0) v = 'utama';
-    VIEWS.forEach(function (x) { $('#v-' + x).hidden = x !== v; });
-    S.$$('.tabbar a').forEach(function (a) {
-      if (a.getAttribute('data-tab') === v) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
-    });
-    modTV(v === 'tv');
+    var tukar = function () {
+      VIEWS.forEach(function (x) { $('#v-' + x).hidden = x !== v; });
+      S.$$('.tabbar a').forEach(function (a) {
+        if (a.getAttribute('data-tab') === v) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+      });
+      modTV(v === 'tv');
+      S.tabCahaya($('.tabbar'));
+      window.scrollTo(0, 0);
+    };
+    // Peralihan lembut antara tab (kecuali kali pertama dan mod TV)
+    if (viewKini && viewKini !== v && v !== 'tv' && viewKini !== 'tv') S.peralihan(tukar); else tukar();
+    viewKini = v;
+    if (v === 'galeri') renderGaleri();
     if (v === 'cari') setTimeout(function () { var i = $('#cari-input'); if (i && !i.value) i.focus(); }, 50);
-    window.scrollTo(0, 0);
   }
+
+  // ---------- GALERI (folder Google Drive "Galeri Sukan 2027") ----------
+  var GALERI = null, slaidGaleri = null, slaidMini = null, slaidPenuh = null, slaidTV = null;
+  function muatGaleri() {
+    if (!API.galeri) return Promise.resolve();
+    return API.galeri().then(function (d) {
+      GALERI = (d && d.gambar) || [];
+      renderGaleri();
+      if (DATA && document.body.classList.contains('mod-tv')) renderTV();
+    }).catch(function () { if (!GALERI) { GALERI = []; renderGaleri(); } });
+  }
+  function renderGaleri() {
+    if (!GALERI || !window.Galeri) return;
+    var ada = GALERI.length > 0;
+    // Kad kecil di laman utama (hanya bila ada gambar)
+    var mini = $('#galeri-mini');
+    if (mini) {
+      mini.hidden = !ada;
+      if (ada) {
+        if (!slaidMini) slaidMini = window.Galeri.Slaid($('#gl-mini'), { kawalan: false, label: 'Galeri gambar terkini', tekan: bukaPenuh });
+        slaidMini.set(GALERI);
+        $('#gl-mini-kira').textContent = GALERI.length + ' gambar';
+      }
+    }
+    var isi = $('#galeri-isi');
+    if (!isi || viewKini !== 'galeri') return;
+    if (!ada) {
+      S.lembut(isi, '<div class="card gl-kosong"><div class="gl-kosong-ikon" aria-hidden="true">' + IKON_KAMERA + '</div>' +
+        '<h2>Galeri akan dikemas kini</h2><p class="note">Gambar-gambar Hari Sukan 2027 akan dimuat naik di sini. Nantikan!</p></div>');
+      return;
+    }
+    var kunci = GALERI.map(function (g) { return g.id; }).join(',');
+    if (isi.__kunci !== kunci) {
+      isi.__kunci = kunci;
+      isi.__html = null;
+      isi.innerHTML = '<div class="gl-utama"><div id="gl-slaid"></div></div>' +
+        '<div class="card-head gl-kepala"><h2>Semua gambar</h2><span class="updated">' + GALERI.length + ' gambar · tekan untuk besarkan</span></div>' +
+        window.Galeri.gridHTML(GALERI);
+      slaidGaleri = window.Galeri.Slaid($('#gl-slaid'), { penuh: bukaPenuh, label: 'Slaid galeri' });
+      slaidGaleri.set(GALERI);
+    }
+  }
+  function bukaPenuh(n) {
+    var d = $('#galeri-dialog');
+    if (!d || !GALERI || !GALERI.length) return;
+    if (!slaidPenuh) {
+      d.innerHTML = '<button type="button" class="gl-tutup" data-tutup-galeri aria-label="Tutup">✕</button><div id="gl-penuh"></div>';
+      slaidPenuh = window.Galeri.Slaid($('#gl-penuh'), { label: 'Galeri skrin penuh' });
+    }
+    if (slaidGaleri) slaidGaleri.jeda(true);
+    if (!d.open) { if (d.showModal) d.showModal(); else d.setAttribute('open', ''); }
+    slaidPenuh.set(GALERI, n || 0);
+    slaidPenuh.jeda(false);
+    setTimeout(function () { var el = $('#gl-penuh'); if (el) el.focus(); }, 60);
+  }
+  function tutupPenuh() {
+    var d = $('#galeri-dialog');
+    if (d && d.open) d.close();
+    if (slaidPenuh) slaidPenuh.jeda(true);
+    if (slaidGaleri) slaidGaleri.jeda(false);
+  }
+  var IKON_KAMERA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l1.5-2h7L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/></svg>';
 
   // ---------- Panggilan: popup bila acara anak dipanggil ----------
   var acaraAnak = {}, paksaNo = null;   // "NAMA|KELAS" → [no acara]
@@ -523,6 +616,8 @@
     var d = $('#rumah-dialog');
     if (e.target === d) { tutupRumah(); return; }
     if (e.target === $('#kongsi-dialog')) { tutupKongsi(); return; }
+    if (e.target === $('#galeri-dialog')) { tutupPenuh(); return; }
+    if (e.target.closest && e.target.closest('#tv-selang')) { tvSelang(false); return; }
     var row = e.target.closest('#scoreboard .sb-row, #pingat tr[data-id]');
     if (row && DATA) bukaRumah(row.getAttribute('data-id'));
   });
@@ -536,6 +631,9 @@
     if (t.id === 'cuba-lagi') { muat(); return; }
     if (t.hasAttribute('data-tutup-rumah')) { tutupRumah(); return; }
     if (t.hasAttribute('data-tutup-kongsi')) { tutupKongsi(); return; }
+    if (t.hasAttribute('data-tutup-galeri')) { tutupPenuh(); return; }
+    if (t.hasAttribute('data-gi')) { bukaPenuh(+t.getAttribute('data-gi')); return; }
+    if (t.hasAttribute('data-tv-galeri')) { tvSelang(true); return; }
     if (t.hasAttribute('data-kongsi-fail') && gambarFail) {
       navigator.share({ files: [gambarFail], text: teksKongsi() }).catch(function () { /* dibatalkan */ });
       return;
@@ -596,6 +694,12 @@
   dariNotifikasi();
   tukarView();
   muatAcaraAnak().then(muat);
+  muatGaleri();
+  window.addEventListener('load', function () { S.tabCahaya($('.tabbar')); });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { S.tabCahaya($('.tabbar')); });
+  // Gambar baharu di folder Drive keluar sendiri (semak setiap 2 minit)
+  setInterval(function () { if (!document.hidden) muatGaleri(); }, 120000);
+  (function () { var d = $('#galeri-dialog'); if (d) d.addEventListener('close', function () { if (slaidPenuh) slaidPenuh.jeda(true); if (slaidGaleri) slaidGaleri.jeda(false); }); })();
   setInterval(function () { if (!document.hidden) muat(); }, Math.max(20, C.REFRESH_SAAT || 60) * 1000);
   // Paparan TV: muat lebih kerap (setiap 20 saat)
   setInterval(function () { if (!document.hidden && document.body.classList.contains('mod-tv')) muat(); }, 20000);

@@ -47,6 +47,12 @@ token Telegram. Semua dalam Apps Script Script Properties. Data contoh mesti nam
   yang tidak mahu tetap nampak kad di web. Paparan mesti ringkas, tidak memeningkan ibu bapa.
   Kunci VAPID dalam Script Properties sahaja (dijana oleh pasang()).
 
+- Galeri foto (permintaan Sir Akmal): folder Drive "Galeri Sukan 2027" (dicipta `pasangGaleri()`, ID dalam
+  Script Properties GALERI_FOLDER, dikongsi Anyone with link · Viewer). Muat naik → keluar di web dalam 2 minit
+  sebagai slaid (Ken Burns, potret/landskap disusun sendiri, latar kabur) + grid. TV: selingan galeri setiap 90 saat.
+- Rupa "liquid glass" ala Apple (permintaan Sir Akmal): latar aurora, kad kaca kabur, menu kapsul terapung,
+  semua perubahan beralih lembut (S.lembut, View Transitions). Hormati "kurangkan gerakan/ketelusan".
+
 ## Belum diputuskan
 Lihat senarai terkini dalam perbualan / README. Senarai acara 2027, peraturan, rekod sekolah,
 tarikh/lokasi/pakaian, hosting subdomain.

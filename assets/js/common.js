@@ -165,7 +165,53 @@
     });
   }
 
+  /* Tukar isi dengan lembut: isi sama → tiada apa berlaku; isi baharu → muncul dari kabur,
+     tinggi kotak berubah perlahan (bukan melompat). Kali pertama: terus papar. */
+  function lembut(el, html) {
+    if (!el) return;
+    if (el.__html === html) return;
+    var pertama = el.__html == null;
+    el.__html = html;
+    if (pertama || !GERAK || !el.animate || !el.offsetParent) { el.innerHTML = html; return; }
+    var h0 = el.offsetHeight;
+    el.innerHTML = html;
+    var h1 = el.offsetHeight;
+    el.animate([{ opacity: 0.2, filter: 'blur(8px)', transform: 'translateY(8px) scale(.985)' }, { opacity: 1, filter: 'blur(0)', transform: 'none' }],
+      { duration: 560, easing: 'cubic-bezier(.2,.8,.2,1)' });
+    if (Math.abs(h1 - h0) > 4) {
+      el.animate([{ height: h0 + 'px', overflow: 'hidden' }, { height: h1 + 'px', overflow: 'hidden' }], { duration: 460, easing: 'cubic-bezier(.2,.8,.2,1)' });
+    }
+  }
+  /* Peralihan halaman: guna View Transitions (Chrome/Edge/Safari baharu) jika ada; jika tiada, terus tukar. */
+  function peralihan(fn) {
+    if (GERAK && document.startViewTransition && !document.hidden) {
+      document.documentElement.classList.add('vt');
+      var t = document.startViewTransition(fn);
+      t.finished.then(function () { document.documentElement.classList.toggle('vt', false); }, function () { document.documentElement.classList.toggle('vt', false); });
+      return;
+    }
+    fn();
+  }
+  /* Menu bawah "liquid glass": gelembung kaca meluncur ke tab aktif dan meregang semasa bergerak. */
+  function tabCahaya(nav) {
+    if (!nav) return;
+    var b = nav.querySelector('.tab-cahaya');
+    if (!b) { b = document.createElement('span'); b.className = 'tab-cahaya'; b.setAttribute('aria-hidden', 'true'); nav.insertBefore(b, nav.firstChild); }
+    var a = nav.querySelector('a[aria-current="page"]');
+    if (!a) { b.style.opacity = 0; return; }
+    var x = a.offsetLeft, w = a.offsetWidth, lama = b.__x;
+    b.style.opacity = 1;
+    b.style.width = w + 'px';
+    b.style.transform = 'translateX(' + x + 'px)';
+    if (lama != null && lama !== x && GERAK && b.animate) {
+      b.animate([{ scale: '1 1' }, { scale: '1.18 .86', offset: 0.4 }, { scale: '1 1' }], { duration: 520, easing: 'cubic-bezier(.3,.7,.2,1)' });
+    }
+    b.__x = x;
+  }
+  window.addEventListener('resize', function () { $$('.tabbar').forEach(function (n) { var b = n.querySelector('.tab-cahaya'); if (b) { b.__x = null; } tabCahaya(n); }); });
+
   window.Sukan = {
+    lembut: lembut, peralihan: peralihan, tabCahaya: tabCahaya,
     kiraPingat: kiraPingat, pingatHTML: pingatHTML, ikonPingat: ikonPingat, kiraNaik: kiraNaik, tukarAnimasi: tukarAnimasi, GERAK: GERAK,
     RUMAH: RUMAH, URUTAN_RUMAH: URUTAN_RUMAH, KAT: KAT, KAT_PENDEK: KAT_PENDEK, JAN: JAN,
     permataKecil: permataKecil, ikonSedia: ikonSedia, ikonLoceng: ikonLoceng,

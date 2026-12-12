@@ -829,6 +829,7 @@ function doGet(e) {
     if (p.action === 'awam') return json_(awamJSON_());
     if (p.action === 'cari') return json_(cari_(p.q));
     if (p.action === 'notis') return json_(notis_(p.e));
+    if (p.action === 'galeri') return json_(galeri_());
     return json_({ ok: true, nama: 'Hari Sukan 2027 · Sekolah Tinta' });
   } catch (err) {
     return jawapanRalat_(err);
@@ -1547,6 +1548,7 @@ function onOpen() {
     .addSeparator()
     .addItem('Sambung / uji Telegram', 'ujiTelegram')
     .addItem('Pasang (atau pasang semula)', 'pasang')
+    .addItem('Galeri foto: cipta / buka folder', 'pasangGaleri')
     .addToUi();
 }
 function maklum_(m) {
@@ -1937,4 +1939,85 @@ function hantarAmaran_(a, dalamKunci) {
   }
   log_('SISTEM', 'Amaran bersedia', 'Acara ' + a.no + ': ' + berjaya + ' telefon' + (buang.length ? ', ' + buang.length + ' langganan lama dibuang' : ''));
   return berjaya;
+}
+
+
+// =====================================================================
+// GALERI: folder Google Drive "Galeri Sukan 2027"
+// Gambar yang dimuat naik ke folder itu terus keluar di web (slaid & grid).
+// ID folder disimpan dalam Script Properties GALERI_FOLDER (dicipta oleh pasangGaleri).
+// Sembunyi gambar: buang ke Trash, atau mulakan nama fail dengan _ (garis bawah).
+// Tajuk gambar: Description fail di Drive, atau nama fail (nama kamera seperti IMG_1234 diabaikan).
+// =====================================================================
+const GALERI_NAMA = 'Galeri Sukan 2027';
+
+function galeri_() {
+  const cache = CacheService.getScriptCache();
+  const c = cache.get('galeri');
+  if (c) return c;
+  let o = { ada: false, gambar: [] };
+  const id = prop_('GALERI_FOLDER');
+  if (id) {
+    try {
+      const it = DriveApp.getFolderById(id).getFiles(), g = [];
+      while (it.hasNext() && g.length < 400) {
+        const x = it.next();
+        if (!/^image\//.test(x.getMimeType()) || /^_/.test(x.getName()) || x.isTrashed()) continue;
+        g.push({ id: x.getId(), tajuk: tajukGambar_(x), t: x.getDateCreated().getTime() });
+      }
+      g.sort((a, b) => b.t - a.t);
+      o = { ada: true, gambar: g.slice(0, 300) };
+    } catch (e) {
+      console.error('Galeri: ' + e.message);
+    }
+  }
+  const s = JSON.stringify(o);
+  cache.put('galeri', s, 120);   // gambar baharu keluar dalam masa 2 minit
+  return s;
+}
+
+function tajukGambar_(x) {
+  const d = String(x.getDescription() || '').trim();
+  if (d) return d.slice(0, 120);
+  const n = x.getName().replace(/\.[a-z0-9]{2,5}$/i, '').replace(/[_]+/g, ' ').replace(/\s+/g, ' ').trim();
+  // Nama automatik kamera/telefon → tiada tajuk
+  if (/^(img|pxl|dsc|dcim|mvimg|photo|image|screenshot|whatsapp|signal|telegram|\d)/i.test(n)) return '';
+  return n.slice(0, 120);
+}
+
+/**
+ * Jalankan SEKALI dari editor: cipta (atau cari) folder "Galeri Sukan 2027" di Drive,
+ * kongsi "sesiapa yang ada pautan boleh lihat" (perlu supaya gambar keluar di web),
+ * dan simpan ID folder dalam Script Properties GALERI_FOLDER.
+ */
+function pasangGaleri() {
+  let f = null;
+  const id = prop_('GALERI_FOLDER');
+  if (id) { try { f = DriveApp.getFolderById(id); if (f.isTrashed()) f = null; } catch (e) { f = null; } }
+  if (!f) {
+    const ada = DriveApp.getFoldersByName(GALERI_NAMA);
+    while (ada.hasNext()) { const x = ada.next(); if (!x.isTrashed()) { f = x; break; } }
+  }
+  let baru = false;
+  if (!f) {
+    f = DriveApp.createFolder(GALERI_NAMA);
+    baru = true;
+    // letak dalam folder yang sama dengan Sheet Admin
+    try { const p = DriveApp.getFileById(admin_().getId()).getParents(); if (p.hasNext()) f.moveTo(p.next()); } catch (e) { /* kekal di My Drive */ }
+  }
+  setProp_('GALERI_FOLDER', f.getId());
+  let kongsi = 'Folder dikongsi: sesiapa yang ada pautan boleh LIHAT (tidak boleh ubah). Ini perlu supaya gambar keluar di web.';
+  try { f.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW); }
+  catch (e) {
+    kongsi = 'AMARAN: folder tidak dapat dikongsi secara awam (' + e.message + ').\n' +
+      'Gambar tidak akan keluar di web. Buka folder > Share > General access > "Anyone with the link" (Viewer). ' +
+      'Jika pilihan itu tiada, akaun sekolah menghalang perkongsian luar: cipta folder dengan akaun Gmail peribadi dan letak ID-nya dalam GALERI_FOLDER.';
+  }
+  CacheService.getScriptCache().remove('galeri');
+  log_('SIR AKMAL (editor)', 'Pasang galeri', (baru ? 'Folder dicipta: ' : 'Folder sedia ada: ') + GALERI_NAMA);
+  maklum_('Galeri sedia.\n\n' + f.getUrl() + '\n\n' + kongsi + '\n\n' +
+    '• Muat naik gambar ke folder ini (telefon: app Google Drive > + > Upload). Web memaparkannya dalam masa 2 minit.\n' +
+    '• Guru lain boleh tolong: Share folder kepada mereka sebagai Editor.\n' +
+    '• Sembunyi gambar: buang ke Trash, atau tukar nama fail supaya bermula dengan _ (garis bawah).\n' +
+    '• Tajuk gambar: isi Description fail di Drive (contoh: Larian 100m Kat. C).');
 }

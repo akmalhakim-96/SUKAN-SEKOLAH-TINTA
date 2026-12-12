@@ -23,6 +23,7 @@ Semua jawapan JSON. Ralat: `{ "ralat": "mesej untuk pengguna" }`.
 | `SHEET_BIRU`, `SHEET_KUNING`, `SHEET_MERAH`, `SHEET_HIJAU` | ID Sheet rumah |
 | `ADMIN_ID` | Diisi automatik oleh `pasang()` |
 | `VAPID_PRIVATE`, `VAPID_PUBLIC` | Kunci amaran ibu bapa, dijana automatik oleh `pasang()` (`sediaAmaran`). Jangan salin ke repo |
+| `GALERI_FOLDER` | Diisi oleh `pasangGaleri()`: ID folder Drive "Galeri Sukan 2027" (dikongsi *Anyone with the link · Viewer*) |
 | `VAPID_SUBJEK` | Pilihan: alamat `https://…` atau `mailto:…` untuk pelayan push (lalai: URL Web App) |
 
 Kunci lain (`TG_OFFSET`, `TG_MSG_<no>`, `LENGKAP_<no>`, `ADA_SEMENTARA`, `SEMAK_MULA`, `TERAKHIR_SEMAK`) diurus oleh skrip.
@@ -57,6 +58,18 @@ SEMENTARA atau DITOLAK dihantar dengan `keputusan: null` tanpa `status_keputusan
 Jumlah `rumah[].mata` hanya daripada keputusan RASMI. `hadAcara: 0` bermaksud tiada had.
 Disimpan 30 saat dalam cache pelayan.
 **Jangan** pulangkan senarai murid dalam `awam`.
+
+## GET `?action=galeri`
+
+Senarai gambar dalam folder `GALERI_FOLDER` (cache 2 minit), terbaru dahulu, maksimum 300.
+
+```json
+{ "ada": true, "gambar": [ { "id": "<ID fail Drive>", "tajuk": "Larian 100m", "t": 1805000000000 } ] }
+```
+
+`ada: false` jika folder belum dipasang. Gambar dipapar melalui
+`https://lh3.googleusercontent.com/d/<id>=w<lebar>` (ganti: `https://drive.google.com/thumbnail?id=<id>&sz=w<lebar>`).
+Hanya `image/*`; fail dalam Trash atau bernama `_…` diabaikan. Tajuk = Description fail, atau nama fail tanpa sambungan.
 
 ## GET `?action=cari&q=…`
 

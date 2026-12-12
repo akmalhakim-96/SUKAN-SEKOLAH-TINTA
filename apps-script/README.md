@@ -132,6 +132,30 @@ dipaparkan dan amaran dihantar kepada ibu bapa & guru yang melanggan. Group Tele
 Untuk panggil lebih awal (cth. 2 acara ke depan), tambah baris dalam tab **TETAPAN**:
 `AUTO SEDIA (ACARA)` = `2`. Nilai `0` menutup ciri ini. Tanpa baris ini, lalai = 1.
 
+## Galeri foto (folder Google Drive)
+
+Gambar yang dimuat naik ke folder Drive **Galeri Sukan 2027** keluar sendiri di web ibu bapa
+(tab **Galeri**, kad di laman utama, dan selingan skrin penuh setiap 90 saat dalam paparan TV).
+
+1. Jalankan **`pasangGaleri`** sekali (editor: pilih fungsi › Run, atau menu **Hari Sukan › Galeri foto**).
+   Folder dicipta di sebelah Sheet Admin, dikongsi *Anyone with the link · Viewer* (perlu supaya
+   gambar boleh dipapar), dan ID-nya disimpan dalam Script Properties `GALERI_FOLDER`.
+   Pautan folder dipaparkan; simpan atau kongsi kepada guru yang mahu membantu (Share › Editor).
+2. Muat naik gambar (telefon: app Google Drive › **+** › Upload). Gambar baharu keluar dalam masa 2 minit.
+   Susunan: terbaru dahulu.
+3. **Tajuk gambar**: isi *Description* fail di Drive (cth. `Larian 100m Kat. C`), atau namakan fail
+   (`Larian_100m.jpg` → "Larian 100m"). Nama automatik kamera (`IMG_1234`, `PXL_…`, `WhatsApp Image…`) tiada tajuk.
+4. **Sembunyi gambar**: buang ke Trash, atau tukar nama supaya bermula dengan `_`.
+
+Gambar potret dan landskap disusun sendiri: yang sepadan dengan skrin dipapar penuh (zum perlahan),
+yang tidak sepadan dipapar penuh di tengah atas latar kabur gambar yang sama (tiada jalur hitam, tiada
+kepala terpotong), dan dua gambar potret berturut-turut dipapar berpasangan di skrin lebar.
+Hanya gambar (JPG, PNG, HEIC, WebP); video tidak dipaparkan.
+
+Jika akaun sekolah menghalang perkongsian ke luar, `pasangGaleri` memberi amaran. Pilihan: guna folder
+dalam akaun Gmail peribadi (Share › Anyone with the link · Viewer, dan kongsi kepada akaun pemilik skrip
+sebagai Editor), kemudian letak ID folder itu dalam Script Properties `GALERI_FOLDER` dan jalankan `pasangGaleri` semula.
+
 ## Tab INFO (maklumat untuk ibu bapa)
 
 Lajur A = perkara, lajur B = nilai. Tambah baris bila maklumat ada; baris kosong tidak dipaparkan.
@@ -164,6 +188,7 @@ Selepas pasang, buka semula Sheet Admin. Menu **Hari Sukan** muncul:
 | Selaraskan senarai acara ke Sheet rumah | Selepas mengubah SENARAI ACARA (tambah/ubah acara) |
 | Sambung / uji Telegram | Sama seperti `ujiTelegram` |
 | Pasang (atau pasang semula) | Selepas menukar Script Properties |
+| Galeri foto: cipta / buka folder | Sama seperti `pasangGaleri` (lihat *Galeri foto*) |
 
 ## Selepas kod dikemas kini
 
