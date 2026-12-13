@@ -43,7 +43,8 @@ Kunci lain (`TG_OFFSET`, `TG_MSG_<no>`, `LENGKAP_<no>`, `ADA_SEMENTARA`, `SEMAK_
     "jenis": "individu|berpasukan|perbarisan", "masa": "08:00", "tarikh": "", "sesi": "Hari Sukan",
     "kuota": 2, "catatan": "", "status": "akan|bersedia|berlangsung|selesai",
     "status_keputusan": "SEMENTARA|RASMI", "dikunci": false, "dihantar": "ISO masa dihantar ke Telegram",
-    "keputusan": [ { "kedudukan": 1, "rumah": "HIJAU", "nama": "…", "catatan": "8.9s", "mata": 10, "markah": 182 } ]
+    "keputusan": [ { "kedudukan": 1, "rumah": "HIJAU", "nama": "…", "catatan": "8.9s", "mata": 10, "markah": 182, "rekodBaru": true } ],
+    "rekod": { "catatan": "9.1s", "nama": "…", "rumah": "VOLTRA", "tahun": "2026" }
   } ],
   "peraturan": [ { "tajuk": "…", "isi": ["…"] } ],
   "rekod": [ { "acara": "…", "catatan": "12.4s", "nama": "…", "rumah": "", "tahun": "2023",
@@ -52,6 +53,10 @@ Kunci lain (`TG_OFFSET`, `TG_MSG_<no>`, `LENGKAP_<no>`, `ADA_SEMENTARA`, `SEMAK_
 ```
 
 `mata` dikira oleh pelayan daripada `tetapanMata` (perbarisan: `markah`).
+
+`acara[].rekod` = rekod sekolah acara itu (tab REKOD). `rekodBaru: true` pada baris keputusan terbaik yang
+memecahkan rekod lama (masa lebih rendah / jarak & tinggi lebih jauh). `rekod[]` (Info) hanya senarai rekod;
+`baru` diisi bila juara RASMI memecahkannya.
 
 **Hanya keputusan RASMI dipaparkan** (keputusan Sir Akmal). Dalam `awam`, acara yang keputusannya masih
 SEMENTARA atau DITOLAK dihantar dengan `keputusan: null` tanpa `status_keputusan`, dan `sementara` sentiasa 0.

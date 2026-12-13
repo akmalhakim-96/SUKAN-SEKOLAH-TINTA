@@ -377,12 +377,14 @@
     var urut = a.keputusan.slice().sort(function (x, y) { return x.kedudukan - y.kedudukan; });
     var html = '<details class="adm-res"' + (buka ? ' open' : '') + '><summary><span class="order">' +
       urut.map(function (r) { return '<b>' + esc(r.kedudukan) + '</b><img src="' + S.rumah(r.rumah).logo + '" alt="' + esc(S.rumah(r.rumah).warna) + '">'; }).join('') +
+      (S.adaRekodBaru(a) ? '<span class="pill pill-record" title="Rekod baharu sekolah">🏅 Rekod</span>' : '') +
       '</span><span class="row-gap">Lihat keputusan' + S.chevron() + '</span></summary><ol class="results mb-s">' + urut.map(function (r) {
       var h = S.rumah(r.rumah);
       return '<li class="res" style="' + S.hv(r.rumah) + '"><span class="res-pos">' + esc(r.kedudukan) + '</span><img src="' + h.logo + '" alt="">' +
-        '<div class="res-who"><strong>' + esc(h.permata) + '</strong><span>' + esc(a.jenis === 'individu' && r.nama ? r.nama : 'Rumah ' + h.warna) + (r.catatan ? ' · ' + esc(r.catatan) : '') + '</span></div>' +
+        '<div class="res-who"><strong>' + esc(h.permata) + '</strong><span>' + esc(a.jenis === 'individu' && r.nama ? r.nama : 'Rumah ' + h.warna) + (r.catatan ? ' · ' + esc(r.catatan) : '') + '</span>' +
+        (r.rekodBaru ? S.rekodBaruHTML() : '') + '</div>' +
         '<span class="res-pts">+' + esc(r.mata) + '</span></li>';
-    }).join('') + '</ol></details>';
+    }).join('') + '</ol>' + S.notaRekodHTML(a) + '</details>';
     if (a.status_keputusan === 'SEMENTARA' && !a.dikunci) {
       html += '<p class="note mb-s">' + statusKelulusan(a) + '</p>';
       if (API.demo && !a.dikunci) {

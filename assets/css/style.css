@@ -1388,3 +1388,19 @@ body.mod-tv .tv-br .br-m-k { font-size: .8rem; }
 .ev-hari:first-child { margin-top: 4px; }
 .ev-hari span { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: rgba(0,0,0,.06); text-transform: uppercase; letter-spacing: .03em; }
 .ev-hari em { font-style: normal; font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 999px; background: #FF4D6A; color: #fff; }
+
+/* ---------- Rekod baharu sekolah (keputusan yang pecah rekod lama) ---------- */
+.rek-baru { display: inline-flex; align-items: center; gap: 4px; margin-top: 4px; padding: 2px 9px; border-radius: 999px;
+  background: linear-gradient(135deg, #FFD86B, #F5A623); color: #4A2C00; font-size: 11.5px; font-weight: 800; letter-spacing: .01em;
+  box-shadow: 0 2px 8px rgba(245, 166, 35, .35); }
+.res:has(.rek-baru) { box-shadow: inset 0 0 0 2px #F5B53A; }
+.rek-nota { margin-top: 8px; font-size: 12.5px; color: var(--muted); }
+.rek-nota b { color: var(--ink, #1a1a1a); }
+.rek-nota span { display: inline-block; margin-left: 2px; }
+.rek-nota.pecah { color: #7A4800; font-weight: 600; }
+.ev-rekod { padding: 0 14px 10px; }
+.ev-rekod .rek-nota { margin-top: 0; }
+.pd-nama small.pd-rekod { color: #7A4800; font-weight: 700; }
+.tk-rekod-teks { margin: 4px 0 2px; font-size: 12.5px; font-weight: 700; color: #7A4800; }
+.tk-rekod-teks s { font-weight: 400; color: var(--muted); }
+.tv .tk-rekod-teks, .tv .pd-nama small.pd-rekod { color: #FFD86B; }

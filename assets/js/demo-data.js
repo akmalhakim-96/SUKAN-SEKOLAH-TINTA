@@ -158,10 +158,12 @@
       { tajuk: 'Larian pecut (50M, 80M, 100M, 200M)', isi: ['Contoh: peserta mesti kekal di lorong sendiri hingga tamat.', 'Contoh: dua kali mula salah, peserta dibatalkan.'] },
       { tajuk: 'Lari berganti-ganti (4 x 50M, 4 x 100M)', isi: ['Contoh: baton mesti bertukar dalam zon pertukaran.', 'Contoh: baton yang jatuh mesti dikutip oleh pelari yang menjatuhkannya.'] }
     ],
+    // Rekod sekolah contoh (nama rekaan; data sebenar dalam tab REKOD Sheet Admin). arah: RENDAH = masa, TINGGI = jarak/tinggi
     rekod: [
-      { acara: '80M Perempuan · Kategori B', catatan: '12.4s', nama: '', rumah: '', tahun: '2023', baru: { catatan: '12.1s', nama: 'DAMIA HANNA BINTI FAUZI', rumah: 'MERAH' } },
-      { acara: '100M Lelaki · Kategori C', catatan: '14.1s', nama: '', rumah: '', tahun: '2019', baru: null },
-      { acara: '4 x 100M Lelaki · Kategori B', catatan: '58.3s', nama: 'Pasukan rumah', rumah: '', tahun: '2024', baru: null }
+      { no: 3, acara: '80M Lelaki · Kategori A', catatan: '13.4', nama: 'ADAM REKAAN', rumah: 'VOLTRA', tahun: '2026', arah: 'RENDAH' },
+      { no: 5, acara: '80M Lelaki · Kategori B', catatan: '12.5', nama: 'IMRAN CONTOH', rumah: 'MECHA', tahun: '2026', arah: 'RENDAH' },
+      { no: 1, acara: '50M Lelaki · Kategori A', catatan: '8.7', nama: 'FARIS REKAAN', rumah: 'TECHNO', tahun: '2026', arah: 'RENDAH' },
+      { no: null, acara: 'Lompat Jauh Lelaki · Kategori D', catatan: '4.876 m', nama: 'HAKIM CONTOH', rumah: 'CYBORG', tahun: '2026', arah: 'TINGGI' }
     ],
     // Bracket contoh (mentah, seperti tab BRACKET): Futsal sedang berlangsung, Bola Jaring belum mula
     bracket: {

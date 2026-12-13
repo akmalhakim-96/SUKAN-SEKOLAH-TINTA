@@ -266,7 +266,21 @@
       '</div>';
   }
 
+  // ---------- Rekod sekolah: tanda keputusan yang memecahkan rekod lama ----------
+  var URUTAN_R = ['BIRU', 'KUNING', 'MERAH', 'HIJAU'];
+  function rumahRekod(id) { return URUTAN_R.indexOf(id) >= 0 ? rumah(id).permata : id; }   // rekod 2026: nama rumah lama
+  function rekodBaruHTML() { return '<span class="rek-baru">🏅 Rekod baharu sekolah</span>'; }
+  function adaRekodBaru(a) { return !!(a && (a.keputusan || []).some(function (k) { return k.rekodBaru; })); }
+  function notaRekodHTML(a) {
+    if (!a || !a.rekod) return '';
+    var r = a.rekod, pecah = adaRekodBaru(a);
+    var siapa = [r.nama, r.rumah ? rumahRekod(r.rumah) : '', r.tahun].filter(Boolean).map(esc).join(' · ');
+    return '<p class="rek-nota' + (pecah ? ' pecah' : '') + '">' + (pecah ? '🏅 Rekod lama: <s>' + esc(r.catatan) + '</s>' : 'Rekod sekolah: <b>' + esc(r.catatan) + '</b>') +
+      (siapa ? ' <span>' + siapa + '</span>' : '') + '</p>';
+  }
+
   window.Sukan = {
+    rekodBaruHTML: rekodBaruHTML, notaRekodHTML: notaRekodHTML, adaRekodBaru: adaRekodBaru, rumahRekod: rumahRekod,
     bracketHTML: bracketHTML, menangBr: menangBr,
     lembut: lembut, peralihan: peralihan, tabCahaya: tabCahaya,
     kiraPingat: kiraPingat, pingatHTML: pingatHTML, ikonPingat: ikonPingat, kiraNaik: kiraNaik, tukarAnimasi: tukarAnimasi, GERAK: GERAK,

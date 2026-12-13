@@ -902,12 +902,16 @@ function dataPenuh_() {
   const acara = senaraiAcara_();
   const kumpul = {};
   bacaKeputusan_().forEach(k => { (kumpul[k.no] = kumpul[k.no] || []).push(k); });
+  let senaraiRekod = [];
+  try { senaraiRekod = bacaRekod_(acara); } catch (e) { console.error('Rekod: ' + e.message); }
+  const rekodNo = rekodIkutAcara_(senaraiRekod);
   const jumlah = {};
   RUMAH.forEach(r => { jumlah[r] = 0; });
   let sementara = 0;
   const senarai = acara.map(a => {
     const o = { no: a.no, nama: a.nama, jantina: a.jantina, kategori: a.kategori, jenis: a.jenis, masa: a.masa,
       tarikh: a.tarikh, tarikhISO: a.tarikhISO, sesi: a.sesi, kuota: a.kuota, status: a.status, catatan: a.catatan, keputusan: null };
+    if (rekodNo[a.no]) { const x = rekodNo[a.no]; o.rekod = { catatan: x.catatan, nama: x.nama, rumah: x.rumah, tahun: x.tahun }; }
     const ks = (kumpul[a.no] || []).sort((x, y) => x.kedudukan - y.kedudukan);
     if (ks.length) {
       const ditolak = ks.some(k => k.status === 'DITOLAK' || k.dikunci);
@@ -919,6 +923,8 @@ function dataPenuh_() {
         if (a.jenis === 'perbarisan') r.markah = Number(k.markah) || 0;
         return r;
       });
+      const pecah = pemecahRekod_(rekodNo[a.no], o.keputusan);
+      if (pecah) pecah.rekodBaru = true;   // dipapar sebagai "Rekod baharu sekolah"
       o.status_keputusan = rasmi ? 'RASMI' : 'SEMENTARA';
       o.dikunci = ditolak;
       o.dihantar = (!rasmi && !ditolak && ks[0].dihantar instanceof Date) ? ks[0].dihantar.toISOString() : null;
@@ -938,7 +944,7 @@ function dataPenuh_() {
     info: info,
     tetapanMata: { individu: t.individu, berpasukan: t.berpasukan, perbarisanPenuh: t.perbarisanPenuh, hadAcara: t.hadAcara },
     rumah: rumah, sementara: sementara, acara: senarai,
-    peraturan: peraturan_(), rekod: rekod_(acara, kumpul)
+    peraturan: peraturan_(), rekod: rekod_(acara, kumpul, senaraiRekod)
   };
   try { cache.put('penuh', JSON.stringify(d), 30); } catch (e) { console.warn('Cache penuh: ' + e); }
   return d;
@@ -1253,27 +1259,93 @@ function ukuran_(s) {
   m = s.match(/\d+(?:\.\d+)?/);
   return m ? Number(m[0]) : NaN;
 }
-function rekod_(acara, kumpul) {
+// =====================================================================
+// REKOD SEKOLAH (tab REKOD) — keputusan Sir Akmal: rekod dari keputusan 2026; tanda keputusan yang pecah rekod
+// =====================================================================
+/**
+ * Tab REKOD dibaca ikut TAJUK lajur (bukan kedudukan): NO ACARA (pilihan), ACARA, JANTINA, KATEGORI,
+ * REKOD, NAMA, RUMAH, TAHUN, LEBIH BAIK (RENDAH/TINGGI). NO ACARA kosong → dipadankan ikut
+ * nama acara + jantina + kategori dalam SENARAI ACARA (nombor acara 2027 boleh berubah).
+ */
+function namaAcaraKunci_(s) {
+  return bersih_(s).replace(/^BALAPAN\s+/, '').replace(/\bMETERS?\b/g, 'M').replace(/STANDING BROAD JUMP/, 'LOMPAT JAUH BERDIRI')
+    .replace(/[^A-Z0-9]/g, '');
+}
+function jantinaKunci_(s) { s = bersih_(s); return /^L/.test(s) ? 'L' : (/^P/.test(s) ? 'P' : s); }
+function arahRekod_(nama, arah) {
+  arah = bersih_(arah);
+  if (/TINGGI|JAUH|BESAR|HIGH/.test(arah)) return 'TINGGI';
+  if (/RENDAH|CEPAT|KECIL|LOW/.test(arah)) return 'RENDAH';
+  return /LOMPAT|LONTAR|LEMPAR|REJAM|JUMP|THROW/.test(bersih_(nama)) ? 'TINGGI' : 'RENDAH';
+}
+/** Adakah catatan `baru` lebih baik daripada rekod `lama`? Lompat tinggi: 1.25 (m) dan 120 (cm) dibanding betul. */
+function pecahRekod_(baru, lama, arah) {
+  let b = ukuran_(baru), l = ukuran_(lama);
+  if (isNaN(b) || isNaN(l) || b <= 0) return false;
+  if (arah === 'TINGGI') {
+    if (b < 10 && l >= 50) b *= 100;
+    else if (l < 10 && b >= 50) l *= 100;
+    return b > l + 1e-9;
+  }
+  return b < l - 1e-9;
+}
+function bacaRekod_(acara) {
   const sh = tab_(TAB.REKOD);
-  const n = sh.getLastRow() - 1;
-  if (n < 1) return [];
+  const v = sh.getDataRange().getDisplayValues();
+  if (v.length < 2) return [];
+  const tajuk = v[0].map(bersih_);
+  const lajur = (awal, ganti) => { const i = tajuk.findIndex(t => t.indexOf(awal) === 0); return i >= 0 ? i : (ganti == null ? -1 : ganti); };
+  const c = { no: lajur('NO'), acara: lajur('ACARA'), jan: lajur('JANTINA'), kat: lajur('KATEGORI'), rekod: lajur('REKOD'),
+    nama: lajur('NAMA'), rumah: lajur('RUMAH'), tahun: lajur('TAHUN'), arah: lajur('LEBIH') };
+  const ambil = (r, i) => (i >= 0 ? String(r[i] == null ? '' : r[i]).trim() : '');
   const peta = petaAcara_(acara);
   const out = [];
-  sh.getRange(2, 1, n, 7).getDisplayValues().forEach(r => {
-    if (r[0] === '' || r[2] === '') return;
-    const a = peta[Number(r[0])];
-    const o = { acara: a ? tajukAwam_(a) : String(r[1]), catatan: String(r[2]).trim(), nama: String(r[3]).trim(),
-      rumah: bersih_(r[4]), tahun: String(r[5]).trim(), baru: null };
-    let arah = bersih_(r[6]);
-    if (!arah && a) arah = /LOMPAT|LONTAR|LEMPAR|REJAM/.test(a.nama.toUpperCase()) ? 'TINGGI' : 'RENDAH';
-    const juara = (kumpul[Number(r[0])] || []).filter(k => k.kedudukan === 1 && k.status === 'RASMI')[0];
-    const lama = ukuran_(o.catatan), baru = juara ? ukuran_(juara.catatan) : NaN;
-    if (a && juara && !isNaN(lama) && !isNaN(baru) && (arah === 'TINGGI' ? baru > lama : baru < lama)) {
-      o.baru = { catatan: juara.catatan, nama: a.jenis === 'individu' ? juara.nama : 'Pasukan ' + PERMATA[juara.rumah], rumah: juara.rumah };
+  v.slice(1).forEach(r => {
+    const catatan = ambil(r, c.rekod);
+    if (!catatan) return;
+    const namaAcara = ambil(r, c.acara), jan = jantinaKunci_(ambil(r, c.jan)), kat = kategoriDari_(ambil(r, c.kat)) || bersih_(ambil(r, c.kat));
+    let a = ambil(r, c.no) !== '' ? peta[Number(ambil(r, c.no))] : null;
+    if (!a && namaAcara) {
+      const k = namaAcaraKunci_(namaAcara);
+      a = acara.filter(x => namaAcaraKunci_(x.nama) === k && (!jan || x.jantina === jan) &&
+        (!kat || katSenarai_(x.kategori).indexOf(kat) >= 0))[0] || null;
     }
-    out.push(o);
+    const label = a ? tajukAwam_(a)
+      : (namaAcara + (JAN_AWAM[jan] ? ' ' + JAN_AWAM[jan] : '')).trim() + (kat ? ' · ' + (kat === 'LT' ? 'LT' : 'Kategori ' + kat) : '');
+    out.push({ no: a ? a.no : null, acara: label, catatan: catatan, nama: ambil(r, c.nama), rumah: bersih_(ambil(r, c.rumah)),
+      tahun: ambil(r, c.tahun), arah: arahRekod_(a ? a.nama : namaAcara, ambil(r, c.arah)) });
   });
   return out;
+}
+/** Rekod mengikut nombor acara (yang dipadankan sahaja). */
+function rekodIkutAcara_(senarai) { const p = {}; senarai.forEach(x => { if (x.no != null && !p[x.no]) p[x.no] = x; }); return p; }
+/** Baris keputusan terbaik yang memecahkan rekod (atau null). */
+function pemecahRekod_(rek, baris) {
+  if (!rek) return null;
+  const pecah = (baris || []).filter(k => k.catatan && pecahRekod_(k.catatan, rek.catatan, rek.arah))
+    .sort((x, y) => x.kedudukan - y.kedudukan);
+  return pecah[0] || null;
+}
+/** Senarai Info "Rekod sekolah": rekod sahaja; "baru" bila juara RASMI memecahkannya. */
+function rekod_(acara, kumpul, senarai) {
+  senarai = senarai || bacaRekod_(acara);
+  const peta = petaAcara_(acara);
+  return senarai.map(x => {
+    const a = x.no != null ? peta[x.no] : null;
+    const o = { acara: x.acara, catatan: x.catatan, nama: x.nama, rumah: x.rumah, tahun: x.tahun, baru: null };
+    const rasmi = (kumpul[x.no] || []).filter(k => k.status === 'RASMI');
+    const p = a && rasmi.length === (kumpul[x.no] || []).length ? pemecahRekod_(x, rasmi) : null;
+    if (p) o.baru = { catatan: p.catatan, nama: a.jenis === 'individu' ? p.nama : 'Pasukan ' + PERMATA[p.rumah], rumah: p.rumah };
+    return o;
+  });
+}
+/** Baris Telegram bila keputusan memecahkan rekod sekolah. */
+function notaRekodTg_(a, baris) {
+  let rek = null;
+  try { rek = rekodIkutAcara_(bacaRekod_(senaraiAcara_()))[a.no]; } catch (e) { console.warn('Rekod: ' + e.message); }
+  const p = pemecahRekod_(rek, baris);
+  return p ? '\n\n🏅 <b>PECAH REKOD SEKOLAH</b>: ' + esc_(p.catatan) + ' (' + PERMATA[p.rumah] + (p.nama ? ' · ' + esc_(p.nama) : '') +
+    ')\nRekod lama: ' + esc_(rek.catatan) + (rek.tahun ? ' (' + esc_(rek.tahun) + ')' : '') : '';
 }
 
 /** Carian ibu bapa: sekurang-kurangnya 3 huruf, paling banyak 5 murid. */
@@ -1428,13 +1500,13 @@ function hantarKeputusan_(b) {
 
     if (pinda) {
       tutupMesejTelegram_(no, 'Keputusan ini telah dipinda oleh admin dengan God Master.');
-      tgHantar_('<b>Keputusan dipinda</b> (God Master) · Acara ' + no + ' ' + esc_(tajuk_(a)) + '\n' + senaraiTg_(a, baru, t) + '\nTerus RASMI.');
+      tgHantar_('<b>Keputusan dipinda</b> (God Master) · Acara ' + no + ' ' + esc_(tajuk_(a)) + '\n' + senaraiTg_(a, baru, t) + notaRekodTg_(a, baru) + '\nTerus RASMI.');
       return { ok: true, mesej: 'Keputusan dipinda dan terus RASMI (God Master).' };
     }
     const tamat = new Date(kini.getTime() + t.autoMinit * 60000);
     const cap = Math.floor(kini.getTime() / 1000);
     if (semula) tutupMesejTelegram_(no, 'Keputusan ini telah dibetulkan dan dihantar semula.');
-    const id = tgHantar_('<b>Keputusan SEMENTARA' + (semula ? ' · DIHANTAR SEMULA</b> (selepas ditolak)' : '</b>') + ' · Acara ' + no + '\n' + esc_(tajuk_(a)) + '\n' + senaraiTg_(a, baru, t) +
+    const id = tgHantar_('<b>Keputusan SEMENTARA' + (semula ? ' · DIHANTAR SEMULA</b> (selepas ditolak)' : '</b>') + ' · Acara ' + no + '\n' + esc_(tajuk_(a)) + '\n' + senaraiTg_(a, baru, t) + notaRekodTg_(a, baru) +
       '\n\nDihantar ' + jam_(kini) + '. Auto RASMI ' + jam_(tamat) + ' jika tiada tindakan.',
       [[{ text: 'Lulus', callback_data: 'L|' + no + '|' + cap }, { text: 'Gagal', callback_data: 'G|' + no + '|' + cap }]]);
     if (id) setProp_('TG_MSG_' + no, id);

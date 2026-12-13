@@ -138,6 +138,7 @@
     var acara = salin(DEMO.acara);
     acara.forEach(function (a) { if (DEMO.bracket && DEMO.bracket[a.no]) a.bracket = susunBracket(DEMO.bracket[a.no]); });
     var m = kiraSemua(acara, DEMO.tetapanMata);
+    var rekod = tandaRekod(acara);
     return {
       dikemaskini: new Date().toISOString(),
       info: salin(DEMO.info),
@@ -146,8 +147,37 @@
       sementara: m.sementara,
       acara: acara,
       peraturan: salin(DEMO.peraturan),
-      rekod: salin(DEMO.rekod)
+      rekod: rekod
     };
+  }
+  // ---- Rekod sekolah (sama seperti pecahRekod_/pemecahRekod_ dalam Kod.gs) ----
+  function ukuran(s) {
+    s = String(s == null ? '' : s).trim().replace(',', '.');
+    var m = s.match(/^(\d+):(\d+(?:\.\d+)?)/);
+    if (m) return Number(m[1]) * 60 + Number(m[2]);
+    m = s.match(/\d+(?:\.\d+)?/);
+    return m ? Number(m[0]) : NaN;
+  }
+  function pecahRekod(baru, lama, arah) {
+    var b = ukuran(baru), l = ukuran(lama);
+    if (isNaN(b) || isNaN(l) || b <= 0) return false;
+    if (arah === 'TINGGI') { if (b < 10 && l >= 50) b *= 100; else if (l < 10 && b >= 50) l *= 100; return b > l + 1e-9; }
+    return b < l - 1e-9;
+  }
+  function tandaRekod(acara) {
+    return (DEMO.rekod || []).map(function (x) {
+      var a = x.no != null ? acara.filter(function (y) { return y.no === x.no; })[0] : null;
+      var o = { acara: x.acara, catatan: x.catatan, nama: x.nama, rumah: x.rumah, tahun: x.tahun, baru: null };
+      if (!a) return o;
+      a.rekod = { catatan: x.catatan, nama: x.nama, rumah: x.rumah, tahun: x.tahun };
+      var p = (a.keputusan || []).filter(function (k) { return k.catatan && pecahRekod(k.catatan, x.catatan, x.arah); })
+        .sort(function (u, v) { return u.kedudukan - v.kedudukan; })[0];
+      if (p) {
+        p.rekodBaru = true;
+        if (a.status_keputusan === 'RASMI' && !a.dikunci) o.baru = { catatan: p.catatan, nama: a.jenis === 'individu' ? p.nama : 'Pasukan rumah', rumah: p.rumah };
+      }
+      return o;
+    });
   }
 
   var demo = {

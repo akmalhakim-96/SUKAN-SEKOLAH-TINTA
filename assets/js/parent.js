@@ -171,14 +171,16 @@
     return '<ol class="podium">' + a.keputusan.slice().sort(function (x, y) { return x.kedudukan - y.kedudukan; }).slice(0, had || 3).map(function (r) {
       var h = S.rumah(r.rumah);
       return '<li style="' + S.hv(r.rumah) + '"><span class="pd-pos pd-' + esc(r.kedudukan) + '">' + esc(r.kedudukan) + '</span><img src="' + h.logo + '" alt="">' +
-        '<span class="pd-nama"><b>' + esc(h.permata) + '</b>' + (a.jenis === 'individu' && r.nama ? '<small>' + esc(r.nama) + '</small>' : '') + '</span></li>';
+        '<span class="pd-nama"><b>' + esc(h.permata) + '</b>' + (a.jenis === 'individu' && r.nama ? '<small>' + esc(r.nama) + '</small>' : '') +
+        (r.rekodBaru ? '<small class="pd-rekod">🏅 Rekod baharu · ' + esc(r.catatan) + '</small>' : '') + '</span></li>';
     }).join('') + '</ol>';
   }
   function terkiniHTML(had) {
     var list = acaraBerkeputusan().reverse().slice(0, had || 3);
     if (!list.length) return '';
     return list.map(function (a) {
-      return '<div class="tk" data-id="tk-' + esc(a.no) + '"><div class="tk-kepala"><strong>' + esc(S.tajukAcara(a)) + '</strong><span>' + esc(S.subAcara(a)) + '</span></div>' +
+      return '<div class="tk' + (S.adaRekodBaru(a) ? ' tk-rekod' : '') + '" data-id="tk-' + esc(a.no) + '"><div class="tk-kepala"><strong>' + esc(S.tajukAcara(a)) + '</strong><span>' + esc(S.subAcara(a)) + '</span></div>' +
+        (S.adaRekodBaru(a) ? '<p class="tk-rekod-teks">🏅 Rekod baharu sekolah! Rekod lama: <s>' + esc(a.rekod.catatan) + '</s></p>' : '') +
         (a.jenis === 'perbarisan' ? podiumHTML(a, 4) : podiumHTML(a)) + '</div>';
     }).join('');
   }
@@ -381,9 +383,10 @@
         var siapa = a.jenis === 'individu' && r.nama ? r.nama : 'Rumah ' + h.warna;
         return '<li class="res" style="' + S.hv(r.rumah) + '"><span class="res-pos">' + esc(r.kedudukan) + '</span>' +
           '<img src="' + h.logo + '" alt="">' +
-          '<div class="res-who"><strong>' + esc(h.permata) + '</strong><span>' + esc(siapa) + (r.catatan ? ' · ' + esc(r.catatan) : '') + '</span></div>' +
+          '<div class="res-who"><strong>' + esc(h.permata) + '</strong><span>' + esc(siapa) + (r.catatan ? ' · ' + esc(r.catatan) : '') + '</span>' +
+          (r.rekodBaru ? S.rekodBaruHTML() : '') + '</div>' +
           '<span class="res-pts">+' + esc(r.mata) + '</span></li>';
-      }).join('') + '</ol>' +
+      }).join('') + '</ol>' + S.notaRekodHTML(a) +
       '<button type="button" class="btn btn-ghost btn-sm" style="margin-top:10px" data-share="acara" data-no="' + esc(a.no) + '">Kongsi keputusan</button>';
   }
   function renderJadual() {
@@ -419,10 +422,11 @@
       }
       if (a.keputusan && a.keputusan.length) {
         return '<details class="' + cls + '" data-no="' + esc(a.no) + '"' + (terbuka[a.no] ? ' open' : '') + '><summary>' + kepala +
-          '<span class="ev-side">' + S.pillKeputusan(a) + S.chevron() + '</span></summary>' +
+          '<span class="ev-side">' + (S.adaRekodBaru(a) ? '<span class="pill pill-record" title="Rekod baharu sekolah">🏅</span>' : '') + S.pillKeputusan(a) + S.chevron() + '</span></summary>' +
           '<div class="ev-body">' + senaraiKeputusan(a) + '</div></details>';
       }
-      return '<div class="' + cls + '"><div class="ev-row">' + kepala + '<span class="ev-side">' + pillStatus(a) + '</span></div></div>';
+      return '<div class="' + cls + '"><div class="ev-row">' + kepala + '<span class="ev-side">' + pillStatus(a) + '</span></div>' +
+        (a.rekod ? '<div class="ev-rekod">' + S.notaRekodHTML(a) + '</div>' : '') + '</div>';
     }
   }
 
@@ -495,10 +499,10 @@
         var hb = S.rumah(r.baru.rumah);
         return '<li class="rec new"><div class="rec-top"><strong>' + esc(r.acara) + '</strong><span class="pill pill-record">Rekod baharu</span></div>' +
           '<p class="rec-mark">' + esc(r.baru.catatan) + '</p><p class="rec-who">' + esc(r.baru.nama) + (r.baru.rumah ? ' · ' + esc(hb.permata) : '') + '</p>' +
-          '<p class="rec-old">Rekod lama: <s>' + esc(r.catatan) + '</s>' + (r.tahun ? ' (' + esc(r.tahun) + ')' : '') + '</p></li>';
+          '<p class="rec-old">Rekod lama: <s>' + esc(r.catatan) + '</s>' + [r.nama, r.tahun].filter(Boolean).map(function (x) { return ' · ' + esc(x); }).join('') + '</p></li>';
       }
       return '<li class="rec"><div class="rec-top"><strong>' + esc(r.acara) + '</strong></div><p class="rec-mark">' + esc(r.catatan) + '</p>' +
-        '<p class="rec-who">' + [r.nama, r.tahun].filter(Boolean).map(esc).join(' · ') + '</p></li>';
+        '<p class="rec-who">' + [r.nama, r.rumah ? S.rumahRekod(r.rumah) : '', r.tahun].filter(Boolean).map(esc).join(' · ') + '</p></li>';
     }).join('') + '</ul>' : '<p class="placeholder">Data rekod akan dikemas kini.</p>') + '</div>';
 
     if ((i.penaja || []).length) html += '<div class="card"><h2 class="mb">Terima kasih kepada penaja</h2><ul class="penaja">' +
@@ -877,8 +881,9 @@
         (a.status_keputusan === 'SEMENTARA' ? 'sementara' : 'rasmi') + ':\n' +
         a.keputusan.slice().sort(function (x, y) { return x.kedudukan - y.kedudukan; }).map(function (r) {
           var h = S.rumah(r.rumah);
-          return r.kedudukan + '. ' + h.permata + (a.jenis === 'individu' && r.nama ? ': ' + r.nama : '') + (r.catatan ? ' (' + r.catatan + ')' : '');
-        }).join('\n'));
+          return r.kedudukan + '. ' + h.permata + (a.jenis === 'individu' && r.nama ? ': ' + r.nama : '') + (r.catatan ? ' (' + r.catatan + ')' : '') +
+            (r.rekodBaru ? ' 🏅 REKOD BAHARU SEKOLAH' : '');
+        }).join('\n') + (S.adaRekodBaru(a) ? '\nRekod lama: ' + a.rekod.catatan + (a.rekod.tahun ? ' (' + a.rekod.tahun + ')' : '') : ''));
     }
   });
   document.addEventListener('submit', function (e) {

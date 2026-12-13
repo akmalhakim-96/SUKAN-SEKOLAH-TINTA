@@ -215,6 +215,17 @@ Dibaca terus dari master list, tab **RUMAH SUKAN 2027** (blok BIRU / MERAH / HIJ
 Dipapar kepada umum di tab **Info** dan dalam butiran setiap rumah. Tambah/buang guru di Sheet itu; web dikemas kini dalam 10 minit.
 Blok COMMITTEE tidak dipapar.
 
+## Rekod sekolah (tab REKOD)
+
+Lajur dibaca ikut tajuk: NO ACARA (boleh kosong), ACARA, JANTINA, KATEGORI, REKOD, NAMA, RUMAH, TAHUN,
+LEBIH BAIK (RENDAH/TINGGI). NO ACARA kosong → sistem padankan sendiri ikut nama acara + jantina + kategori
+dalam SENARAI ACARA (cth. "LOMPAT JAUH", L, C). Masa: `12.42s` atau `1:09.00`; jarak `3.74m`; lompat tinggi `120 cm`
+(admin boleh taip `1.25` atau `125`, kedua-duanya dibanding betul). Rekod 2026 sudah dimasukkan.
+
+Bila keputusan memecahkan rekod: lencana **🏅 Rekod baharu sekolah** di keputusan (ibu bapa, guru, TV, admin),
+rekod lama dicoret, dan mesej Telegram kepada Sir ada baris "PECAH REKOD SEKOLAH". Info › Rekod sekolah
+menunjukkan rekod baharu selepas keputusan RASMI. Selepas Hari Sukan, kemas kini lajur REKOD/NAMA/TAHUN sendiri.
+
 ## Tab INFO (maklumat untuk ibu bapa)
 
 Lajur A = perkara, lajur B = nilai. Tambah baris bila maklumat ada; baris kosong tidak dipaparkan.

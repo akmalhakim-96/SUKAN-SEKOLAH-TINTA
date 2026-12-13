@@ -70,6 +70,11 @@ token Telegram. Semua dalam Apps Script Script Properties. Data contoh mesti nam
 - Rupa "liquid glass" ala Apple (permintaan Sir Akmal): latar aurora, kad kaca kabur, menu kapsul terapung,
   semua perubahan beralih lembut (S.lembut, View Transitions). Hormati "kurangkan gerakan/ketelusan".
 
+- Rekod sekolah (permintaan Sir Akmal): diambil dari PDF keputusan 2026 (yang bertanda NEW SR) ke tab REKOD
+  Sheet Admin (nama sebenar dalam Sheet sahaja, BUKAN dalam repo). Info papar rekod sahaja. Keputusan yang pecah
+  rekod lama ditanda "🏅 Rekod baharu sekolah" + rekod lama dicoret + baris Telegram. Padanan ikut nama acara +
+  jantina + kategori (NO ACARA pilihan). Rumah 2026 (VOLTRA/MECHA/TECHNO/CYBORG) dipapar seperti asal.
+
 ## Belum diputuskan
 Lihat senarai terkini dalam perbualan / README. Senarai acara 2027, peraturan, rekod sekolah,
 tarikh/lokasi/pakaian, hosting subdomain.
