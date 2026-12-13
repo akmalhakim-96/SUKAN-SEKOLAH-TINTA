@@ -1491,3 +1491,5 @@ body.laman-rata:not(.mod-tv) main .kol > #bracket:empty + .card { border-top: 0;
 .ajk li.ajk-ketua .ajk-tugas em { background: var(--brand); color: var(--brand-fg); }
 #admin-app > .kad-ajk, #guru-app > .kad-ajk { column-span: all; display: block; }
 .kad-ajk .card-head .updated { white-space: nowrap; }
+/* Cari: tajuk adik-beradik & nota merentas semua lajur grid */
+#cari-hasil > .sib-title, #cari-hasil > .note, #cari-hasil > .empty { grid-column: 1 / -1; }

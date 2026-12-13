@@ -305,8 +305,15 @@
         sediaAnak.map(function (a) { return esc(S.tajukAcara(a)); }).join(', ') + '</strong>' +
         'Lapor di khemah ' + esc(h.permata) + ' (Rumah ' + esc(h.warna) + ') sekarang.</p></div>';
     }
+    var A = window.Amaran, ikut = A && A.ikut(k);
+    var btnAmaran = A && A.tersedia() ? '<button type="button" class="btn btn-sm btn-amaran' + (ikut ? ' on' : '') + '" data-amaran-anak="' + idx + '">' + S.ikonLoceng() + (ikut ? 'Amaran hidup' : 'Amaran') + '</button>' : '';
     if (!ev.length) {
-      html += '<p class="kid-none">Belum didaftarkan dalam mana-mana acara.</p>';
+      // Permintaan Sir Akmal: amaran boleh dihidupkan walaupun belum ada acara (langganan ikut nama anak;
+      // bila guru daftarkan acara kemudian, telefon tetap berbunyi bila anak dipanggil)
+      html += '<p class="kid-none">Belum didaftarkan dalam mana-mana acara.' +
+        (btnAmaran ? (ikut ? ' Amaran sudah hidup: telefon akan berbunyi bila anak dipanggil selepas didaftarkan.'
+          : ' Hidupkan amaran sekarang: telefon akan berbunyi bila anak dipanggil selepas didaftarkan.') : '') + '</p>' +
+        (btnAmaran ? '<div class="share-row">' + btnAmaran + '</div>' : '');
     } else {
       html += '<ul class="kid-events">' + ev.map(function (a) {
         var r = keputusanAnak(a, k);
@@ -317,9 +324,7 @@
       if (ev.some(function (a) { return a.status_keputusan === 'SEMENTARA' && keputusanAnak(a, k); })) {
         html += '<p class="note">* Keputusan sementara, menunggu pengesahan.</p>';
       }
-      var A = window.Amaran, ikut = A && A.ikut(k);
-      html += '<div class="share-row"><button type="button" class="btn btn-ghost btn-sm" data-share="anak" data-idx="' + idx + '">Kongsi ke WhatsApp</button>' +
-        (A && A.tersedia() ? '<button type="button" class="btn btn-sm btn-amaran' + (ikut ? ' on' : '') + '" data-amaran-anak="' + idx + '">' + S.ikonLoceng() + (ikut ? 'Amaran hidup' : 'Amaran') + '</button>' : '') + '</div>';
+      html += '<div class="share-row"><button type="button" class="btn btn-ghost btn-sm" data-share="anak" data-idx="' + idx + '">Kongsi ke WhatsApp</button>' + btnAmaran + '</div>';
     }
     return html + '</article>';
   }
