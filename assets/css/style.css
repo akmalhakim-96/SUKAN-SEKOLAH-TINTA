@@ -1493,3 +1493,8 @@ body.laman-rata:not(.mod-tv) main .kol > #bracket:empty + .card { border-top: 0;
 .kad-ajk .card-head .updated { white-space: nowrap; }
 /* Cari: tajuk adik-beradik & nota merentas semua lajur grid */
 #cari-hasil > .sib-title, #cari-hasil > .note, #cari-hasil > .empty { grid-column: 1 / -1; }
+
+/* Notifikasi: sebab ringkas kenapa perlu pasang */
+.kid-kenapa { margin-top: 8px; font-size: 12.5px; line-height: 1.45; color: var(--muted); }
+.am-kenapa { margin: 4px 0 14px; padding-left: 20px; font-size: 14px; line-height: 1.5; color: var(--muted); }
+.am-kenapa li::marker { color: var(--brand); }

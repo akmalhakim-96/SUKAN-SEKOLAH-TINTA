@@ -101,11 +101,11 @@
     var A = window.Amaran;
     if (!A || !A.tersedia()) return '';
     if (A.hidup()) {
-      return '<button type="button" class="sedia-amaran on" data-amaran>' + S.ikonLoceng() + '<span>Amaran hidup untuk ' +
+      return '<button type="button" class="sedia-amaran on" data-amaran>' + S.ikonLoceng() + '<span>Notifikasi dipasang untuk ' +
         esc(A.anak().map(function (k) { return k.nama.split(' ')[0]; }).join(', ')) + '</span><b>Urus</b></button>';
     }
     return '<button type="button" class="sedia-amaran" data-amaran>' + S.ikonLoceng() +
-      '<span>Mahu telefon berbunyi bila anak anda dipanggil?</span><b>Hidupkan</b></button>';
+      '<span>Mahu telefon berbunyi bila anak anda dipanggil?</span><b>Pasang notifikasi</b></button>';
   }
 
   function renderPapanMarkah() {
@@ -306,14 +306,15 @@
         'Lapor di khemah ' + esc(h.permata) + ' (Rumah ' + esc(h.warna) + ') sekarang.</p></div>';
     }
     var A = window.Amaran, ikut = A && A.ikut(k);
-    var btnAmaran = A && A.tersedia() ? '<button type="button" class="btn btn-sm btn-amaran' + (ikut ? ' on' : '') + '" data-amaran-anak="' + idx + '">' + S.ikonLoceng() + (ikut ? 'Amaran hidup' : 'Amaran') + '</button>' : '';
+    var btnAmaran = A && A.tersedia() ? '<button type="button" class="btn btn-sm btn-amaran' + (ikut ? ' on' : '') + '" data-amaran-anak="' + idx + '">' + S.ikonLoceng() + (ikut ? 'Notifikasi dipasang' : 'Pasang notifikasi') + '</button>' : '';
+    var kenapa = btnAmaran && !ikut ? '<p class="kid-kenapa">Kenapa? Bila acara anak hampir bermula, telefon anda akan berbunyi supaya anak sempat lapor di khemah rumah. Tak perlu pantau web sepanjang hari. Percuma dan boleh dimatikan bila-bila masa.</p>' : '';
     if (!ev.length) {
       // Permintaan Sir Akmal: amaran boleh dihidupkan walaupun belum ada acara (langganan ikut nama anak;
       // bila guru daftarkan acara kemudian, telefon tetap berbunyi bila anak dipanggil)
       html += '<p class="kid-none">Belum didaftarkan dalam mana-mana acara.' +
-        (btnAmaran ? (ikut ? ' Amaran sudah hidup: telefon akan berbunyi bila anak dipanggil selepas didaftarkan.'
-          : ' Hidupkan amaran sekarang: telefon akan berbunyi bila anak dipanggil selepas didaftarkan.') : '') + '</p>' +
-        (btnAmaran ? '<div class="share-row">' + btnAmaran + '</div>' : '');
+        (btnAmaran ? (ikut ? ' Notifikasi sudah dipasang: telefon akan berbunyi bila anak dipanggil selepas didaftarkan.'
+          : ' Anda boleh pasang notifikasi sekarang.') : '') + '</p>' +
+        (btnAmaran ? '<div class="share-row">' + btnAmaran + '</div>' + kenapa : '');
     } else {
       html += '<ul class="kid-events">' + ev.map(function (a) {
         var r = keputusanAnak(a, k);
@@ -324,7 +325,7 @@
       if (ev.some(function (a) { return a.status_keputusan === 'SEMENTARA' && keputusanAnak(a, k); })) {
         html += '<p class="note">* Keputusan sementara, menunggu pengesahan.</p>';
       }
-      html += '<div class="share-row"><button type="button" class="btn btn-ghost btn-sm" data-share="anak" data-idx="' + idx + '">Kongsi ke WhatsApp</button>' + btnAmaran + '</div>';
+      html += '<div class="share-row"><button type="button" class="btn btn-ghost btn-sm" data-share="anak" data-idx="' + idx + '">Kongsi ke WhatsApp</button>' + btnAmaran + '</div>' + kenapa;
     }
     return html + '</article>';
   }
@@ -474,10 +475,10 @@
     var ind = t.individu || [], ber = t.berpasukan || [];
     var A = window.Amaran;
     if (A && A.tersedia()) {
-      html += '<div class="card"><h2 class="mb-s">Amaran telefon <small class="pilihan">pilihan</small></h2>' +
-        '<p class="note mb">' + (A.hidup() ? 'Amaran hidup untuk ' + esc(A.anak().map(function (k) { return k.nama; }).join(', ')) + '.'
-          : 'Telefon berbunyi bila acara anak anda diminta bersedia. Tidak wajib: web tetap boleh digunakan tanpa amaran.') + '</p>' +
-        '<button type="button" class="btn btn-ghost btn-sm" data-amaran>' + S.ikonLoceng() + (A.hidup() ? 'Urus amaran' : 'Hidupkan amaran') + '</button></div>';
+      html += '<div class="card"><h2 class="mb-s">Notifikasi telefon <small class="pilihan">pilihan</small></h2>' +
+        '<p class="note mb">' + (A.hidup() ? 'Notifikasi dipasang untuk ' + esc(A.anak().map(function (k) { return k.nama; }).join(', ')) + '.'
+          : 'Telefon berbunyi bila acara anak anda diminta bersedia, supaya anak sempat lapor di khemah rumah. Tak perlu pantau web sepanjang hari. Tidak wajib: web tetap boleh digunakan tanpa notifikasi.') + '</p>' +
+        '<button type="button" class="btn btn-ghost btn-sm" data-amaran>' + S.ikonLoceng() + (A.hidup() ? 'Urus notifikasi' : 'Pasang notifikasi') + '</button></div>';
     }
     html += '<div class="card"><h2 class="mb">Cara mata dikira</h2><dl class="facts">' +
       '<div><dt>Individu</dt><dd>' + ind.map(function (m, x) { return 'Tempat ' + (x + 1) + ': ' + esc(m); }).join(' · ') + '</dd></div>' +

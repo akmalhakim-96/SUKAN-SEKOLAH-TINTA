@@ -46,7 +46,7 @@
       return daftarSW();
     }).then(function (reg) {
       if (API.demo) return { endpoint: 'demo' };
-      if (!kunciAwam) throw new Error('Amaran belum disediakan oleh sekolah.');
+      if (!kunciAwam) throw new Error('Notifikasi belum disediakan oleh sekolah.');
       return reg.pushManager.getSubscription().then(function (sub) {
         return sub || reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: kunciU8(kunciAwam) });
       });
@@ -83,7 +83,7 @@
       .catch(function (er) { uji = null; mesej = er.message; })
       .then(render);
   }
-  function tandaDiuji() { var s = baca(); s.diuji = true; tulis(s); uji = null; mesej = 'Bagus! Amaran sudah sedia. Anda boleh tutup tetingkap ini.'; render(); }
+  function tandaDiuji() { var s = baca(); s.diuji = true; tulis(s); uji = null; mesej = 'Bagus! Notifikasi sudah sedia. Anda boleh tutup tetingkap ini.'; render(); }
   // Semak langganan masih wujud (contoh: selepas pelayar membersihkan data)
   function semakLangganan() {
     if (API.demo || !baca().hidup || !('serviceWorker' in navigator)) return;
@@ -116,24 +116,25 @@
   }
   function render() {
     var d = sheet(), st = keadaan(), on = hidup();
-    var html = '<div class="sheet-head"><span class="sheet-ikon">' + S.ikonLoceng() + '</span><h2 id="amaran-tajuk">Amaran bila anak dipanggil</h2>' +
+    var html = '<div class="sheet-head"><span class="sheet-ikon">' + S.ikonLoceng() + '</span><h2 id="amaran-tajuk">Pasang notifikasi</h2>' +
       '<button type="button" class="sheet-tutup" data-tutup aria-label="Tutup">✕</button></div>' +
-      '<p class="sheet-lead">Telefon anda berbunyi bila acara anak diminta <strong>bersedia</strong>. Pilihan sahaja: web tetap boleh digunakan seperti biasa.</p>';
+      '<p class="sheet-lead">Telefon anda berbunyi bila acara anak diminta <strong>bersedia</strong>.</p>' +
+      '<ul class="am-kenapa"><li>Anak sempat lapor di khemah rumah, tidak terlepas acara.</li><li>Tak perlu pantau web sepanjang hari.</li><li>Percuma, pilihan sahaja dan boleh dimatikan bila-bila masa.</li></ul>';
 
     if (st === 'pasang-ios') {
       html += '<ol class="am-langkah">' +
         '<li>Tekan butang <b>Kongsi</b> <span class="am-ikon">' + IKON_KONGSI + '</span> di bawah skrin Safari.</li>' +
         '<li>Pilih <b>Add to Home Screen</b> (Tambah ke Skrin Utama).</li>' +
-        '<li>Buka app <b>Sukan Tinta</b> di skrin utama, kemudian tekan <b>Amaran</b> sekali lagi.</li></ol>' +
-        '<p class="am-nota">iPhone hanya membenarkan amaran daripada app yang dipasang di skrin utama (iOS 16.4 ke atas).</p>';
+        '<li>Buka app <b>Sukan Tinta</b> di skrin utama, kemudian tekan <b>Pasang notifikasi</b> sekali lagi.</li></ol>' +
+        '<p class="am-nota">iPhone hanya membenarkan notifikasi daripada app yang dipasang di skrin utama (iOS 16.4 ke atas).</p>';
     } else if (st === 'tidak') {
-      html += '<p class="am-kotak">Telefon atau pelayar ini tidak menyokong amaran. Cuba buka pautan dalam <b>Chrome</b> (Android) atau <b>Safari</b> (iPhone). Anda masih boleh melihat kad "Sila bersedia" di laman utama.</p>';
+      html += '<p class="am-kotak">Telefon atau pelayar ini tidak menyokong notifikasi. Cuba buka pautan dalam <b>Chrome</b> (Android) atau <b>Safari</b> (iPhone). Anda masih boleh melihat kad "Sila bersedia" di laman utama.</p>';
     } else if (st === 'disekat') {
       html += '<p class="am-kotak">Notifikasi disekat untuk laman ini. Buka tetapan pelayar › Notifikasi › benarkan laman ini, kemudian cuba lagi.</p>';
     } else {
       var senarai = on ? baca().anak : draf;
       if (on && uji) { html += ujiHTML(); d.innerHTML = html; return; }
-      html += (on ? '<p class="am-status">✓ Amaran hidup' + (baca().diuji ? ' · sudah diuji' : '') + '</p>' : '') +
+      html += (on ? '<p class="am-status">✓ Notifikasi dipasang' + (baca().diuji ? ' · sudah diuji' : '') + '</p>' : '') +
         '<h3 class="am-sub">Anak anda</h3>' +
         (senarai.length ? '<ul class="am-senarai">' + senarai.map(function (k) { return anakHTML(k, true); }).join('') + '</ul>'
           : '<p class="am-nota">Belum ada. Taip nama anak di bawah.</p>') +
@@ -142,8 +143,8 @@
         '<ul id="am-hasil" class="am-hasil"></ul>' +
         (mesej ? '<p class="am-mesej" role="status">' + esc(mesej) + '</p>' : '') +
         (on ? '<button type="button" class="btn ' + (baca().diuji ? 'btn-ghost' : 'btn-dark') + ' am-penuh" data-uji' + (sibuk ? ' disabled' : '') + '>' + S.ikonSedia() + ' Uji bunyi</button>' +
-            '<button type="button" class="btn btn-ghost am-penuh" data-matikan' + (sibuk ? ' disabled' : '') + '>Matikan amaran</button>'
-          : '<button type="button" class="btn btn-dark am-penuh" data-hidup' + (!senarai.length || sibuk ? ' disabled' : '') + '>' + (sibuk ? 'Sedang menghidupkan…' : 'Hidupkan amaran') + '</button>') +
+            '<button type="button" class="btn btn-ghost am-penuh" data-matikan' + (sibuk ? ' disabled' : '') + '>Matikan notifikasi</button>'
+          : '<button type="button" class="btn btn-dark am-penuh" data-hidup' + (!senarai.length || sibuk ? ' disabled' : '') + '>' + (sibuk ? 'Sedang memasang…' : 'Pasang notifikasi') + '</button>') +
         '<p class="am-nota">Pastikan telefon tidak dalam mod senyap.' +
           (on && !IOS ? ' Mahu bunyi lain yang lebih kuat? <b>Tetapan › Apps › Chrome › Notifikasi</b> › pilih laman ini › <b>Bunyi</b>.' : '') + (API.demo ? ' Mod contoh: cuba tekan <b>Sedia</b> di laman admin pada telefon yang sama.' : '') + '</p>' +
         (promptPasang && !APP ? '<button type="button" class="btn btn-ghost btn-sm am-penuh" data-pasang>Pasang app di skrin utama (pilihan)</button>' : '');
@@ -153,10 +154,10 @@
 
   function ujiHTML() {
     var nama = baca().anak.map(function (k) { return esc(k.nama.split(' ')[0]); }).join(' & ');
-    if (uji === 'hantar') return '<div class="am-uji"><p class="am-uji-tanya">Menghantar amaran ujian…</p><p class="am-nota">Tunggu sebentar.</p></div>';
-    if (uji === 'tanya') return '<div class="am-uji"><p class="am-status">✓ Amaran hidup untuk ' + nama + '</p>' +
+    if (uji === 'hantar') return '<div class="am-uji"><p class="am-uji-tanya">Menghantar notifikasi ujian…</p><p class="am-nota">Tunggu sebentar.</p></div>';
+    if (uji === 'tanya') return '<div class="am-uji"><p class="am-status">✓ Notifikasi dipasang untuk ' + nama + '</p>' +
       '<p class="am-uji-langkah">Langkah terakhir: ujian</p>' +
-      '<p class="am-uji-tanya">Kami baru hantar satu amaran ujian. Adakah telefon anda berbunyi?</p>' +
+      '<p class="am-uji-tanya">Kami baru hantar satu notifikasi ujian. Adakah telefon anda berbunyi?</p>' +
       '<div class="am-uji-pilih"><button type="button" class="btn btn-dark" data-uji-ya>Ya, berbunyi</button>' +
       '<button type="button" class="btn btn-ghost" data-uji-tidak>Tidak berbunyi</button></div>' +
       '<p class="am-nota">Tiada apa-apa muncul? Tunggu 10 saat, kemudian pilih <b>Tidak berbunyi</b>.</p></div>';
@@ -177,7 +178,7 @@
 
   function simpanSenarai(senarai) {
     if (!hidup()) { draf = senarai; render(); return; }
-    if (!senarai.length) { sibuk = true; render(); matikan().then(function () { sibuk = false; mesej = 'Amaran dimatikan.'; render(); }); return; }
+    if (!senarai.length) { sibuk = true; render(); matikan().then(function () { sibuk = false; mesej = 'Notifikasi dimatikan.'; render(); }); return; }
     sibuk = true; render();
     langgan(senarai).then(function () { mesej = 'Disimpan.'; }).catch(function (e) { mesej = e.message; })
       .then(function () { sibuk = false; render(); });
@@ -207,7 +208,7 @@
     if (t.hasAttribute('data-uji-ya')) { tandaDiuji(); return; }
     if (t.hasAttribute('data-uji-tidak')) { uji = 'tidak'; render(); return; }
     if (t.hasAttribute('data-uji-tutup')) { uji = null; render(); return; }
-    if (t.hasAttribute('data-matikan')) { sibuk = true; render(); matikan().then(function () { sibuk = false; mesej = 'Amaran dimatikan.'; render(); }); return; }
+    if (t.hasAttribute('data-matikan')) { sibuk = true; render(); matikan().then(function () { sibuk = false; mesej = 'Notifikasi dimatikan.'; render(); }); return; }
     if (t.hasAttribute('data-pasang') && promptPasang) {
       promptPasang.prompt(); promptPasang.userChoice.then(function () { promptPasang = null; render(); });
     }
