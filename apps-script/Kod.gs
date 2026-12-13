@@ -849,6 +849,7 @@ function doGet(e) {
     if (p.action === 'cari') return json_(cari_(p.q));
     if (p.action === 'notis') return json_(notis_(p.e));
     if (p.action === 'galeri') return json_(galeri_());
+    if (p.action === 'tv') return json_(tvJSON_());
     return json_({ ok: true, nama: 'Hari Sukan 2027 · Sekolah Tinta' });
   } catch (err) {
     return jawapanRalat_(err);
@@ -867,6 +868,7 @@ function doPost(e) {
       case 'kongsiGambar': return json_(kongsiGambar_(b));
       case 'buangGambar': semakAdmin_(b); return json_(buangGambar_(b));
       case 'bracket': semakAdmin_(b); return json_(bracket_(b));
+      case 'undian': semakAdmin_(b); semakUndian_(b.kodUndian); return json_(undian_(b));
       case 'admin': semakAdmin_(b); return json_(adminMurid_());
       case 'statusAcara': semakAdmin_(b); return json_(statusAcara_(b));
       case 'keputusan': semakAdmin_(b); return json_(hantarKeputusan_(b));
@@ -1223,6 +1225,111 @@ function bracket_(b) {
     mesej = 'Bracket tamat. ' + r.mesej;
   }
   return { ok: true, mesej: mesej, keputusanDihantar: !!hantar };
+}
+
+// =====================================================================
+// UNDIAN BRACKET MESYUARAT (permintaan Sir Akmal) — Penyelaras Sukan sahaja.
+// Password dalam Script Properties KOD_UNDIAN (menu Sheet › Tetapkan password undian bracket).
+// Keadaan dalam Script Properties UNDIAN (JSON): mod TV (papan|undian), senarai acara, acara aktif,
+// slot setiap acara [SA1 A, SA1 B, SA2 A, SA2 B]. Slot ke-3 diisi → slot ke-4 terisi sendiri →
+// bracket terus dicipta (sama seperti "Simpan bracket").
+// =====================================================================
+function semakUndian_(p) {
+  const k = prop_('KOD_UNDIAN');
+  if (!k) throw ralat_('Password undian belum ditetapkan. Sheet Admin › menu Hari Sukan › Tetapkan password undian bracket.');
+  if (String(p || '').trim() !== k) { Utilities.sleep(1200); throw ralat_('Password undian salah.'); }
+}
+function tetapkanKodUndian() {
+  const ui = SpreadsheetApp.getUi();
+  const j = ui.prompt('Password undian bracket', 'Password untuk Penyelaras Sukan membuka Mod Undian Mesyuarat di web admin:', ui.ButtonSet.OK_CANCEL);
+  if (j.getSelectedButton() !== ui.Button.OK) return;
+  const v = String(j.getResponseText() || '').trim();
+  if (v.length < 6) { ui.alert('Password terlalu pendek (minimum 6 aksara).'); return; }
+  setProp_('KOD_UNDIAN', v);
+  log_('SHEET', 'Tetapkan password undian', '');
+  ui.alert('Password undian disimpan.');
+}
+function bacaUndian_() {
+  let s = {};
+  try { s = JSON.parse(prop_('UNDIAN') || '{}') || {}; } catch (e) { s = {}; }
+  s.mod = s.mod === 'undian' ? 'undian' : 'papan';
+  s.slot = s.slot || {};
+  s.senarai = Array.isArray(s.senarai) ? s.senarai : null;
+  s.aktif = s.aktif == null ? null : Number(s.aktif);
+  s.v = Number(s.v) || 0;
+  return s;
+}
+function simpanUndian_(s) { s.v = (Number(s.v) || 0) + 1; setProp_('UNDIAN', JSON.stringify(s)); }
+/** GET awam ?action=tv — ringan, dipanggil TV setiap beberapa saat. */
+function tvJSON_() {
+  const s = bacaUndian_();
+  return { ok: true, mod: s.mod, senarai: s.senarai, aktif: s.aktif, slot: s.slot, akhir: s.akhir || null, v: s.v };
+}
+function bracketBermula_(no) {
+  const m = bacaBracketMentah_()[no] || {};
+  return PERLAWANAN.some(k => m[k] && m[k].status && m[k].status !== 'akan') || bacaKeputusan_().some(k => k.no === no && k.status !== 'DITOLAK' && !k.dikunci);
+}
+function undian_(b) {
+  const tindakan = String(b.tindakan || '');
+  const lock = kunciKeputusan_();
+  if (!lock.tryLock(20000)) throw ralat_('Sistem sibuk. Cuba lagi.');
+  let cipta = null, padam = null;
+  const s = bacaUndian_();
+  try {
+    if (tindakan === 'masuk') return Object.assign(tvJSON_(), { mesej: 'Selamat datang, Penyelaras.' });
+    const acaraNo = no => {
+      const a = senaraiAcara_().filter(x => x.no === Number(no))[0];
+      if (!a) throw ralat_('Acara tiada.');
+      if (a.jenis === 'perbarisan') throw ralat_('Perbarisan tidak menggunakan bracket.');
+      return a;
+    };
+    if (tindakan === 'mod') {
+      s.mod = b.mod === 'undian' ? 'undian' : 'papan';
+      log_('PENYELARAS (web)', 'Paparan TV', s.mod === 'undian' ? 'Mod undian' : 'Papan markah');
+    } else if (tindakan === 'senarai') {
+      const ada = {};
+      senaraiAcara_().forEach(a => { if (a.jenis !== 'perbarisan') ada[a.no] = 1; });
+      s.senarai = (b.senarai || []).map(Number).filter((n, i, x) => ada[n] && x.indexOf(n) === i).slice(0, 24);
+    } else if (tindakan === 'aktif') {
+      s.aktif = b.no == null || b.no === '' ? null : acaraNo(b.no).no;
+    } else if (tindakan === 'slot') {
+      const a = acaraNo(b.no), r = bersih_(b.rumah);
+      if (RUMAH.indexOf(r) < 0) throw ralat_('Rumah tidak sah.');
+      const cur = (s.slot[a.no] || []).slice();
+      if (cur.length >= 4) throw ralat_('Undian acara ini sudah lengkap.');
+      if (cur.indexOf(r) >= 0) throw ralat_('Rumah ini sudah dicabut untuk acara ini.');
+      if (bracketBermula_(a.no)) throw ralat_('Bracket acara ini sudah bermula. Ubah di tab Bracket (God Master).');
+      cur.push(r);
+      let auto = '';
+      if (cur.length === 3) { auto = RUMAH.filter(x => cur.indexOf(x) < 0)[0]; cur.push(auto); }
+      s.slot[a.no] = cur;
+      s.aktif = a.no;
+      s.akhir = { no: a.no, i: cur.length - (auto ? 2 : 1), rumah: r, auto: auto, masa: new Date().toISOString() };
+      if (cur.length === 4) cipta = { no: a.no, sf1: cur.slice(0, 2), sf2: cur.slice(2) };
+      log_('PENYELARAS (web)', 'Undian bracket', 'Acara ' + a.no + ': ' + r + (auto ? ' (+ ' + auto + ' automatik)' : ''));
+    } else if (tindakan === 'batal') {
+      const no = Number(b.no), cur = (s.slot[no] || []).slice();
+      if (!cur.length) throw ralat_('Tiada undian untuk dibatalkan.');
+      if (cur.length === 4) {
+        if (bracketBermula_(no)) throw ralat_('Bracket acara ini sudah bermula. Ubah di tab Bracket (God Master).');
+        cur.splice(2);   // buang slot ke-3 dan slot automatik
+        padam = no;
+      } else cur.pop();
+      s.slot[no] = cur;
+      s.akhir = null;
+      log_('PENYELARAS (web)', 'Batal undian', 'Acara ' + no);
+    } else throw ralat_('Tindakan tidak dikenali.');
+    if (padam != null) {
+      const sh = tabBracket_(), lama = bacaBracketMentah_()[padam] || {};
+      PERLAWANAN.map(k => lama[k] && lama[k].baris).filter(Boolean).sort((x, y) => y - x).forEach(x => sh.deleteRow(x));
+      buangCache_();
+    }
+    simpanUndian_(s);
+  } finally {
+    lock.releaseLock();
+  }
+  if (cipta) bracket_({ no: cipta.no, tindakan: 'cipta', sf1: cipta.sf1, sf2: cipta.sf2 });
+  return Object.assign(tvJSON_(), { mesej: cipta ? 'Undian lengkap. Bracket disimpan.' : 'Disimpan.' });
 }
 
 function tarikhMelayu_(d) {
@@ -1928,6 +2035,7 @@ function onOpen() {
     .addItem('Pasang (atau pasang semula)', 'pasang')
     .addItem('Galeri foto: cipta / buka folder', 'pasangGaleri')
     .addSeparator()
+    .addItem('Tetapkan password undian bracket (Penyelaras)…', 'tetapkanKodUndian')
     .addItem('Reset data ujian (God Master)…', 'resetUjian')
     .addSeparator()
     .addItem('Kemas kini kod dari GitHub', 'menuKemasKini')

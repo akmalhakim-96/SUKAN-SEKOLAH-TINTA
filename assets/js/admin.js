@@ -17,8 +17,11 @@
 
   var TABS = [
     ['ringkasan', 'Ringkasan'], ['keputusan', 'Keputusan'], ['penyertaan', 'Penyertaan'],
-    ['bracket', 'Bracket'], ['perbarisan', 'Perbarisan'], ['galeri', 'Galeri'], ['tetapan', 'Tetapan']
+    ['bracket', 'Bracket'], ['undian', 'Undian'], ['perbarisan', 'Perbarisan'], ['galeri', 'Galeri'], ['tetapan', 'Tetapan']
   ];
+  // Undian bracket mesyuarat: Penyelaras Sukan sahaja (password undian, disimpan dalam sesi tab ini)
+  var UD = null, udKod = '', udSibuk = false, udUbah = false, udMemuat = false;
+  try { udKod = sessionStorage.getItem('sukan_undian') || ''; } catch (e) { udKod = ''; }
   var brNo = null, brDraf = null, brEdit = {}, brGod = '', brTimer = null, brSimpan = '';
   var GALERI_ADM = null, galeriMuat = false, galeriHad = 60, buangTunggu = '';
 
@@ -93,9 +96,121 @@
     else if (tab === 'perbarisan') html += viewPerbarisan();
     else if (tab === 'galeri') html += viewGaleri();
     else if (tab === 'bracket') html += viewBracket();
+    else if (tab === 'undian') html += viewUndian();
     else html += viewTetapan();
     $('#admin-app').innerHTML = html;
     if (adaFlash) window.scrollTo(0, 0);
+  }
+
+  // ---------- UNDIAN BRACKET MESYUARAT ----------
+  var LABEL_SLOT = ['SA1 · A', 'SA1 · B', 'SA2 · A', 'SA2 · B'];
+  function udSenarai() {
+    var semua = ((DATA && DATA.acara) || []).filter(function (a) { return a.jenis !== 'perbarisan'; });
+    var no = UD && UD.senarai ? UD.senarai : semua.filter(function (a) { return a.jenis === 'berpasukan' && /pra/i.test(a.sesi || ''); }).sort(S.ikutMasa).map(function (a) { return a.no; });
+    return no.map(cariAcara).filter(Boolean);
+  }
+  function udSlot(a) {
+    var s = UD && UD.slot && UD.slot[a.no];
+    if (s && s.length) return s.slice();
+    if (a.bracket && a.bracket.perlawanan) { var p = a.bracket.perlawanan; return [p[0].a, p[0].b, p[1].a, p[1].b].filter(Boolean); }
+    return [];
+  }
+  function udBermula(a) {
+    var p = a.bracket && a.bracket.perlawanan;
+    return !!((p && p.some(function (m) { return m.status && m.status !== 'akan'; })) || (a.keputusan && a.keputusan.length && !a.dikunci));
+  }
+  function udMuat() {
+    if (udMemuat) return;
+    udMemuat = true;
+    API.undian(kod, udKod, { tindakan: 'masuk' }).then(function (r) { UD = r; }).catch(function (e) {
+      udKod = ''; UD = null; try { sessionStorage.removeItem('sukan_undian'); } catch (x) { /* abaikan */ }
+      setFlash('ralat', e.message);
+    }).then(function () { udMemuat = false; if (tab === 'undian') render(); });
+  }
+  function udHantar(o, selepas) {
+    if (udSibuk) return;
+    udSibuk = true; render();
+    API.undian(kod, udKod, o).then(function (r) {
+      UD = r;
+      return (r.mesej && /Bracket disimpan/.test(r.mesej)) || o.tindakan === 'batal' ? muat() : null;
+    }).then(function () { if (selepas) selepas(); }).catch(function (e) { setFlash('ralat', e.message); })
+      .then(function () { udSibuk = false; render(); });
+  }
+  function viewUndian() {
+    if (!udKod) {
+      return '<div class="card ud-kunci"><div class="ud-ikon" aria-hidden="true">🎲</div><h2>Mod Undian Mesyuarat</h2>' +
+        '<p class="muted mb">Untuk <strong>Penyelaras Sukan</strong> sahaja. Masukkan password undian untuk membuka alat undian bracket dan alat kawalan paparan TV.</p>' +
+        '<label for="ud-kod" class="lbl">Password undian</label><input id="ud-kod" class="fld" type="password" autocomplete="off">' +
+        '<div class="row mt"><button type="button" class="btn btn-dark" data-ud-masuk>Buka mod undian</button></div></div>';
+    }
+    if (!UD) { udMuat(); return '<div class="card"><p class="placeholder pad">Memuat mod undian…</p></div>'; }
+    var list = udSenarai(), jum = 0, isi = 0;
+    var aktif = cariAcara(UD.aktif) || list.filter(function (a) { return udSlot(a).length < 4; })[0] || list[0];
+    var html = '<div class="card ud-remote"><div class="card-head"><h2>📺 Alat kawalan paparan TV</h2><button type="button" class="btn btn-ghost btn-sm" data-ud-keluar>Kunci</button></div>' +
+      '<p class="muted mb">Tekan untuk tukar paparan di skrin TV (TV yang dibuka dari web admin). Berubah sendiri dalam beberapa saat.</p>' +
+      '<div class="ud-mod" role="group" aria-label="Paparan TV">' +
+      '<button type="button" data-ud-mod="papan" aria-pressed="' + (UD.mod !== 'undian') + '"' + (udSibuk ? ' disabled' : '') + '><b>📊</b>Papan markah</button>' +
+      '<button type="button" data-ud-mod="undian" aria-pressed="' + (UD.mod === 'undian') + '"' + (udSibuk ? ' disabled' : '') + '><b>🎲</b>Mod undian mesyuarat</button></div>' +
+      '<button type="button" class="btn btn-ghost btn-sm mt" data-buka-tv>Buka paparan TV di tab baharu</button></div>';
+    list.forEach(function (a) { jum += 4; isi += Math.min(4, udSlot(a).length); });
+    html += '<div class="card"><div class="card-head"><h2>Acara undian</h2><span class="updated">' + isi + ' / ' + jum + ' slot</span></div>' +
+      '<div class="ud-senarai">' + list.map(function (a) {
+        var n = udSlot(a).length;
+        return '<button type="button" class="ud-acara' + (aktif && a.no === aktif.no ? ' aktif' : '') + (n >= 4 ? ' siap' : '') + '" data-ud-aktif="' + esc(a.no) + '">' +
+          '<b>' + esc(S.tajukAcara(a)) + '</b><span>' + esc(S.katPendek(a.kategori)) + ' · ' + (n >= 4 ? '✓ Siap' : n + '/4') + '</span></button>';
+      }).join('') + '</div>' +
+      (list.length ? '' : '<p class="placeholder">Tiada acara. Tekan "Ubah senarai acara".</p>') +
+      '<button type="button" class="btn btn-ghost btn-sm mt" data-ud-ubah>' + (udUbah ? 'Tutup' : 'Ubah senarai acara') + '</button>';
+    if (udUbah) {
+      var pilih = {}; list.forEach(function (a) { pilih[a.no] = 1; });
+      html += '<div class="ud-cek">' + ((DATA && DATA.acara) || []).filter(function (a) { return a.jenis !== 'perbarisan'; }).sort(S.ikutMasa).map(function (a) {
+        return '<label><input type="checkbox" data-ud-cek="' + esc(a.no) + '"' + (pilih[a.no] ? ' checked' : '') + '> Acara ' + esc(a.no) + ' · ' + esc(S.tajukAcara(a)) + ' · ' + esc(S.katPendek(a.kategori)) + '</label>';
+      }).join('') + '</div><button type="button" class="btn btn-dark btn-sm mt" data-ud-senarai>Simpan senarai</button>';
+    }
+    html += '</div>';
+    if (aktif) {
+      var sl = udSlot(aktif), penuh = sl.length >= 4, mula = udBermula(aktif);
+      var slotHTML = function (i) {
+        var r = sl[i];
+        if (r) { var h = S.rumah(r); return '<div class="ud-slot isi" style="' + S.hv(r) + '"><img src="' + h.logo + '" alt="">' + esc(h.permata) + '</div>'; }
+        return '<div class="ud-slot' + (i === sl.length ? ' sasar' : '') + '">' + (i === sl.length ? '← undian seterusnya' : '?') + '</div>';
+      };
+      html += '<div class="card ud-aktif"><h2>' + esc(S.tajukAcara(aktif)) + ' · ' + esc(S.katPendek(aktif.kategori)) + '</h2>' +
+        '<p class="muted">Acara ' + esc(aktif.no) + (penuh ? ' · ✓ Bracket disimpan' : ' · Slot ke-4 terisi sendiri selepas 3 cabutan') + '</p>' +
+        '<p class="ud-sa">SEPARUH AKHIR 1</p><div class="ud-pasang">' + slotHTML(0) + '<span>lwn</span>' + slotHTML(1) + '</div>' +
+        '<p class="ud-sa">SEPARUH AKHIR 2</p><div class="ud-pasang">' + slotHTML(2) + '<span>lwn</span>' + slotHTML(3) + '</div>';
+      if (mula) html += '<p class="note mt">Bracket acara ini sudah bermula. Ubah di tab Bracket (God Master).</p>';
+      else if (!penuh) {
+        html += '<p class="ud-tanya">Rumah yang dicabut dari undi:</p><div class="ud-rumah">' + ['BIRU', 'KUNING', 'MERAH', 'HIJAU'].map(function (r) {
+          var h = S.rumah(r), guna = sl.indexOf(r) >= 0;
+          return '<button type="button" style="' + S.hv(r) + '" data-ud-rumah="' + r + '"' + (guna || udSibuk ? ' disabled' : '') + '><img src="' + h.logo + '" alt="">' + esc(h.permata) + '</button>';
+        }).join('') + '</div>';
+      }
+      var lagi = list.filter(function (a) { return a.no !== aktif.no && udSlot(a).length < 4; })[0];
+      html += '<div class="row mt">' + (sl.length && !mula ? '<button type="button" class="btn btn-ghost btn-sm" data-ud-batal="' + esc(aktif.no) + '"' + (udSibuk ? ' disabled' : '') + '>↶ Batal undian terakhir</button>' : '') +
+        (lagi ? '<button type="button" class="btn btn-dark btn-sm" data-ud-aktif="' + esc(lagi.no) + '">Acara seterusnya →</button>' : '') + '</div></div>';
+    }
+    return html;
+  }
+  function udKlik(t) {
+    if (t.hasAttribute('data-ud-masuk')) {
+      var v = ($('#ud-kod') || {}).value || '';
+      if (!v.trim()) { setFlash('ralat', 'Masukkan password undian.'); render(); return true; }
+      udKod = v.trim(); UD = null;
+      try { sessionStorage.setItem('sukan_undian', udKod); } catch (e) { /* abaikan */ }
+      render(); return true;
+    }
+    if (t.hasAttribute('data-ud-keluar')) { udKod = ''; UD = null; try { sessionStorage.removeItem('sukan_undian'); } catch (e) { /* abaikan */ } render(); return true; }
+    if (t.hasAttribute('data-ud-mod')) { udHantar({ tindakan: 'mod', mod: t.getAttribute('data-ud-mod') }); return true; }
+    if (t.hasAttribute('data-ud-aktif')) { udHantar({ tindakan: 'aktif', no: t.getAttribute('data-ud-aktif') }); return true; }
+    if (t.hasAttribute('data-ud-rumah')) { udHantar({ tindakan: 'slot', no: (cariAcara(UD.aktif) || udSenarai().filter(function (a) { return udSlot(a).length < 4; })[0] || {}).no, rumah: t.getAttribute('data-ud-rumah') }); return true; }
+    if (t.hasAttribute('data-ud-batal')) { udHantar({ tindakan: 'batal', no: t.getAttribute('data-ud-batal') }); return true; }
+    if (t.hasAttribute('data-ud-ubah')) { udUbah = !udUbah; render(); return true; }
+    if (t.hasAttribute('data-ud-senarai')) {
+      var pilih = Array.prototype.map.call(document.querySelectorAll('[data-ud-cek]:checked'), function (c) { return +c.getAttribute('data-ud-cek'); });
+      udUbah = false; udHantar({ tindakan: 'senarai', senarai: pilih }); return true;
+    }
+    return false;
   }
 
   // ---------- BRACKET kalah mati (pra-acara) ----------
@@ -582,12 +697,14 @@
     var t = e.target.closest('button');
     if (!t) return;
     if (t.id === 'admin-keluar') {
-      kod = null; edit = null;
+      kod = null; edit = null; udKod = ''; UD = null;
+      try { sessionStorage.removeItem('sukan_undian'); } catch (x) { /* abaikan */ }
       try { sessionStorage.removeItem(KUNCI_SESI); } catch (x) { /* abaikan */ }
       renderLogin(); return;
     }
     if (t.hasAttribute('data-tab')) { tab = t.getAttribute('data-tab'); edit = null; render(); window.scrollTo(0, 0); return; }
     if (brKlik(t)) return;
+    if (udKlik(t)) return;
     if (t.hasAttribute('data-buang')) { buangGambar(t); return; }
     if (t.hasAttribute('data-gl-segar')) { GALERI_ADM = null; render(); return; }
     if (t.hasAttribute('data-gl-lagi')) { galeriHad += 60; render(); return; }
@@ -715,4 +832,7 @@
   var simpanan = null;
   try { simpanan = sessionStorage.getItem(KUNCI_SESI); } catch (e) { /* abaikan */ }
   if (simpanan) masuk(simpanan); else renderLogin();
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && e.target && e.target.id === 'ud-kod') { var b = document.querySelector('[data-ud-masuk]'); if (b) b.click(); }
+  });
 })();

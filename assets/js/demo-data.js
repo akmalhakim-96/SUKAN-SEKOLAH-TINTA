@@ -43,7 +43,9 @@
     [21, '4 x 100M', 'L', 'C', 'berpasukan'], [22, '4 x 100M', 'P', 'C', 'berpasukan']
   ];
   // Pra-acara (kalah mati: separuh akhir, tempat ketiga, akhir) — bracket di bawah
-  var praAcara = [[31, 'Futsal', 'L', 'C', 'berpasukan', '07:00', 'berlangsung'], [32, 'Bola Jaring', 'P', 'C', 'berpasukan', '07:00', 'akan']];
+  var praAcara = [[31, 'Futsal', 'L', 'C', 'berpasukan', '07:00', 'berlangsung'], [32, 'Bola Jaring', 'P', 'C', 'berpasukan', '07:00', 'akan'],
+    [33, 'Dodgeball', 'L', 'C', 'berpasukan', '08:00', 'akan'], [34, 'Dodgeball', 'P', 'C', 'berpasukan', '08:00', 'akan'],
+    [35, 'Futsal', 'L', 'D', 'berpasukan', '09:00', 'akan'], [36, 'Bola Jaring', 'P', 'D', 'berpasukan', '09:00', 'akan']];
   function masaKe(i) {
     if (i === 0) return '07:30';
     var min = 8 * 60 + (i - 1) * 10;

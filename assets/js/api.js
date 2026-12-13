@@ -116,6 +116,16 @@
     return { nama: m.nama, kelas: m.kelas, kategori: m.kategori, jantina: m.jantina, rumah: m.rumah, acara: m.acara.slice() };
   }
   function semakAdmin(kod) { return String(kod || '').trim().toUpperCase() === DEMO_ADMIN; }
+  var KUNCI_UNDI = 'sukan_undian_v1';
+  function bacaUndianDemo() {
+    var s = {};
+    try { s = JSON.parse(localStorage.getItem(KUNCI_UNDI) || '{}') || {}; } catch (e) { s = {}; }
+    s.mod = s.mod === 'undian' ? 'undian' : 'papan'; s.slot = s.slot || {};
+    s.senarai = Array.isArray(s.senarai) ? s.senarai : null; s.aktif = s.aktif == null ? null : Number(s.aktif); s.v = Number(s.v) || 0;
+    return s;
+  }
+  function simpanUndianDemo(s) { s.v = (s.v || 0) + 1; try { localStorage.setItem(KUNCI_UNDI, JSON.stringify(s)); } catch (e) { /* abaikan */ } }
+  function undianTV() { var s = bacaUndianDemo(); return { ok: true, mod: s.mod, senarai: s.senarai, aktif: s.aktif, slot: s.slot, akhir: s.akhir || null, v: s.v }; }
   function semakGod(p) { return String(p || '').trim() === DEMO_GOD; }
 
   // ---- Bracket (sama seperti susunBracket_ dalam Kod.gs) ----
@@ -282,6 +292,47 @@
       if (!semakAdmin(kod)) return gagal('Kod admin tidak sah.');
       return Promise.resolve({ murid: DEMO.murid.map(muridAwam), data: dataPenuh() });
     },
+    // ---- Undian bracket mesyuarat (contoh: password DEMO-UNDI) ----
+    tv: function () { return Promise.resolve(undianTV()); },
+    undian: function (kod, kodUndian, o) {
+      if (!semakAdmin(kod)) return gagal('Kod admin tidak sah.');
+      if (String(kodUndian || '').trim() !== 'DEMO-UNDI') return gagal('Password undian salah.');
+      pulih();
+      var s = bacaUndianDemo(), cipta = null;
+      var bermula = function (no) {
+        var a = cariDemo(no), m = (DEMO.bracket || {})[no] || {};
+        return KOD_BR.some(function (k) { return m[k] && m[k].status && m[k].status !== 'akan'; }) || !!(a && a.keputusan && a.keputusan.length && !a.dikunci);
+      };
+      try {
+        if (o.tindakan === 'mod') s.mod = o.mod === 'undian' ? 'undian' : 'papan';
+        else if (o.tindakan === 'senarai') s.senarai = (o.senarai || []).map(Number);
+        else if (o.tindakan === 'aktif') s.aktif = o.no == null || o.no === '' ? null : Number(o.no);
+        else if (o.tindakan === 'slot') {
+          var no = Number(o.no), cur = (s.slot[no] || []).slice(), r = o.rumah;
+          if (RUMAH.indexOf(r) < 0) throw new Error('Rumah tidak sah.');
+          if (cur.length >= 4) throw new Error('Undian acara ini sudah lengkap.');
+          if (cur.indexOf(r) >= 0) throw new Error('Rumah ini sudah dicabut untuk acara ini.');
+          if (bermula(no)) throw new Error('Bracket acara ini sudah bermula. Ubah di tab Bracket (God Master).');
+          cur.push(r);
+          var auto = '';
+          if (cur.length === 3) { auto = RUMAH.filter(function (x) { return cur.indexOf(x) < 0; })[0]; cur.push(auto); }
+          s.slot[no] = cur; s.aktif = no;
+          s.akhir = { no: no, i: cur.length - (auto ? 2 : 1), rumah: r, auto: auto, masa: new Date().toISOString() };
+          if (cur.length === 4) cipta = { no: no, sf1: cur.slice(0, 2), sf2: cur.slice(2) };
+        } else if (o.tindakan === 'batal') {
+          var nb = Number(o.no), c = (s.slot[nb] || []).slice();
+          if (!c.length) throw new Error('Tiada undian untuk dibatalkan.');
+          if (c.length === 4) {
+            if (bermula(nb)) throw new Error('Bracket acara ini sudah bermula. Ubah di tab Bracket (God Master).');
+            c.splice(2); if (DEMO.bracket) delete DEMO.bracket[nb]; simpan();
+          } else c.pop();
+          s.slot[nb] = c; s.akhir = null;
+        } else if (o.tindakan !== 'masuk') throw new Error('Tindakan tidak dikenali.');
+      } catch (e) { return gagal(e.message); }
+      if (o.tindakan !== 'masuk') simpanUndianDemo(s);
+      var lepas = cipta ? demo.bracket(kod, { no: cipta.no, tindakan: 'cipta', sf1: cipta.sf1, sf2: cipta.sf2 }) : Promise.resolve();
+      return lepas.then(function () { return Object.assign(undianTV(), { mesej: cipta ? 'Undian lengkap. Bracket disimpan.' : 'Disimpan.' }); });
+    },
     statusAcara: function (kod, no, status) {
       if (!semakAdmin(kod)) return gagal('Kod admin tidak sah.');
       var a = cariDemo(no); if (!a) return gagal('Acara tiada.');
@@ -374,7 +425,7 @@
       simpan();
       return Promise.resolve({ ok: true });
     },
-    resetContoh: function () { try { localStorage.removeItem(KUNCI); } catch (e) { /* abaikan */ } location.reload(); }
+    resetContoh: function () { try { localStorage.removeItem(KUNCI); localStorage.removeItem(KUNCI_UNDI); } catch (e) { /* abaikan */ } location.reload(); }
   };
 
   // =========================================================
@@ -406,6 +457,8 @@
     galeri: function () { return get({ action: 'galeri' }); },
     kongsiGambar: function (o) { return post({ action: 'kongsiGambar', gambar: o.gambar, nama: o.nama || '', tajuk: o.tajuk || '', peranti: peranti() }); },
     bracket: function (kod, o) { return post(Object.assign({ action: 'bracket', kod: kod }, o)); },
+    tv: function () { return get({ action: 'tv', t: Date.now() }); },
+    undian: function (kod, kodUndian, o) { return post(Object.assign({ action: 'undian', kod: kod, kodUndian: kodUndian }, o)); },
     buangGambar: function (kod, id) { return post({ action: 'buangGambar', kod: kod, id: id }); },
     guru: function (kod, rumah) { return post({ action: 'guru', kod: kod, rumah: rumah || '' }); },
     admin: function (kod) { return post({ action: 'admin', kod: kod }); },

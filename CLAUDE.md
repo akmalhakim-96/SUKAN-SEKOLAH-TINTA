@@ -86,6 +86,12 @@ token Telegram. Semua dalam Apps Script Script Properties. Data contoh mesti nam
   Acara berlangsung → panggung besar + jam detik (MULA_<no> dalam Script Properties, a.mulaPada), papan markah kecil.
   Tamat & belum RASMI → "Menunggu pengesahan keputusan". RASMI → papan markah besar semula, mata naik lembut,
   "+mata" terapung, baris bertukar tempat perlahan, kad "Keputusan rasmi". Galeri selingan tidak muncul semasa live.
+- Undian bracket mesyuarat (permintaan Sir Akmal): web admin › tab Undian, PENYELARAS SUKAN sahaja (password undian
+  dalam Script Properties KOD_UNDIAN, ditetapkan melalui menu Sheet › "Tetapkan password undian bracket"; JANGAN tulis
+  dalam repo). Cabutan fizikal → penyelaras tekan rumah → TV dedah nama besar → slot terbalik; slot ke-3 → ke-4 automatik
+  → bracket terus dicipta. "Batal undian terakhir" (selagi bracket belum bermula). Alat kawalan jauh TV: Papan markah /
+  Mod undian (Script Properties UNDIAN; TV tarik ?action=tv setiap 3 saat; peralihan kabur-zum lembut).
+  Senarai lalai: acara berpasukan sesi pra-acara (boleh diubah dalam tab Undian).
 
 ## Belum diputuskan
 Lihat senarai terkini dalam perbualan / README. Senarai acara 2027, peraturan, rekod sekolah,

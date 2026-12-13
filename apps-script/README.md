@@ -68,6 +68,7 @@ Dalam Apps Script: ikon gear **Tetapan projek** (*Project Settings*) › bawah s
 | `SHEET_MERAH` | ID Sheet Rumah Merah |
 | `SHEET_HIJAU` | ID Sheet Rumah Hijau |
 | `TELEGRAM_TOKEN` | Token daripada BotFather |
+| `KOD_UNDIAN` | Password undian bracket untuk Penyelaras Sukan (tab Undian di web admin). Huruf besar/kecil mesti tepat. Boleh juga ditetapkan melalui menu Sheet *Tetapkan password undian bracket* |
 | `TELEGRAM_AJK` | Pilihan: ID Telegram AJK yang boleh guna `/sedia` dan `/mula`, dipisah koma (cth. `11111111, 22222222`). Boleh diisi kemudian |
 
 **ID Sheet** ialah bahagian pautan antara `/d/` dan `/edit`:
@@ -209,6 +210,19 @@ Ganti Challonge: web admin › tab **Bracket**.
 6. Ubah skor selepas keputusan dihantar, tukar separuh akhir selepas perlawanan seterusnya bermula, atau padam bracket → perlu God Master.
    Jika Sir tekan Gagal, admin betulkan skor tanpa God Master dan keputusan dihantar semula.
 
+## Undian bracket semasa mesyuarat
+
+Untuk Penyelaras Sukan sahaja (password `KOD_UNDIAN`).
+1. Buka paparan TV dari web admin (Ringkasan › **Buka paparan TV**) di skrin mesyuarat, tekan **Skrin penuh**.
+2. Di telefon: web admin › tab **Undian** › masukkan password undian.
+3. Tekan **🎲 Mod undian mesyuarat**: TV beralih sendiri (dalam ~3 saat) ke senarai semua bracket.
+4. Wakil rumah cabut undi secara fizikal → tekan nama rumah yang dicabut. TV papar nama rumah besar, kemudian masuk ke slot.
+   Selepas 3 cabutan, slot ke-4 diisi sendiri dan bracket terus disimpan (tab BRACKET).
+5. Tersilap tekan → **↶ Batal undian terakhir** (selagi bracket belum bermula).
+6. Selesai → tekan **📊 Papan markah**: TV kembali ke papan markah.
+
+Senarai acara lalai ialah acara *berpasukan* dengan sesi pra-acara; tekan **Ubah senarai acara** untuk menambah/membuang.
+
 ## Jawatankuasa Hari Sukan
 
 Dibaca live dari master list, tab "RUMAH SUKAN 2027", blok bertajuk **COMMITTEE 2027** (atau JAWATANKUASA):
@@ -266,6 +280,7 @@ Selepas pasang, buka semula Sheet Admin. Menu **Hari Sukan** muncul:
 | Sambung / uji Telegram | Sama seperti `ujiTelegram` |
 | Pasang (atau pasang semula) | Selepas menukar Script Properties |
 | Galeri foto: cipta / buka folder | Sama seperti `pasangGaleri` (lihat *Galeri foto*) |
+| Tetapkan password undian bracket (Penyelaras)… | Simpan `KOD_UNDIAN` (password tab Undian di web admin) |
 | Reset data ujian (God Master)… | Selepas ujian, sebelum hari sebenar. Kosongkan semua keputusan & markah perbarisan (mata kembali 0), status acara kembali "akan", butang Telegram Lulus/Gagal yang tertunggak. Pilihan: buang gambar ibu bapa (`Kongsi · …`) dari galeri. **Tidak** disentuh: senarai acara, penyertaan murid, TETAPAN, langganan amaran, LOG. |
 
 ## Selepas kod dikemas kini
