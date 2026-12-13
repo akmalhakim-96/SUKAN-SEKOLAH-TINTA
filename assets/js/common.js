@@ -300,6 +300,24 @@
       (siapa ? ' <span>' + siapa + '</span>' : '') + '</p>';
   }
 
+  // ---------- Cabutan tapak khemah & lorong balapan (tab Undian) ----------
+  var KHAS = [
+    { id: 'KHEMAH', nama: 'Tapak khemah rumah', ikon: '⛺', label: function (i) { return 'Khemah ' + (i + 1); } },
+    { id: 'LORONG', nama: 'Lorong balapan', ikon: '🏃', label: function (i) { return 'Lorong ' + (i + 1) + ' & ' + (i + 5); } }
+  ];
+  function undianKhasHTML(u, kelas) {
+    if (!u || (!u.khemah && !u.lorong)) return '';
+    var blok = function (k, list) {
+      if (!list) return '';
+      return '<div class="khas-blok"><h3>' + k.ikon + ' ' + esc(k.nama) + '</h3><ul class="khas-senarai">' + list.map(function (r, i) {
+        var h = rumah(r);
+        return '<li style="' + hv(r) + '"><span>' + esc(k.label(i)) + '</span><b><img src="' + h.logo + '" alt="">' + esc(h.permata) + '</b></li>';
+      }).join('') + '</ul></div>';
+    };
+    return '<div class="card kad-khas' + (kelas ? ' ' + kelas : '') + '"><div class="card-head"><h2>Keputusan cabutan</h2></div>' +
+      blok(KHAS[0], u.khemah) + blok(KHAS[1], u.lorong) + (u.lorong ? '<p class="note">Lorong 5–8 mengikut susunan rumah yang sama seperti lorong 1–4.</p>' : '') + '</div>';
+  }
+
   // ---------- Jawatankuasa Hari Sukan (master list, blok COMMITTEE) — dipapar di semua web ----------
   function ajkHTML(list, kelas) {
     if (!list || !list.length) return '';
@@ -312,7 +330,7 @@
   }
 
   window.Sukan = {
-    ajkHTML: ajkHTML,
+    ajkHTML: ajkHTML, KHAS: KHAS, undianKhasHTML: undianKhasHTML,
     rekodBaruHTML: rekodBaruHTML, notaRekodHTML: notaRekodHTML, adaRekodBaru: adaRekodBaru, rumahRekod: rumahRekod,
     bracketHTML: bracketHTML, menangBr: menangBr,
     lembut: lembut, peralihan: peralihan, tabCahaya: tabCahaya,

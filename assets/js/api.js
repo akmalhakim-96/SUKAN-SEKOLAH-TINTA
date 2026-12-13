@@ -121,11 +121,16 @@
     var s = {};
     try { s = JSON.parse(localStorage.getItem(KUNCI_UNDI) || '{}') || {}; } catch (e) { s = {}; }
     s.mod = s.mod === 'undian' ? 'undian' : 'papan'; s.slot = s.slot || {};
-    s.senarai = Array.isArray(s.senarai) ? s.senarai : null; s.aktif = s.aktif == null ? null : Number(s.aktif); s.v = Number(s.v) || 0;
+    s.senarai = Array.isArray(s.senarai) ? s.senarai : null; s.v = Number(s.v) || 0; s.khas = s.khas || {};
+    s.aktif = s.aktif == null ? null : (s.aktif === 'KHEMAH' || s.aktif === 'LORONG' ? s.aktif : Number(s.aktif));
     return s;
   }
   function simpanUndianDemo(s) { s.v = (s.v || 0) + 1; try { localStorage.setItem(KUNCI_UNDI, JSON.stringify(s)); } catch (e) { /* abaikan */ } }
-  function undianTV() { var s = bacaUndianDemo(); return { ok: true, mod: s.mod, senarai: s.senarai, aktif: s.aktif, slot: s.slot, akhir: s.akhir || null, v: s.v }; }
+  function undianTV() { var s = bacaUndianDemo(); return { ok: true, mod: s.mod, senarai: s.senarai, aktif: s.aktif, slot: s.slot, khas: s.khas, akhir: s.akhir || null, v: s.v }; }
+  function undianInfoDemo() {
+    var k = bacaUndianDemo().khas;
+    return { khemah: k.KHEMAH && k.KHEMAH.length === 4 ? k.KHEMAH : null, lorong: k.LORONG && k.LORONG.length === 4 ? k.LORONG : null };
+  }
   function semakGod(p) { return String(p || '').trim() === DEMO_GOD; }
 
   // ---- Bracket (sama seperti susunBracket_ dalam Kod.gs) ----
@@ -153,7 +158,7 @@
     var rekod = tandaRekod(acara);
     return {
       dikemaskini: new Date().toISOString(),
-      info: salin(DEMO.info),
+      info: Object.assign(salin(DEMO.info), { undian: undianInfoDemo() }),
       tetapanMata: salin(DEMO.tetapanMata),
       rumah: m.rumah,
       sementara: m.sementara,
@@ -306,7 +311,18 @@
       try {
         if (o.tindakan === 'mod') s.mod = o.mod === 'undian' ? 'undian' : 'papan';
         else if (o.tindakan === 'senarai') s.senarai = (o.senarai || []).map(Number);
-        else if (o.tindakan === 'aktif') s.aktif = o.no == null || o.no === '' ? null : Number(o.no);
+        else if (o.tindakan === 'aktif') s.aktif = o.no == null || o.no === '' ? null : (o.no === 'KHEMAH' || o.no === 'LORONG' ? o.no : Number(o.no));
+        else if (o.tindakan === 'khas') {
+          if (o.jenis !== 'KHEMAH' && o.jenis !== 'LORONG') throw new Error('Jenis cabutan tidak sah.');
+          var pk = (o.rumah || []).filter(Boolean);
+          if (pk.length === 3) pk.push(RUMAH.filter(function (x) { return pk.indexOf(x) < 0; })[0]);
+          if (pk.length !== 4 || pk.some(function (x, i) { return RUMAH.indexOf(x) < 0 || pk.indexOf(x) !== i; })) throw new Error('Masukkan 4 rumah berbeza.');
+          s.khas[o.jenis] = pk; s.aktif = o.jenis;
+          s.akhir = { khas: o.jenis, serentak: true, rumah: pk, masa: new Date().toISOString() };
+        } else if (o.tindakan === 'batal' && (o.no === 'KHEMAH' || o.no === 'LORONG')) {
+          if (!s.khas[o.no]) throw new Error('Tiada cabutan untuk dibatalkan.');
+          delete s.khas[o.no]; s.akhir = null;
+        }
         else if (o.tindakan === 'slot') {
           var no = Number(o.no), cur = (s.slot[no] || []).slice(), r = o.rumah;
           if (RUMAH.indexOf(r) < 0) throw new Error('Rumah tidak sah.');

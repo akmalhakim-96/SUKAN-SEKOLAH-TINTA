@@ -219,10 +219,15 @@ Untuk Penyelaras Sukan sahaja (password `KOD_UNDIAN`).
 4. Semua rumah cabut undi serentak → tekan rumah ikut slot (SA1 A, SA1 B, SA2 A; slot ke-4 terisi sendiri) →
    **✅ Simpan & papar di TV**. TV mendedahkan kedua-dua separuh akhir, kemudian bracket disimpan (tab BRACKET).
 5. Tersilap → **Kosongkan** (sebelum simpan) atau **↶ Batal undian acara ini** (selagi bracket belum bermula).
-   **📄 PDF semua acara**: satu PDF landskap, halaman ringkasan + satu helai setiap acara untuk pengadil isi markah.
+   **📄 PDF semua cabutan**: satu PDF landskap, halaman ringkasan + satu helai setiap acara untuk pengadil isi markah.
 6. Selesai → tekan **📊 Papan markah**: TV kembali ke papan markah.
 
 Senarai acara lalai ialah acara *berpasukan* dengan sesi pra-acara; tekan **Ubah senarai acara** untuk menambah/membuang.
+
+**Jumlah cabutan** = bilangan acara bracket + 2. Selepas semua bracket: **⛺ Tapak khemah rumah** (khemah 1–4), kemudian
+paling akhir **🏃 Lorong balapan** (lorong 1–4; lorong 5–8 ikut susunan sama: rumah di lorong 1 juga lorong 5, dan
+seterusnya). Cara sama: tekan 3 rumah, yang ke-4 automatik, **Simpan & papar di TV**. Keputusan keluar di Info ibu bapa,
+web guru dan halaman 1 PDF. **↶ Batal cabutan ini** untuk ulang.
 
 ## Jawatankuasa Hari Sukan
 

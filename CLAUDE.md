@@ -96,6 +96,10 @@ token Telegram. Semua dalam Apps Script Script Properties. Data contoh mesti nam
   SA1 A, SA1 B, SA2 A; ke-4 automatik) → "Simpan & papar di TV" (tindakan serentak) → TV dedah kedua-dua SA sekali gus.
   "Batal undian acara ini" kosongkan 4 slot. PDF: SATU PDF, LANDSKAP, halaman 1 ringkasan + SATU HELAI SETIAP ACARA
   (bracket + ruang skor separuh masa/akhir + pemenang/pengadil/T/T + kedudukan 1–4 + tandatangan).
+  Cabutan tambahan (permintaan Sir Akmal): TAPAK KHEMAH rumah 1–4 dan LORONG BALAPAN 1–4 (lorong 5–8 ikut susunan
+  sama: lorong n+4 = rumah lorong n). Susunan: semua bracket dahulu, tapak khemah kedua terakhir, lorong balapan
+  paling akhir. Cara sama (tekan 3 rumah, ke-4 automatik, "Simpan & papar di TV"); disimpan dalam UNDIAN.khas;
+  dipapar di TV, Info ibu bapa, web guru (info.undian) dan halaman 1 PDF. Jumlah cabutan = bilangan acara bracket + 2.
 
 ## Belum diputuskan
 Lihat senarai terkini dalam perbualan / README. Senarai acara 2027, peraturan, rekod sekolah,

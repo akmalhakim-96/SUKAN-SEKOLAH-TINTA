@@ -943,6 +943,7 @@ function dataPenuh_() {
   senarai.forEach(o => { if (br[o.no]) o.bracket = br[o.no]; });
   const info = info_();
   try { info.guru = guruRumah_(); info.ajk = jawatankuasa_(); } catch (e) { console.error('Guru rumah / AJK: ' + e.message); }
+  try { info.undian = undianInfo_(); } catch (e) { console.error('Undian khas: ' + e.message); }
   const d = {
     dikemaskini: new Date().toISOString(),
     info: info,
@@ -1255,15 +1256,22 @@ function bacaUndian_() {
   s.mod = s.mod === 'undian' ? 'undian' : 'papan';
   s.slot = s.slot || {};
   s.senarai = Array.isArray(s.senarai) ? s.senarai : null;
-  s.aktif = s.aktif == null ? null : Number(s.aktif);
+  s.aktif = s.aktif == null ? null : (KHAS_UNDIAN[s.aktif] ? s.aktif : Number(s.aktif));
+  s.khas = s.khas || {};
   s.v = Number(s.v) || 0;
   return s;
+}
+/** Cabutan khas (bukan bracket): tapak khemah rumah 1–4, lorong balapan 1–4 (lorong 5–8 ikut susunan sama). */
+const KHAS_UNDIAN = { KHEMAH: 'Tapak khemah rumah', LORONG: 'Lorong balapan' };
+function undianInfo_() {
+  const k = bacaUndian_().khas;
+  return { khemah: k.KHEMAH && k.KHEMAH.length === 4 ? k.KHEMAH : null, lorong: k.LORONG && k.LORONG.length === 4 ? k.LORONG : null };
 }
 function simpanUndian_(s) { s.v = (Number(s.v) || 0) + 1; setProp_('UNDIAN', JSON.stringify(s)); }
 /** GET awam ?action=tv — ringan, dipanggil TV setiap beberapa saat. */
 function tvJSON_() {
   const s = bacaUndian_();
-  return { ok: true, mod: s.mod, senarai: s.senarai, aktif: s.aktif, slot: s.slot, akhir: s.akhir || null, v: s.v };
+  return { ok: true, mod: s.mod, senarai: s.senarai, aktif: s.aktif, slot: s.slot, khas: s.khas, akhir: s.akhir || null, v: s.v };
 }
 function bracketBermula_(no) {
   const m = bacaBracketMentah_()[no] || {};
@@ -1291,7 +1299,18 @@ function undian_(b) {
       senaraiAcara_().forEach(a => { if (a.jenis !== 'perbarisan') ada[a.no] = 1; });
       s.senarai = (b.senarai || []).map(Number).filter((n, i, x) => ada[n] && x.indexOf(n) === i).slice(0, 24);
     } else if (tindakan === 'aktif') {
-      s.aktif = b.no == null || b.no === '' ? null : acaraNo(b.no).no;
+      s.aktif = b.no == null || b.no === '' ? null : KHAS_UNDIAN[b.no] ? String(b.no) : acaraNo(b.no).no;
+    } else if (tindakan === 'khas') {
+      const j = String(b.jenis || '');
+      if (!KHAS_UNDIAN[j]) throw ralat_('Jenis cabutan tidak sah.');
+      const p = (b.rumah || []).map(bersih_).filter(Boolean);
+      if (p.length === 3) p.push(RUMAH.filter(x => p.indexOf(x) < 0)[0]);
+      if (p.length !== 4 || new Set(p).size !== 4 || p.some(x => RUMAH.indexOf(x) < 0)) throw ralat_('Masukkan 4 rumah berbeza.');
+      s.khas[j] = p;
+      s.aktif = j;
+      s.akhir = { khas: j, serentak: true, rumah: p, masa: new Date().toISOString() };
+      buangCache_();
+      log_('PENYELARAS (web)', 'Cabutan ' + KHAS_UNDIAN[j], p.map((x, i) => (i + 1) + ':' + x).join(', '));
     } else if (tindakan === 'slot') {
       const a = acaraNo(b.no), r = bersih_(b.rumah);
       if (RUMAH.indexOf(r) < 0) throw ralat_('Rumah tidak sah.');
@@ -1319,6 +1338,12 @@ function undian_(b) {
       s.akhir = { no: a.no, serentak: true, rumah: p, masa: new Date().toISOString() };
       cipta = { no: a.no, sf1: p.slice(0, 2), sf2: p.slice(2) };
       log_('PENYELARAS (web)', 'Undian bracket (serentak)', 'Acara ' + a.no + ': ' + p[0] + ' v ' + p[1] + ', ' + p[2] + ' v ' + p[3]);
+    } else if (tindakan === 'batal' && KHAS_UNDIAN[b.no]) {
+      if (!s.khas[b.no]) throw ralat_('Tiada cabutan untuk dibatalkan.');
+      delete s.khas[b.no];
+      s.akhir = null;
+      buangCache_();
+      log_('PENYELARAS (web)', 'Batal cabutan', KHAS_UNDIAN[b.no]);
     } else if (tindakan === 'batal') {
       const no = Number(b.no), cur = (s.slot[no] || []).slice();
       if (!cur.length) throw ralat_('Tiada undian untuk dibatalkan.');

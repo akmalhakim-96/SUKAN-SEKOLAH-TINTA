@@ -1489,7 +1489,7 @@ body.laman-rata:not(.mod-tv) main .kol > #bracket:empty + .card { border-top: 0;
 .ajk li.ajk-ketua { grid-column: 1 / -1; }
 .ajk li.ajk-ketua strong { font-family: var(--font-head); font-weight: 900; font-size: 20px; }
 .ajk li.ajk-ketua .ajk-tugas em { background: var(--brand); color: var(--brand-fg); }
-#admin-app > .kad-ajk, #guru-app > .kad-ajk { column-span: all; display: block; }
+#admin-app > .kad-ajk, #guru-app > .kad-ajk, #guru-app > .kad-khas { column-span: all; display: block; }
 .kad-ajk .card-head .updated { white-space: nowrap; }
 /* Cari: tajuk adik-beradik & nota merentas semua lajur grid */
 #cari-hasil > .sib-title, #cari-hasil > .note, #cari-hasil > .empty { grid-column: 1 / -1; }
@@ -1892,3 +1892,37 @@ body.mod-tv:fullscreen .tv-undi .tv-penuh, :fullscreen .tv-undi .tv-penuh { disp
   .ud-k-tt { height: 26px !important; }
   .ud-p-akhir td { height: 40px; }
 }
+
+/* Cabutan umum: tapak khemah rumah & lorong balapan */
+.ud-dedah.serentak.buka:has(.udk) { animation-duration: 5.6s; }
+.udk { gap: 1.8vh; }
+.udk-b { display: grid; grid-template-columns: 16vw 30vw; align-items: center; gap: 2vw; opacity: 0; animation: udxMuncul .6s var(--d) cubic-bezier(.22,1,.36,1) forwards; }
+.udk-b > span { text-align: right; font-family: var(--font-head); font-weight: 900; font-size: max(18px, min(2.2vw, 4vh)); color: #FFD83D; }
+.udk .udx-r { padding: 1vh 2vw 1vh 1.2vw; }
+.udk .udx-r img { width: min(4.4vw, 7vh); height: min(4.4vw, 7vh); }
+.udk .udx-r b { font-size: max(22px, min(2.8vw, 4.8vh)); }
+.udk-n { color: #A9B6DA; font-weight: 700; font-size: max(13px, 1.1vw); opacity: 0; animation: udxMuncul .6s var(--d) forwards; }
+@media (prefers-reduced-motion: reduce) { .udk-b, .udk-n { animation: none; opacity: 1; } }
+.ud-khas { flex: 1; min-height: 0; display: grid; grid-template-rows: repeat(4, 1fr); gap: .6vh; perspective: 800px; }
+.ud-kb { display: grid; grid-template-columns: minmax(0, 7.5em) 1fr; align-items: center; gap: .6vw; min-height: 0; }
+.ud-kb > span { font-weight: 800; color: #A9B6DA; font-size: max(11px, min(.95vw, 1.8vh)); }
+.ud-kb .ud-s { min-height: 0; height: 100%; max-height: 6vh; }
+.ud-acara.khas { border-style: dashed; }
+.ud-khas-baris { display: grid; gap: 8px; margin-top: 10px; }
+.ud-khas-r { display: grid; grid-template-columns: 110px 1fr; align-items: center; gap: 8px; }
+.ud-khas-lab { font-weight: 800; font-size: 14px; }
+.kad-khas .khas-blok + .khas-blok { margin-top: 14px; }
+.kad-khas h3 { font-family: var(--font-head); font-weight: 800; font-size: 16px; margin: 0 0 8px; }
+.khas-senarai { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
+.khas-senarai li { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border-radius: 14px; border-left: 5px solid var(--h-main);
+  background: color-mix(in srgb, var(--h-main) 10%, transparent); }
+.khas-senarai li span { font-size: 12px; font-weight: 700; color: var(--muted, #667); text-transform: uppercase; letter-spacing: .06em; }
+.khas-senarai li b { display: flex; align-items: center; gap: 6px; font-family: var(--font-head); font-weight: 900; font-size: 16px; }
+.khas-senarai img { width: 26px; height: 26px; }
+@media print { .ud-p-khas { display: grid; gap: 4mm; margin: 4mm 0; } .ud-p-khas th small { font-weight: 400; } }
+/* Grid undian 4 lajur: nama rumah mengecil, tidak terpotong */
+.ud-p { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
+.ud-s { min-width: 0; }
+.ud-s b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#ud-grid[style*="--kol: 4"] .ud-s, #ud-grid[style*="--kol:4"] .ud-s { font-size: max(12px, min(.9vw, 2vh)); padding: 0 .5vw; gap: .4vw; letter-spacing: 0; }
+#ud-grid[style*="--kol: 4"] .ud-s img, #ud-grid[style*="--kol:4"] .ud-s img { width: min(1.7vw, 3.4vh); height: min(1.7vw, 3.4vh); min-width: 18px; min-height: 18px; }

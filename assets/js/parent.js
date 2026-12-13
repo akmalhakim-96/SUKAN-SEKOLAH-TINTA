@@ -242,7 +242,7 @@
         '<div class="tv-sisi"><div id="tv-bracket"></div><div id="tv-live"></div><section class="tv-kad"><h2>Kedudukan Pingat</h2><div id="tv-pingat"></div></section>' +
         '<section class="tv-kad"><h2>Keputusan Terkini</h2><div id="tv-terkini"></div></section></div></div>' +
         '<div class="tv-undi" id="tv-undi" aria-hidden="true"><div class="ud-kepala"><span class="logo-chip"><img src="assets/img/logo-sekolah-tinta.png" alt="Sekolah Tinta"></span>' +
-        '<div class="ud-judul"><span>Mesyuarat · Undian pra-acara</span><h1>Undian Bracket Hari Sukan 2027</h1></div><div class="ud-kemajuan" id="ud-kemajuan"></div>' +
+        '<div class="ud-judul"><span>Mesyuarat · Khemah · Lorong · Bracket pra-acara</span><h1>Cabutan Hari Sukan 2027</h1></div><div class="ud-kemajuan" id="ud-kemajuan"></div>' +
         '<button type="button" class="btn btn-sm tv-penuh" data-skrin-penuh><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Skrin penuh</span></button></div>' +
         '<div class="ud-grid" id="ud-grid"></div>' +
         '<div class="ud-kaki"><div><b>1</b>Wakil semua rumah cabut undi serentak di hadapan semua</div><div><b>2</b>Penyelaras masukkan keputusan cabutan di web admin</div><div><b>3</b>Keputusan didedahkan dan terus masuk ke slot di skrin ini</div><div><b>4</b>Slot penuh → bracket disimpan & keluar di web ibu bapa</div></div>' +
@@ -350,9 +350,11 @@
   }
   function udSenaraiTV(st) {
     var no = st && st.senarai ? st.senarai : DATA.acara.filter(function (a) { return a.jenis === 'berpasukan' && /pra/i.test(a.sesi || ''); }).sort(S.ikutMasa).map(function (a) { return a.no; });
-    return no.map(cariAcara).filter(Boolean);
+    // Bracket acara dahulu; tapak khemah kedua terakhir, lorong balapan paling akhir
+    return no.map(cariAcara).filter(Boolean).concat(S.KHAS.map(function (k) { return { no: k.id, khas: k }; }));
   }
   function udSlotTV(st, a) {
+    if (a.khas) { var k = st && st.khas && st.khas[a.no]; return k && k.length ? k : []; }
     var s = st && st.slot && st.slot[a.no];
     if (s && s.length) return s;
     if (a.bracket && a.bracket.perlawanan) { var p = a.bracket.perlawanan; return [p[0].a, p[0].b, p[1].a, p[1].b].filter(Boolean); }
@@ -376,7 +378,7 @@
     }
     if (!undi) return;
     // Cabutan baharu: dedah nama rumah besar di tengah skrin, kemudian masuk ke slot
-    var a = st.akhir, kunciA = a ? a.no + '|' + a.i + '|' + a.masa : '';
+    var a = st.akhir, kunciA = a ? (a.khas || a.no) + '|' + a.i + '|' + a.masa : '';
     if (lama && a && kunciA !== udAkhir && lama.v !== st.v) {
       udAkhir = kunciA;
       dedahRumah(a, function () { renderUndianTV(st, a); });
@@ -386,8 +388,26 @@
     }
   }
   function dedahRumah(a, lepas) {
-    var el = $('#ud-dedah'), ac = cariAcara(a.no);
+    var el = $('#ud-dedah'), ac = a.khas ? null : cariAcara(a.no);
     if (!S.GERAK) { lepas(); return; }
+    var tutupNanti = function (ms) {
+      clearTimeout(udDedahT);
+      udDedahT = setTimeout(function () { el.classList.toggle('buka', false); el.classList.add('tutup'); lepas();
+        setTimeout(function () { el.classList.toggle('tutup', false); el.classList.toggle('serentak', false); }, 900); }, ms);
+    };
+    if (a.khas) {
+      // Tapak khemah / lorong balapan: 4 baris label → rumah, muncul satu demi satu
+      var kh = S.KHAS.filter(function (x) { return x.id === a.khas; })[0];
+      el.setAttribute('style', '--h-main:#FFD83D');
+      el.innerHTML = '<div class="ud-dedah-isi udx udk"><span class="ud-dedah-k">' + kh.ikon + ' Cabutan</span><h2 class="udx-t">' + esc(kh.nama) + '</h2>' +
+        (a.rumah || []).map(function (r, i) {
+          var x = S.rumah(r);
+          return '<div class="udk-b" style="--d:' + (0.35 + i * 0.3) + 's"><span>' + esc(kh.label(i)) + '</span><div class="udx-r" style="' + S.hv(r) + ';--d:' + (0.45 + i * 0.3) + 's"><img src="' + x.logo + '" alt=""><b>' + esc(x.permata) + '</b></div></div>';
+        }).join('') + (a.khas === 'LORONG' ? '<p class="udk-n" style="--d:1.8s">Lorong 5–8 ikut susunan yang sama</p>' : '') + '</div>';
+      el.classList.toggle('buka', false); el.classList.add('serentak'); void el.offsetWidth; el.classList.add('buka');
+      tutupNanti(5600);
+      return;
+    }
     if (a.serentak) {
       // Semua rumah dicabut serentak: dedah kedua-dua perlawanan separuh akhir sekali gus
       var p = a.rumah || [], pas = function (r, i) { var x = S.rumah(r); return '<div class="udx-r" style="' + S.hv(r) + ';--d:' + (0.35 + i * 0.22) + 's"><img src="' + x.logo + '" alt=""><b>' + esc(x.permata) + '</b></div>'; };
@@ -430,6 +450,22 @@
     list.forEach(function (a) {
       var sl = udSlotTV(st, a), penuh = sl.length >= 4, aktif = a.no === aktifNo && !penuh;
       jum += 4; isi += Math.min(4, sl.length);
+      if (a.khas) {
+        var kb = baru && baru.khas === a.no;
+        var hk = '<div class="ud-kad-k"><div><strong>' + a.khas.ikon + ' ' + esc(a.khas.nama) + '</strong><small>' + (a.no === 'LORONG' ? 'Lorong 5–8 ikut 1–4' : 'Cabutan umum') + '</small></div>' +
+          '<span class="ud-tag ' + (penuh ? 'siap">✓ Siap' : aktif ? 'kini"><i></i>Sedang diundi' : 'belum">Belum') + '</span></div><div class="ud-khas">' +
+          [0, 1, 2, 3].map(function (i) {
+            var r = sl[i], lab = '<span>' + esc(a.khas.label(i)) + '</span>';
+            if (!r) return '<div class="ud-kb">' + lab + '<div class="ud-s' + (aktif ? ' tunggu' : ' kosong') + '">' + (aktif ? 'Cabut undi…' : '?') + '</div></div>';
+            var h = S.rumah(r);
+            return '<div class="ud-kb">' + lab + '<div class="ud-s isi' + (kb ? ' ud-baru' : '') + '" style="' + S.hv(r) + (kb ? ';animation-delay:' + (i * 0.18) + 's' : '') + '"><img src="' + h.logo + '" alt=""><b>' + esc(h.permata) + '</b></div></div>';
+          }).join('') + '</div>';
+        var kk = $('#ud-kad-' + a.no);
+        if (!kk) return;
+        kk.className = 'ud-kad ud-kad-khas' + (aktif ? ' aktif' : '') + (penuh ? ' siap' : '') + (penuh && kb ? ' ud-lengkap' : '');
+        if (udKad[a.no] !== hk || kb) { udKad[a.no] = hk; kk.innerHTML = hk; }
+        return;
+      }
       var slot = function (i) {
         var r = sl[i];
         if (!r) return '<div class="ud-s' + (aktif ? ' tunggu' : ' kosong') + '">' + (aktif ? 'Cabut undi…' : '?') + '</div>';
@@ -664,6 +700,7 @@
       (i.petaUrl && /^https:\/\//.test(i.petaUrl) ? '<br><a href="' + esc(i.petaUrl) + '" target="_blank" rel="noopener">Buka peta</a>' : '') + '</dd></div>' +
       '</dl>' + ((i.nota || []).length ? '<ul class="bullets">' + i.nota.map(function (n) { return '<li>' + esc(n) + '</li>'; }).join('') + '</ul>' : '') + '</div>';
 
+    html += S.undianKhasHTML(i.undian);
     html += S.ajkHTML(i.ajk);
     var p = i.pakaian || {};
     html += '<div class="card"><h2 class="mb">Pakaian</h2><ul class="houses">' + S.URUTAN_RUMAH.map(function (id) {
