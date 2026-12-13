@@ -234,20 +234,105 @@
     if (!$('#tv-sb')) {
       $('#tv').innerHTML = '<div class="tv-kepala"><span class="logo-chip"><img src="assets/img/logo-sekolah-tinta.png" alt="Sekolah Tinta"></span>' +
         '<div class="tv-judul"><span>The 4 Jewels</span><h1>HARI SUKAN 2027</h1></div><div class="tv-qr" id="tv-qr" hidden></div><div class="tv-jam" id="tv-jam"></div>' +
-        '<div class="tv-alat"><button type="button" class="btn btn-ghost btn-sm" data-tv-galeri>Galeri</button><button type="button" class="btn btn-ghost btn-sm" data-skrin-penuh>Skrin penuh</button><a class="btn btn-ghost btn-sm" href="#utama">Keluar</a></div></div>' +
-        '<div class="tv-grid"><section class="tv-kad tv-papan"><h2>Papan Markah</h2><ol class="scoreboard" id="tv-sb"></ol></section>' +
+        '<div class="tv-alat"><button type="button" class="btn btn-ghost btn-sm" data-tv-galeri>Galeri</button>' +
+        '<button type="button" class="btn btn-sm tv-penuh" data-skrin-penuh><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Skrin penuh</span></button>' +
+        '<a class="btn btn-ghost btn-sm" href="admin.html">Keluar</a></div></div>' +
+        '<div class="tv-grid"><section class="tv-kad tv-papan"><h2>Papan Markah</h2><div class="tv-umum" id="tv-umum" aria-live="polite"></div><ol class="scoreboard" id="tv-sb"></ol></section>' +
+        '<section class="tv-panggung" id="tv-panggung" aria-live="polite"></section>' +
         '<div class="tv-sisi"><div id="tv-bracket"></div><div id="tv-live"></div><section class="tv-kad"><h2>Kedudukan Pingat</h2><div id="tv-pingat"></div></section>' +
         '<section class="tv-kad"><h2>Keputusan Terkini</h2><div id="tv-terkini"></div></section></div></div>' +
         '<div class="tv-selang" id="tv-selang" hidden><div id="tv-slaid"></div><div class="tv-qr tv-qr-besar" id="tv-qr-selang" hidden></div></div>';
     }
     detikJam();
     renderQRTV();
-    S.tukarAnimasi($('#tv-sb'), S.papanMarkahHTML(DATA.rumah));
+    // Acara berlangsung → panggung besar + papan markah kecil. Keputusan RASMI → papan markah besar semula, mata naik.
+    var f = kiraFokus(), fokus = !!(f && f.a), body = document.body;
+    var baruRasmi = rasmiBaharu();
+    var tukarSusun = fokus !== body.classList.contains('tv-fokus');
+    var isiPanggung = fokus ? panggungHTML(f) : '';
+    clearTimeout(tvPapanT);
+    if (tukarSusun) {
+      if (fokus) tvSelang(false);
+      S.peralihan(function () { body.classList.toggle('tv-fokus', fokus); var p = $('#tv-panggung'); p.__html = isiPanggung; p.innerHTML = isiPanggung; detikLive(); });
+      if (!fokus) tvPapanT = setTimeout(function () { kemasPapan(baruRasmi); }, S.GERAK ? 1100 : 0);
+      else kemasPapan(baruRasmi);
+    } else {
+      S.lembut($('#tv-panggung'), isiPanggung); detikLive();
+      kemasPapan(baruRasmi);
+    }
     S.lembut($('#tv-live'), liveHTML());
     var bt = bracketAktif().slice(0, 1);
     S.lembut($('#tv-bracket'), bt.length ? '<section class="tv-kad tv-br"><h2>' + esc(S.tajukAcara(bt[0])) + ' <small>' + esc(S.katPendek(bt[0].kategori)) + '</small></h2>' + S.bracketHTML(bt[0]) + '</section>' : '');
     S.tukarAnimasi($('#tv-pingat'), S.pingatHTML(DATA.acara));
     S.lembut($('#tv-terkini'), terkiniHTML(2) || '<p class="placeholder pad">Belum ada keputusan.</p>');
+  }
+  var tvFokus = null, tvPapanT = null, tvRasmi = null, tvMata = null, tvUmumT = null;
+  function kiraFokus() {
+    var now = DATA.acara.filter(function (a) { return a.status === 'berlangsung'; })[0];
+    if (now) { tvFokus = { no: now.no, masa: Date.now() }; return { a: now, tahap: 'live' }; }
+    if (tvFokus) {
+      var a = cariAcara(tvFokus.no);
+      // Acara tamat, keputusan belum RASMI (sedang disahkan): kekal di panggung sehingga 45 minit
+      if (a && a.status === 'selesai' && !(a.keputusan && a.keputusan.length) && Date.now() - tvFokus.masa < 45 * 60000) return { a: a, tahap: 'tunggu' };
+      tvFokus = null;
+    }
+    return null;
+  }
+  function rasmiBaharu() {
+    var kini = {}, baru = [];
+    DATA.acara.forEach(function (a) { if (a.keputusan && a.keputusan.length) kini[a.no] = 1; });
+    if (tvRasmi) DATA.acara.forEach(function (a) { if (kini[a.no] && !tvRasmi[a.no]) baru.push(a); });
+    tvRasmi = kini;
+    return baru;
+  }
+  function kemasPapan(baruRasmi) {
+    var sb = $('#tv-sb');
+    if (!sb) return;
+    var lama = tvMata;
+    tvMata = {};
+    DATA.rumah.forEach(function (r) { tvMata[r.id] = r.mata; });
+    S.tukarAnimasi(sb, S.papanMarkahHTML(DATA.rumah));
+    if (lama) DATA.rumah.forEach(function (r) {
+      var beza = r.mata - (lama[r.id] || 0), li = sb.querySelector('[data-id="' + r.id + '"] .sb-pts');
+      if (!beza || !li) return;
+      var c = document.createElement('span');
+      c.className = 'sb-tambah' + (beza < 0 ? ' kurang' : '');
+      c.textContent = (beza > 0 ? '+' : '−') + Math.abs(beza);
+      li.appendChild(c);
+      setTimeout(function () { c.hidden = true; }, 4200);
+    });
+    if (baruRasmi && baruRasmi.length) umumRasmi(baruRasmi[baruRasmi.length - 1]);
+  }
+  function umumRasmi(a) {
+    var el = $('#tv-umum');
+    if (!el) return;
+    var k = (a.keputusan || []).slice(0, 3);
+    el.innerHTML = '<div class="tv-umum-isi"><span class="tv-umum-k">✓ Keputusan rasmi</span><strong>' + esc(S.tajukAcara(a)) + ' <small>' + esc(S.katPendek(a.kategori)) + '</small></strong>' +
+      '<ol>' + k.map(function (r) { var h = S.rumah(r.rumah); return '<li style="' + S.hv(r.rumah) + '"><img src="' + h.logo + '" alt=""><span>' + esc(h.permata) + '</span><b>+' + r.mata + '</b></li>'; }).join('') + '</ol></div>';
+    el.classList.toggle('buka', false); void el.offsetWidth; el.classList.add('buka');
+    clearTimeout(tvUmumT);
+    tvUmumT = setTimeout(function () { el.classList.toggle('buka', false); }, 9000);
+  }
+  function jamDetik(iso) {
+    var s = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 1000));
+    var j = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, d = s % 60;
+    return (j ? j + ':' + (m < 10 ? '0' : '') : '') + m + ':' + (d < 10 ? '0' : '') + d;
+  }
+  function detikLive() { Array.prototype.forEach.call(document.querySelectorAll('[data-detik-mula]'), function (b) { b.textContent = jamDetik(b.getAttribute('data-detik-mula')); }); }
+  function panggungHTML(f) {
+    var a = f.a, live = f.tahap === 'live';
+    var list = DATA.acara.slice().sort(S.ikutMasa), i = list.indexOf(a);
+    var next = list.slice(i + 1).filter(function (x) { return x.status === 'akan' || x.status === 'bersedia'; }).slice(0, 2);
+    var br = live && a.bracket ? S.bracketHTML(a) : '';
+    return '<div class="pg-label' + (live ? '' : ' tunggu') + '"><span class="dot" aria-hidden="true"></span>' + (live ? 'Sedang berlangsung' : 'Menunggu pengesahan keputusan') + '</div>' +
+      '<p class="pg-no">' + esc(S.subAcara(a)) + '</p><h2 class="pg-tajuk">' + esc(S.tajukAcara(a)) + '</h2>' +
+      (br ? '<div class="pg-br">' + br + '</div>' : '') +
+      (live && a.mulaPada ? '<div class="pg-detik"><span>Masa berjalan</span><b data-detik-mula="' + esc(a.mulaPada) + '"></b><small>Bermula ' + esc(jamPenuh(new Date(a.mulaPada))) + '</small></div>' : '') +
+      (live ? '' : '<div class="pg-tunggu"><span class="pg-titik" aria-hidden="true"><i></i><i></i><i></i></span><p>Keputusan sedang disahkan oleh Penyelaras Kokurikulum.<br>Mata dimasukkan ke papan markah sebaik sahaja RASMI.</p></div>') +
+      (next.length ? '<div class="pg-next"><span>Seterusnya</span><ul>' + next.map(function (x) {
+        return '<li' + (x.status === 'bersedia' ? ' class="pg-sedia"' : '') + '><time>' + esc(bilaAcara(x) || 'Acara ' + x.no) + '</time><b>' + esc(S.tajukAcara(x)) + ' · ' + esc(S.katPendek(x.kategori)) + '</b>' +
+          (x.status === 'bersedia' ? '<em>Sila bersedia</em>' : '') + '</li>';
+      }).join('') + '</ul></div>' : '');
   }
   /* TV: setiap 90 saat, galeri foto dimainkan skrin penuh selama ~30 saat, kemudian kembali ke papan markah */
   var selangTV = null, tutupSelangT = null, indeksTV = 0;
@@ -255,7 +340,7 @@
     var el = $('#tv-selang');
     if (!el) return;
     clearTimeout(tutupSelangT);
-    if (!buka || !GALERI || !GALERI.length || !document.body.classList.contains('mod-tv')) {
+    if (!buka || !GALERI || !GALERI.length || !document.body.classList.contains('mod-tv') || document.body.classList.contains('tv-fokus')) {
       if (el.hidden) return;
       el.classList.toggle('buka', false);
       if (slaidTV) indeksTV = slaidTV.indeks() + 1;
@@ -271,12 +356,13 @@
   }
   function modTV(hidup) {
     document.body.classList.toggle('mod-tv', hidup);
+    if (!hidup) document.body.classList.toggle('tv-fokus', false);
     clearInterval(jamTV); jamTV = null;
     clearInterval(selangTV); selangTV = null;
     tvSelang(false);
     if (hidup) {
       selangTV = setInterval(function () { tvSelang(true); }, 90000);
-      jamTV = setInterval(function () { detikJam(); }, 15000);
+      jamTV = setInterval(function () { detikLive(); if (new Date().getSeconds() === 0) detikJam(); }, 1000);
       if (DATA) renderTV();
     }
   }
@@ -514,8 +600,6 @@
 
     if ((i.penaja || []).length) html += '<div class="card"><h2 class="mb">Terima kasih kepada penaja</h2><ul class="penaja">' +
       i.penaja.map(function (n) { return '<li>' + esc(n) + '</li>'; }).join('') + '</ul></div>';
-    html += '<div class="card"><h2 class="mb-s">Paparan skrin besar</h2><p class="note mb">Untuk TV atau projektor di padang: papan markah besar, dikemas kini sendiri.</p>' +
-      '<a class="btn btn-dark btn-sm" href="#tv">Buka paparan TV</a></div>';
     S.lembut($('#info-full'), html);
   }
 
@@ -540,6 +624,7 @@
   }
 
   // ---------- Navigasi ----------
+  function tvDibenar() { try { return localStorage.getItem('sukan_tv') === '1'; } catch (e) { return false; } }
   var VIEWS = ['utama', 'cari', 'jadual', 'galeri', 'info', 'tv'], viewKini = null, mintaKongsi = false;
   function tukarView() {
     var v = (location.hash || '#utama').slice(1);
@@ -549,6 +634,8 @@
       if (history.replaceState) history.replaceState(null, '', '#galeri');
     }
     if (VIEWS.indexOf(v) < 0) v = 'utama';
+    // Paparan TV hanya dibuka dari web admin (keputusan Sir Akmal): admin set tanda pada pelayar ini
+    if (v === 'tv' && !tvDibenar()) { v = 'utama'; if (history.replaceState) history.replaceState(null, '', '#utama'); }
     var tukar = function () {
       VIEWS.forEach(function (x) { $('#v-' + x).hidden = x !== v; });
       S.$$('.tabbar a').forEach(function (a) {
@@ -862,6 +949,7 @@
     if (t.hasAttribute('data-skrin-penuh')) {
       var el = document.documentElement;
       if (document.fullscreenElement) document.exitFullscreen(); else if (el.requestFullscreen) el.requestFullscreen().catch(function () {});
+      else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
       return;
     }
     if (t.hasAttribute('data-amaran')) { window.Amaran.buka(); return; }

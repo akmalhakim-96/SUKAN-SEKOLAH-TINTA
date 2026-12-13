@@ -30,7 +30,7 @@
     try {
       var s = { tetapanMata: DEMO.tetapanMata, acara: {}, bracket: DEMO.bracket };
       DEMO.acara.forEach(function (a) {
-        s.acara[a.no] = { status: a.status, keputusan: a.keputusan, status_keputusan: a.status_keputusan, dikunci: !!a.dikunci, dihantar: a.dihantar || null };
+        s.acara[a.no] = { status: a.status, keputusan: a.keputusan, status_keputusan: a.status_keputusan, dikunci: !!a.dikunci, dihantar: a.dihantar || null, mulaPada: a.mulaPada || null };
       });
       localStorage.setItem(KUNCI, JSON.stringify(s));
     } catch (e) { /* storan tidak tersedia */ }
@@ -46,7 +46,7 @@
         var o = s.acara && s.acara[a.no];
         if (!o) return;
         a.status = o.status; a.keputusan = o.keputusan; a.status_keputusan = o.status_keputusan;
-        a.dikunci = o.dikunci; a.dihantar = o.dihantar;
+        a.dikunci = o.dikunci; a.dihantar = o.dihantar; a.mulaPada = o.mulaPada || null;
       });
     } catch (e) { /* abaikan */ }
   }
@@ -135,6 +135,8 @@
   // Data penuh (admin): semua keputusan termasuk SEMENTARA & ditolak
   function dataPenuh() {
     pulih();
+    // Contoh: acara yang sudah berlangsung dalam data contoh diberi masa mula 4 minit lalu (jam detik TV)
+    DEMO.acara.forEach(function (a) { if (a.status === 'berlangsung' && !a.mulaPada) a.mulaPada = new Date(Date.now() - 240000).toISOString(); });
     var acara = salin(DEMO.acara);
     acara.forEach(function (a) { if (DEMO.bracket && DEMO.bracket[a.no]) a.bracket = susunBracket(DEMO.bracket[a.no]); });
     var m = kiraSemua(acara, DEMO.tetapanMata);
@@ -225,7 +227,7 @@
             if (kena.length) { if (!ada) god(); kena.forEach(function (x) { delete baru[x]; }); }
           }
           DEMO.bracket[a.no] = baru;
-          if (m.status === 'live' && (a.status === 'akan' || a.status === 'bersedia')) a.status = 'berlangsung';
+          if (m.status === 'live' && (a.status === 'akan' || a.status === 'bersedia')) { a.status = 'berlangsung'; a.mulaPada = new Date().toISOString(); }
           var akhir = susunBracket(baru);
           var lamaSusun = kep ? a.keputusan.map(function (k) { return k.rumah; }).join(',') : '';
           if (akhir.kedudukan && (!ada || akhir.kedudukan.join(',') !== lamaSusun)) hantar = akhir;
@@ -286,6 +288,7 @@
       if (status === 'berlangsung') DEMO.acara.forEach(function (x) { if (x.status === 'berlangsung' && x !== a) x.status = x.keputusan ? 'selesai' : 'akan'; });
       var baru = a.status !== status;
       a.status = status;
+      if (status === 'berlangsung' && baru) a.mulaPada = new Date().toISOString();
       // Auto bersedia: acara seterusnya dalam jadual (sama seperti server, lalai 1 acara)
       var auto = [];
       if (status === 'berlangsung' && baru) {

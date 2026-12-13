@@ -905,12 +905,14 @@ function dataPenuh_() {
   let senaraiRekod = [];
   try { senaraiRekod = bacaRekod_(acara); } catch (e) { console.error('Rekod: ' + e.message); }
   const rekodNo = rekodIkutAcara_(senaraiRekod);
+  const props = PropertiesService.getScriptProperties().getProperties();
   const jumlah = {};
   RUMAH.forEach(r => { jumlah[r] = 0; });
   let sementara = 0;
   const senarai = acara.map(a => {
     const o = { no: a.no, nama: a.nama, jantina: a.jantina, kategori: a.kategori, jenis: a.jenis, masa: a.masa,
       tarikh: a.tarikh, tarikhISO: a.tarikhISO, sesi: a.sesi, kuota: a.kuota, status: a.status, catatan: a.catatan, keputusan: null };
+    if (a.status === 'berlangsung' && props['MULA_' + a.no]) o.mulaPada = props['MULA_' + a.no];
     if (rekodNo[a.no]) { const x = rekodNo[a.no]; o.rekod = { catatan: x.catatan, nama: x.nama, rumah: x.rumah, tahun: x.tahun }; }
     const ks = (kumpul[a.no] || []).sort((x, y) => x.kedudukan - y.kedudukan);
     if (ks.length) {
@@ -1478,6 +1480,8 @@ function tukarStatus_(no, status, siapa) {
     acara.forEach(x => { if (x.status === 'berlangsung' && x.no !== a.no) sh.getRange(x.baris, 10).setValue(ada[x.no] ? 'selesai' : 'akan'); });
   }
   sh.getRange(a.baris, 10).setValue(status);
+  // Masa mula sebenar acara (jam detik di paparan TV): disimpan bila acara mula berlangsung
+  if (status === 'berlangsung' && baru) PropertiesService.getScriptProperties().setProperty('MULA_' + a.no, new Date().toISOString());
   buangCache_();
   log_(siapa, 'Status acara', 'Acara ' + a.no + ' → ' + status);
   return { a: a, baru: baru };

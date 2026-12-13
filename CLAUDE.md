@@ -81,6 +81,11 @@ token Telegram. Semua dalam Apps Script Script Properties. Data contoh mesti nam
   Sheet Admin (nama sebenar dalam Sheet sahaja, BUKAN dalam repo). Info papar rekod sahaja. Keputusan yang pecah
   rekod lama ditanda "🏅 Rekod baharu sekolah" + rekod lama dicoret + baris Telegram. Padanan ikut nama acara +
   jantina + kategori (NO ACARA pilihan). Rumah 2026 (VOLTRA/MECHA/TECHNO/CYBORG) dipapar seperti asal.
+- Paparan TV HANYA dari web admin (permintaan Sir Akmal): admin › Ringkasan › "Buka paparan TV" (tanda localStorage
+  sukan_tv pada pelayar itu); ibu bapa tiada pautan TV. TV gelap premium + butang "Skrin penuh" jelas.
+  Acara berlangsung → panggung besar + jam detik (MULA_<no> dalam Script Properties, a.mulaPada), papan markah kecil.
+  Tamat & belum RASMI → "Menunggu pengesahan keputusan". RASMI → papan markah besar semula, mata naik lembut,
+  "+mata" terapung, baris bertukar tempat perlahan, kad "Keputusan rasmi". Galeri selingan tidak muncul semasa live.
 
 ## Belum diputuskan
 Lihat senarai terkini dalam perbualan / README. Senarai acara 2027, peraturan, rekod sekolah,

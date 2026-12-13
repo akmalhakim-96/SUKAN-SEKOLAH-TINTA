@@ -1498,3 +1498,206 @@ body.laman-rata:not(.mod-tv) main .kol > #bracket:empty + .card { border-top: 0;
 .kid-kenapa { margin-top: 8px; font-size: 12.5px; line-height: 1.45; color: var(--muted); }
 .am-kenapa { margin: 4px 0 14px; padding-left: 20px; font-size: 14px; line-height: 1.5; color: var(--muted); }
 .am-kenapa li::marker { color: var(--brand); }
+
+/* =====================================================================
+   PAPARAN TV v2 (permintaan Sir Akmal): gelap premium, kaca, semua beralih lembut.
+   Acara berlangsung → panggung besar + jam detik, papan markah kecil di sisi.
+   Keputusan RASMI → papan markah besar semula, mata naik perlahan (+mata terapung).
+   ===================================================================== */
+body.mod-tv, body.laman-rata.mod-tv {
+  --ink: #F3F7FF; --muted: #9FB2D4; --brand-ink: #fff; --line: rgba(255,255,255,.12); --soft: rgba(255,255,255,.06);
+  background:
+    radial-gradient(70% 55% at 88% -12%, rgba(255,216,61,.16), transparent 60%),
+    radial-gradient(60% 60% at -10% 112%, rgba(30,91,216,.45), transparent 60%),
+    linear-gradient(160deg, #050E22, #0A1F44 55%, #071430);
+  background-attachment: fixed; color: var(--ink);
+}
+body.mod-tv::before { opacity: .18; }
+body.mod-tv .tv-kepala { padding: 2.2vh 0 1.8vh; border-bottom: 1px solid rgba(255,255,255,.08); margin-bottom: 2vh; }
+body.mod-tv .tv-judul span { color: #FFD83D; }
+body.mod-tv .tv-judul h1 { color: #fff; letter-spacing: .02em; text-shadow: 0 6px 30px rgba(30,91,216,.55); }
+body.mod-tv .tv-jam b { color: #fff; }
+body.mod-tv .tv-kepala .logo-chip { background: rgba(255,255,255,.92); }
+.tv-alat { align-items: center; }
+.tv-alat .btn-ghost { background: rgba(255,255,255,.1); color: #fff; box-shadow: inset 0 0 0 1px rgba(255,255,255,.14); }
+.tv-alat .btn-ghost:hover { background: rgba(255,255,255,.18); }
+.btn.tv-penuh { display: inline-flex; align-items: center; gap: 8px; padding: 12px 20px; font-size: 15px; font-weight: 800; border-radius: 999px;
+  background: linear-gradient(135deg, #FFE36B, #F4B400); color: #3A2A00; box-shadow: 0 10px 30px -10px rgba(255,200,0,.75), inset 0 1px 0 rgba(255,255,255,.6); }
+.btn.tv-penuh svg { width: 20px; height: 20px; }
+.btn.tv-penuh:hover { transform: translateY(-1px); filter: brightness(1.05); }
+
+/* Kad kaca gelap */
+body.mod-tv .tv-kad {
+  background: linear-gradient(160deg, rgba(255,255,255,.085), rgba(255,255,255,.03));
+  color: var(--ink); border: 1px solid rgba(255,255,255,.1); border-radius: 28px;
+  box-shadow: 0 30px 60px -30px rgba(0,0,0,.85), inset 0 1px 0 rgba(255,255,255,.08);
+  -webkit-backdrop-filter: blur(18px) saturate(1.3); backdrop-filter: blur(18px) saturate(1.3);
+  padding: 1.6vw 1.8vw;
+}
+body.mod-tv .tv-kad h2 { font-size: max(13px, 1vw); letter-spacing: .18em; text-transform: uppercase; color: #FFD83D; font-weight: 800; margin-bottom: 1.4vh; }
+body.mod-tv .tv-br h2 { letter-spacing: .06em; }
+
+/* Papan markah gelap: setiap rumah berwarna permatanya */
+body.mod-tv .tv-papan .sb-row {
+  background: linear-gradient(100deg, color-mix(in srgb, var(--h-main) 34%, transparent), color-mix(in srgb, var(--h-main) 8%, transparent) 70%);
+  border: 1px solid color-mix(in srgb, var(--h-main) 40%, transparent); border-radius: 22px; box-shadow: none;
+  transition: background .8s, border-color .8s, box-shadow .8s, padding .9s cubic-bezier(.22,1,.36,1);
+}
+body.mod-tv .tv-papan .sb-row.lead { box-shadow: 0 0 0 2px rgba(255,216,61,.65), 0 18px 50px -18px rgba(255,200,0,.55); }
+body.mod-tv .tv-papan .sb-name strong { color: #fff; }
+body.mod-tv .tv-papan .sb-name span, body.mod-tv .tv-papan .sb-pts span { color: rgba(255,255,255,.7); }
+body.mod-tv .tv-papan .sb-pts { position: relative; }
+body.mod-tv .tv-papan .sb-pts strong { color: #fff; text-shadow: 0 4px 24px color-mix(in srgb, var(--h-main) 70%, transparent); }
+body.mod-tv .tv-papan .sb-pos[data-pos="0"], body.mod-tv .tv-papan .sb-pos[data-pos="4"] { background: rgba(255,255,255,.12); color: #fff; box-shadow: none; }
+body.mod-tv .tv-papan .sb-bar { background: rgba(255,255,255,.1); }
+body.mod-tv .tv-papan .sb-bar i { background: linear-gradient(90deg, var(--h-main), color-mix(in srgb, var(--h-main) 55%, #fff));
+  box-shadow: 0 0 18px color-mix(in srgb, var(--h-main) 80%, transparent); }
+.sb-bar i { transition: width 1.6s cubic-bezier(.65,0,.35,1); }
+body.mod-tv .tv-papan .sb-row.berubah { animation: tvKilau 1.8s cubic-bezier(.22,1,.36,1); }
+@keyframes tvKilau {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--h-main) 0%, transparent); }
+  35% { box-shadow: 0 0 0 3px color-mix(in srgb, var(--h-main) 80%, #fff), 0 0 60px color-mix(in srgb, var(--h-main) 70%, transparent); }
+  100% { box-shadow: 0 0 0 0 transparent; }
+}
+/* "+10" terapung bila mata bertambah */
+.sb-tambah { position: absolute; right: 0; top: -.2em; font-family: var(--font-head); font-weight: 900; font-size: max(20px, 2vw); color: #7CFFB2;
+  text-shadow: 0 0 20px rgba(124,255,178,.8); pointer-events: none; opacity: 0; animation: tvTambah 3.8s cubic-bezier(.22,1,.36,1) forwards; }
+.sb-tambah.kurang { color: #FF9C9C; text-shadow: 0 0 20px rgba(255,120,120,.8); }
+@keyframes tvTambah {
+  0% { opacity: 0; transform: translateY(10px) scale(.6); }
+  15% { opacity: 1; transform: translateY(-40%) scale(1.15); }
+  30% { transform: translateY(-60%) scale(1); }
+  75% { opacity: 1; transform: translateY(-80%); }
+  100% { opacity: 0; transform: translateY(-140%); }
+}
+
+/* Pengumuman "Keputusan rasmi" di atas papan markah */
+.tv-umum { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows .9s cubic-bezier(.22,1,.36,1), opacity .6s, margin .9s; }
+.tv-umum > * { overflow: hidden; }
+.tv-umum.buka { grid-template-rows: 1fr; opacity: 1; margin-bottom: 1.4vh; }
+.tv-umum-isi { display: flex; align-items: center; flex-wrap: wrap; gap: .6vw 1.2vw; padding: 1.2vh 1.2vw; border-radius: 18px;
+  background: linear-gradient(100deg, rgba(46,204,113,.28), rgba(46,204,113,.06)); border: 1px solid rgba(124,255,178,.35); }
+.tv-umum-k { font-size: max(12px, .9vw); font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: #7CFFB2; }
+.tv-umum-isi strong { font-family: var(--font-head); font-size: max(17px, 1.5vw); color: #fff; }
+.tv-umum-isi strong small { font-size: .7em; opacity: .75; }
+.tv-umum-isi ol { list-style: none; display: flex; gap: .8vw; margin: 0 0 0 auto; padding: 0; }
+.tv-umum-isi li { display: flex; align-items: center; gap: 6px; padding: 4px 12px 4px 4px; border-radius: 999px; background: color-mix(in srgb, var(--h-main) 35%, transparent); font-weight: 800; font-size: max(13px, 1vw); }
+.tv-umum-isi li img { width: max(24px, 1.8vw); height: max(24px, 1.8vw); }
+.tv-umum-isi li b { color: #7CFFB2; }
+.tv-umum.buka .tv-umum-isi li { animation: tvMasuk .7s cubic-bezier(.22,1,.36,1) backwards; }
+.tv-umum.buka .tv-umum-isi li:nth-child(2) { animation-delay: .12s; }
+.tv-umum.buka .tv-umum-isi li:nth-child(3) { animation-delay: .24s; }
+@keyframes tvMasuk { from { opacity: 0; transform: translateY(10px) scale(.9); } }
+
+/* Pingat & keputusan terkini dalam gelap */
+body.mod-tv .pingat thead th { color: rgba(255,255,255,.6); }
+body.mod-tv .pingat tbody tr { background: color-mix(in srgb, var(--h-main) 18%, rgba(255,255,255,.03)); }
+body.mod-tv .pingat tbody th, body.mod-tv .pingat td b { color: #fff; }
+body.mod-tv .tk-kepala strong { color: #fff; }
+body.mod-tv .tk-kepala span { color: var(--muted); }
+body.mod-tv .tk + .tk { border-top: 1px solid rgba(255,255,255,.08); }
+body.mod-tv .podium li { background: color-mix(in srgb, var(--h-main) 20%, rgba(255,255,255,.03)); }
+body.mod-tv .pd-nama b { color: #fff; }
+body.mod-tv .pd-nama small { color: rgba(255,255,255,.65); }
+body.mod-tv .pd-pos { background: rgba(255,255,255,.12); color: #fff; box-shadow: none; }
+body.mod-tv .placeholder { color: var(--muted); }
+
+/* Kad status acara di sisi (Belum bermula / Rehat / Seterusnya) */
+body.mod-tv .tv-sisi #tv-live .card.live {
+  background: linear-gradient(150deg, rgba(30,91,216,.55), rgba(30,91,216,.14) 70%); border: 1px solid rgba(120,170,255,.3);
+  border-radius: 28px; box-shadow: 0 30px 60px -30px rgba(0,0,0,.85); padding: 1.6vw 1.8vw; overflow: hidden;
+}
+body.mod-tv .tv-sisi #tv-live .card.live::before, body.mod-tv .tv-sisi #tv-live .card.live::after { display: none; }
+body.mod-tv .tv-sisi .live-label { font-size: max(12px, .95vw); }
+body.mod-tv .tv-sisi .live-now { font-size: max(26px, 2.6vw); line-height: 1.1; margin-top: 1vh; }
+body.mod-tv .tv-sisi .live-sub { font-size: max(15px, 1.25vw); color: #D6E2FA; }
+body.mod-tv .tv-sisi .live-next li { font-size: max(14px, 1.1vw); }
+body.mod-tv .tv-sisi .live-next time { min-width: 6vw; }
+body.mod-tv .tv-sisi .card.sedia { border-radius: 24px; }
+
+/* ---- Susun atur: biasa (papan markah besar) ↔ fokus live (panggung besar) ---- */
+body.mod-tv .tv-grid { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); grid-template-areas: "papan sisi"; align-items: start; }
+body.mod-tv .tv-papan { grid-area: papan; view-transition-name: tv-papan; }
+body.mod-tv .tv-sisi { grid-area: sisi; view-transition-name: tv-sisi; }
+.tv-panggung { display: none; }
+body.mod-tv.tv-fokus .tv-grid { grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr); grid-template-areas: "panggung papan"; }
+body.mod-tv.tv-fokus .tv-sisi { display: none; }
+body.mod-tv.tv-fokus .tv-panggung { display: flex; grid-area: panggung; view-transition-name: tv-panggung; }
+::view-transition-group(tv-papan), ::view-transition-group(tv-panggung), ::view-transition-group(tv-sisi) { animation-duration: 1s; animation-timing-function: cubic-bezier(.65,0,.35,1); }
+::view-transition-old(tv-papan), ::view-transition-new(tv-papan) { height: 100%; object-fit: cover; object-position: top; }
+
+/* Papan markah kecil semasa fokus */
+body.mod-tv.tv-fokus .tv-papan .scoreboard { gap: 1vh; }
+body.mod-tv.tv-fokus .tv-papan .sb-row { grid-template-columns: 2.2vw 3.6vw 1fr auto; padding: 1.3vh 1vw; gap: .6vh .9vw; }
+body.mod-tv.tv-fokus .tv-papan .sb-pos { width: 2vw; height: 2vw; min-width: 24px; min-height: 24px; font-size: max(12px, 1vw); }
+body.mod-tv.tv-fokus .tv-papan .sb-logo { width: 3.6vw; height: 3.6vw; min-width: 36px; min-height: 36px; }
+body.mod-tv.tv-fokus .tv-papan .sb-name strong { font-size: max(16px, 1.5vw); }
+body.mod-tv.tv-fokus .tv-papan .sb-name span { display: none; }
+body.mod-tv.tv-fokus .tv-papan .sb-pts strong { font-size: max(22px, 2.4vw); }
+body.mod-tv.tv-fokus .tv-papan .sb-bar { height: .8vh; }
+
+/* Panggung acara berlangsung */
+.tv-panggung { position: relative; flex-direction: column; gap: 2.2vh; min-height: 72vh; padding: 3vw 3.2vw; border-radius: 34px; overflow: hidden;
+  background: radial-gradient(90% 80% at 100% 0%, rgba(255,80,80,.28), transparent 60%), linear-gradient(150deg, rgba(30,91,216,.6), rgba(10,31,68,.4) 70%);
+  border: 1px solid rgba(255,255,255,.14); box-shadow: 0 40px 80px -40px rgba(0,0,0,.9), inset 0 1px 0 rgba(255,255,255,.12); }
+.tv-panggung::after { content: ""; position: absolute; inset: -40% -20% auto auto; width: 60%; aspect-ratio: 1; border-radius: 50%;
+  background: radial-gradient(circle, rgba(255,216,61,.18), transparent 65%); animation: tvApung 14s ease-in-out infinite alternate; pointer-events: none; }
+@keyframes tvApung { to { transform: translate(-20%, 25%) scale(1.15); } }
+.pg-label { align-self: flex-start; display: inline-flex; align-items: center; gap: 10px; padding: 8px 18px; border-radius: 999px;
+  background: rgba(255,59,59,.9); color: #fff; font-weight: 900; letter-spacing: .14em; text-transform: uppercase; font-size: max(13px, 1.1vw); box-shadow: 0 10px 30px -8px rgba(255,59,59,.8); }
+.pg-label .dot { width: 10px; height: 10px; border-radius: 50%; background: #fff; animation: tvDenyut 1.4s ease-in-out infinite; }
+.pg-label.tunggu { background: rgba(255,216,61,.95); color: #3A2A00; box-shadow: 0 10px 30px -8px rgba(255,200,0,.7); }
+.pg-label.tunggu .dot { background: #3A2A00; }
+@keyframes tvDenyut { 50% { opacity: .25; transform: scale(.7); } }
+.pg-no { font-size: max(15px, 1.4vw); color: #D6E2FA; font-weight: 700; margin: 0; }
+.pg-tajuk { font-family: var(--font-head); font-weight: 900; font-size: max(40px, 5.4vw); line-height: 1.02; color: #fff; margin: -1vh 0 0; letter-spacing: .01em; text-shadow: 0 10px 40px rgba(0,0,0,.35); }
+.pg-detik { display: flex; flex-direction: column; margin-top: auto; }
+.pg-detik span { font-size: max(12px, 1vw); font-weight: 800; letter-spacing: .18em; text-transform: uppercase; color: #FFD83D; }
+.pg-detik b { font-family: var(--font-head); font-weight: 900; font-size: max(64px, 10vw); line-height: 1; color: #fff; font-variant-numeric: tabular-nums; letter-spacing: -.01em; text-shadow: 0 0 50px rgba(120,170,255,.55); }
+.pg-detik small { font-size: max(14px, 1.15vw); color: #C8D8F0; }
+.pg-br { background: rgba(5,14,34,.35); border-radius: 22px; padding: 1.2vw; }
+.pg-tunggu { margin-top: auto; display: flex; align-items: center; gap: 1.4vw; }
+.pg-tunggu p { margin: 0; font-size: max(16px, 1.5vw); color: #E4ECFB; line-height: 1.4; }
+.pg-titik { display: flex; gap: 10px; }
+.pg-titik i { width: max(14px, 1.2vw); height: max(14px, 1.2vw); border-radius: 50%; background: #FFD83D; animation: tvTitik 1.2s ease-in-out infinite; }
+.pg-titik i:nth-child(2) { animation-delay: .15s; }
+.pg-titik i:nth-child(3) { animation-delay: .3s; }
+@keyframes tvTitik { 0%, 80%, 100% { transform: scale(.5); opacity: .4; } 40% { transform: scale(1); opacity: 1; } }
+.pg-next { padding-top: 2vh; border-top: 1px solid rgba(255,255,255,.14); }
+.pg-next > span { font-size: max(12px, .95vw); font-weight: 800; letter-spacing: .16em; text-transform: uppercase; color: #FFD83D; }
+.pg-next ul { list-style: none; margin: 1vh 0 0; padding: 0; display: flex; flex-direction: column; gap: .8vh; }
+.pg-next li { display: flex; align-items: center; gap: 1.2vw; font-size: max(15px, 1.3vw); color: #fff; }
+.pg-next time { color: #C8D8F0; font-variant-numeric: tabular-nums; min-width: 7vw; }
+.pg-next em { font-style: normal; font-size: .75em; font-weight: 800; padding: 3px 10px; border-radius: 999px; background: #FFD83D; color: #3A2A00; }
+
+@media (max-width: 900px) {
+  body.mod-tv .tv-grid, body.mod-tv.tv-fokus .tv-grid { grid-template-columns: 1fr; grid-template-areas: "papan" "sisi"; }
+  body.mod-tv.tv-fokus .tv-grid { grid-template-areas: "panggung" "papan"; }
+  .tv-panggung { min-height: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sb-bar i, .tv-umum, body.mod-tv .tv-papan .sb-row { transition: none; }
+  .sb-tambah, .tv-panggung::after, .pg-label .dot, .pg-titik i, body.mod-tv .tv-papan .sb-row.berubah { animation: none; }
+  .sb-tambah { opacity: 1; }
+}
+@media (prefers-reduced-transparency: reduce) { body.mod-tv .tv-kad { -webkit-backdrop-filter: none; backdrop-filter: none; background: #0E2348; } }
+
+/* Admin: butang buka paparan TV */
+.adm-tv { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+.adm-tv h2 { margin-bottom: 2px; }
+.adm-tv .btn { display: inline-flex; align-items: center; gap: 8px; }
+.adm-tv .btn svg { width: 20px; height: 20px; }
+/* TV v2: saiz ikut tinggi skrin supaya 4 rumah muat tanpa skrol; bracket gelap */
+body.mod-tv:not(.tv-fokus) .tv-papan .sb-row { padding: 1.5vh 1.4vw; gap: .8vh 1.2vw; }
+body.mod-tv:not(.tv-fokus) .tv-papan .sb-logo { width: min(6vw, 9vh); height: min(6vw, 9vh); }
+body.mod-tv:not(.tv-fokus) .tv-papan .sb-name strong { font-size: max(20px, min(2.4vw, 4.2vh)); }
+body.mod-tv:not(.tv-fokus) .tv-papan .sb-pts strong { font-size: max(30px, min(4.4vw, 7.4vh)); }
+body.mod-tv .tv-br .br-m { background: rgba(255,255,255,.06); border-color: rgba(255,255,255,.1); }
+body.mod-tv .tv-br .br-m-k { color: rgba(255,255,255,.6); }
+body.mod-tv .tv-br .br-p b { color: #fff; }
+body.mod-tv .tv-br .br-p em { color: #fff; }
+body.mod-tv .tv-br .br-p.menang { background: color-mix(in srgb, var(--h-main) 35%, transparent); }
+body.mod-tv .tv-br .br-tamat { background: rgba(255,255,255,.12); color: #fff; }
+body.mod-tv .tv-br .br-live { color: #FF7A8E; }
+body.mod-tv .tv-br .br-garis { opacity: .5; }
+body.mod-tv .pg-br .br-m { background: rgba(255,255,255,.08); }

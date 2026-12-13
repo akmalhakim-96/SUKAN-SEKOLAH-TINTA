@@ -97,10 +97,12 @@
   function papanMarkahHTML(rows) {
     rows = (rows || []).slice().sort(function (a, b) { return a.kedudukan - b.kedudukan; });
     var max = Math.max.apply(null, rows.map(function (r) { return r.mata; }).concat([1]));
+    var belum = rows.every(function (r) { return !r.mata; });   // sebelum keputusan pertama: tiada "1,1,1,1"
     return rows.map(function (r) {
       var h = rumah(r.id), lead = r.kedudukan === 1 && r.mata > 0;
       return '<li class="sb-row' + (lead ? ' lead' : '') + '" data-id="' + esc(r.id) + '" style="' + hv(r.id) + '">' +
-        '<span class="sb-pos" data-pos="' + esc(r.kedudukan) + '" aria-label="Kedudukan ' + r.kedudukan + '">' + r.kedudukan + '</span>' +
+        (belum ? '<span class="sb-pos" data-pos="0" aria-hidden="true">–</span>'
+          : '<span class="sb-pos" data-pos="' + esc(r.kedudukan) + '" aria-label="Kedudukan ' + r.kedudukan + '">' + r.kedudukan + '</span>') +
         '<img class="sb-logo" src="' + h.logo + '" alt="">' +
         '<div class="sb-name"><strong>' + h.permata + '</strong><span>Rumah ' + h.warna + '</span></div>' +
         '<div class="sb-pts"><strong data-kira="' + esc(r.mata) + '">' + esc(r.mata) + '</strong><span>mata</span></div>' +
@@ -141,10 +143,10 @@
   // Nombor berpusing naik dari nilai lama ke nilai baharu
   function kiraNaik(el, dari, ke, ms) {
     if (!GERAK || dari === ke || isNaN(dari) || isNaN(ke)) { el.textContent = ke; return; }
-    var mula = null; ms = ms || 900;
+    var mula = null; ms = ms || 1600;
     function langkah(t) {
       if (!mula) mula = t;
-      var x = Math.min(1, (t - mula) / ms), e = 1 - Math.pow(1 - x, 3);
+      var x = Math.min(1, (t - mula) / ms), e = x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;   // lembut masuk & keluar
       el.textContent = Math.round(dari + (ke - dari) * e);
       if (x < 1) requestAnimationFrame(langkah);
     }
@@ -154,14 +156,25 @@
      nombor [data-kira] berpusing naik, baris yang berubah berkelip sekali. Kali pertama: kira naik dari 0. */
   function tukarAnimasi(bekas, html) {
     if (!bekas) return;
+    if (bekas.__sb === html) return;   // tiada perubahan: jangan bina semula
+    bekas.__sb = html;
     var lama = {}, adaLama = $$('[data-id]', bekas).length > 0;
     $$('[data-id]', bekas).forEach(function (el) {
       var n = el.querySelector('[data-kira]');
-      lama[el.getAttribute('data-id')] = { top: el.getBoundingClientRect().top, nilai: n ? +n.getAttribute('data-kira') : null };
+      var bar = el.querySelector('.sb-bar i');
+      lama[el.getAttribute('data-id')] = { top: el.getBoundingClientRect().top, nilai: n ? +n.getAttribute('data-kira') : null, bar: bar ? bar.style.width : null };
     });
     bekas.innerHTML = html;
+    // Jalur mata: mula dari lebar lama (atau 0), kemudian meluncur ke lebar baharu (transition CSS)
+    $$('.sb-bar i', bekas).forEach(function (i) {
+      var li = i.closest('[data-id]'), l = li && lama[li.getAttribute('data-id')], akhir = i.style.width;
+      if (!GERAK) return;
+      i.style.width = l && l.bar != null ? l.bar : '0%';
+      void i.offsetWidth;
+      requestAnimationFrame(function () { i.style.width = akhir; });
+    });
     if (!adaLama) {
-      $$('[data-kira]', bekas).forEach(function (n) { kiraNaik(n, 0, +n.getAttribute('data-kira'), 1100); });
+      $$('[data-kira]', bekas).forEach(function (n) { kiraNaik(n, 0, +n.getAttribute('data-kira'), 1600); });
       return;
     }
     $$('[data-id]', bekas).forEach(function (el) {
@@ -177,7 +190,15 @@
       }
       var dy = l.top - el.getBoundingClientRect().top;
       if (GERAK && Math.abs(dy) > 2 && el.animate) {
-        el.animate([{ transform: 'translateY(' + dy + 'px)' }, { transform: 'none' }], { duration: 650, easing: 'cubic-bezier(.2,.8,.2,1)' });
+        // Tukar kedudukan: baris yang naik terangkat sedikit di hadapan, semua meluncur perlahan
+        var naik = dy > 0;
+        el.style.position = 'relative'; el.style.zIndex = naik ? 2 : 1;
+        var a = el.animate([
+          { transform: 'translateY(' + dy + 'px) scale(1)' },
+          { transform: 'translateY(' + (dy * .45) + 'px) scale(' + (naik ? 1.025 : .985) + ')', offset: .5 },
+          { transform: 'none' }
+        ], { duration: 1300, easing: 'cubic-bezier(.65,0,.35,1)' });
+        a.onfinish = function () { el.style.zIndex = ''; el.style.position = ''; };
       }
     });
   }
