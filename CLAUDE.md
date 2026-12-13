@@ -19,6 +19,7 @@ token Telegram. Semua dalam Apps Script Script Properties. Data contoh mesti nam
   lebih mudah dan guru boleh nampak). Web guru hanya untuk MELIHAT (belum ada acara, kuota, mata).
   Jangan tukar kepada pendaftaran melalui web.
 - God Master diperlukan untuk: ubah nilai mata, pinda keputusan, markah perbarisan, padam/reset.
+  Reset data ujian: menu Sheet Admin › Hari Sukan › Reset data ujian (resetUjian; God Master).
 - Master list (Sheet "RUMAH SUKAN 2027", tab SEMUA MURID) dibaca live. Sir Akmal akan kemas kini
   kelas/kategori di situ; cari lajur ikut tajuk (bermula "KELAS", "RUMAH 2027"), bukan ikut kedudukan.
 - Kategori: LT, A (Y1-2), B (Y3-4), C (Y5-6), D (Menengah).

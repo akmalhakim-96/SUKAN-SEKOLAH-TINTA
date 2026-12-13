@@ -1567,8 +1567,68 @@ function onOpen() {
     .addItem('Sambung / uji Telegram', 'ujiTelegram')
     .addItem('Pasang (atau pasang semula)', 'pasang')
     .addItem('Galeri foto: cipta / buka folder', 'pasangGaleri')
+    .addSeparator()
+    .addItem('Reset data ujian (God Master)…', 'resetUjian')
     .addToUi();
 }
+/**
+ * Menu Sheet: kosongkan data UJIAN sebelum hari sebenar. Perlu password God Master.
+ * Dikosongkan: semua keputusan & markah perbarisan, status acara (kembali "akan"),
+ * mesej Telegram yang menunggu Lulus/Gagal, cache web. Pilihan: gambar ibu bapa ("Kongsi · …") dalam galeri.
+ * TIDAK disentuh: senarai acara, penyertaan murid (Sheet rumah), tetapan, langganan amaran, LOG.
+ */
+function resetUjian() {
+  let ui;
+  try { ui = SpreadsheetApp.getUi(); } catch (e) { throw new Error('Jalankan dari Sheet Admin: menu Hari Sukan › Reset data ujian.'); }
+  const jwp = ui.prompt('Reset data ujian',
+    'Semua KEPUTUSAN, markah perbarisan dan status acara akan dikosongkan (mata semua rumah kembali 0).\n' +
+    'Senarai acara, penyertaan murid dan tetapan TIDAK disentuh.\n\nMasukkan password God Master:', ui.ButtonSet.OK_CANCEL);
+  if (jwp.getSelectedButton() !== ui.Button.OK) return;
+  try { semakGod_(jwp.getResponseText()); } catch (e) { ui.alert(e.message); return; }
+  const buangGambar = prop_('GALERI_FOLDER') && ui.alert('Gambar ibu bapa',
+    'Buang juga semua gambar yang dihantar ibu bapa melalui web (nama fail bermula "Kongsi · ") dari galeri?\n' +
+    'Gambar yang Sir muat naik sendiri ke folder tidak disentuh.', ui.ButtonSet.YES_NO) === ui.Button.YES;
+
+  const lock = kunciKeputusan_();
+  if (!lock.tryLock(20000)) { ui.alert('Sistem sibuk. Cuba lagi sebentar.'); return; }
+  let bilK = 0, bilS = 0, bilG = 0;
+  try {
+    bilK = bacaKeputusan_().length;
+    tulisKeputusan_([]);
+    const sh = tab_(TAB.SENARAI);
+    senaraiAcara_().forEach(a => { if (a.status !== 'akan') { sh.getRange(a.baris, 10).setValue('akan'); bilS++; } });
+    const pr = PropertiesService.getScriptProperties();
+    Object.keys(pr.getProperties()).forEach(k => {
+      if (/^TG_MSG_/.test(k)) {
+        try { tg_('editMessageReplyMarkup', { chat_id: prop_('TELEGRAM_CHAT_ID'), message_id: Number(pr.getProperty(k)), reply_markup: { inline_keyboard: [] } }); } catch (e) { /* abaikan */ }
+        pr.deleteProperty(k);
+      }
+    });
+    buangProp_('ADA_SEMENTARA');
+  } finally { lock.releaseLock(); }
+
+  if (buangGambar) {
+    const folder = [prop_('GALERI_FOLDER'), prop_('GALERI_MENUNGGU')];
+    folder.forEach(id => {
+      if (!id) return;
+      try {
+        const it = DriveApp.getFolderById(id).getFiles();
+        while (it.hasNext()) { const f = it.next(); if (/^Kongsi · /.test(f.getName()) && !f.isTrashed()) { f.setTrashed(true); bilG++; } }
+      } catch (e) { console.warn('Reset galeri: ' + e.message); }
+    });
+    setProp_('GALERI_TG_MASA', String(Date.now()));
+  }
+  buangCache_();
+  CacheService.getScriptCache().remove('galeri');
+  const ringkas = bilK + ' baris keputusan, ' + bilS + ' status acara' + (buangGambar ? ', ' + bilG + ' gambar ibu bapa' : '');
+  log_('SIR AKMAL (Sheet)', 'Reset data ujian (God Master)', ringkas);
+  tgHantar_('🧹 <b>Data ujian direset</b> oleh Sir Akmal: ' + esc_(ringkas) + '. Mata semua rumah kini 0.');
+  ui.alert('Reset selesai',
+    'Dikosongkan: ' + ringkas + '.\nWeb ibu bapa, guru dan admin dikemas kini dalam masa 1 minit.\n\n' +
+    'Langganan amaran telefon (tab LANGGANAN AMARAN) dan LOG tidak dibuang. Telefon ujian boleh tekan "Matikan amaran" di web.',
+    ui.ButtonSet.OK);
+}
+
 function maklum_(m) {
   console.log(m);
   try { SpreadsheetApp.getUi().alert(m); } catch (e) { /* dijalankan dari editor */ }

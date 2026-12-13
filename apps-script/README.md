@@ -215,6 +215,7 @@ Selepas pasang, buka semula Sheet Admin. Menu **Hari Sukan** muncul:
 | Sambung / uji Telegram | Sama seperti `ujiTelegram` |
 | Pasang (atau pasang semula) | Selepas menukar Script Properties |
 | Galeri foto: cipta / buka folder | Sama seperti `pasangGaleri` (lihat *Galeri foto*) |
+| Reset data ujian (God Master)… | Selepas ujian, sebelum hari sebenar. Kosongkan semua keputusan & markah perbarisan (mata kembali 0), status acara kembali "akan", butang Telegram Lulus/Gagal yang tertunggak. Pilihan: buang gambar ibu bapa (`Kongsi · …`) dari galeri. **Tidak** disentuh: senarai acara, penyertaan murid, TETAPAN, langganan amaran, LOG. |
 
 ## Selepas kod dikemas kini
 
