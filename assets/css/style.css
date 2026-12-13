@@ -1404,3 +1404,78 @@ body.mod-tv .tv-br .br-m-k { font-size: .8rem; }
 .tk-rekod-teks { margin: 4px 0 2px; font-size: 12.5px; font-weight: 700; color: #7A4800; }
 .tk-rekod-teks s { font-weight: 400; color: var(--muted); }
 .tv .tk-rekod-teks, .tv .pd-nama small.pd-rekod { color: #FFD86B; }
+
+/* =====================================================================
+   LAMAN RATA (permintaan Sir Akmal: "tak nak kotak-kotak, terus dengan background
+   macam web profesional"). Ibu bapa & guru: body.laman-rata.
+   - Kepala + banner + status acara = satu jalur biru penuh lebar (pentas)
+   - Bahagian lain terus di atas latar, dipisah garis halus (tiada kad/kotak)
+   - Kekal kotak hanya untuk perkara berfungsi: amaran Sila bersedia, kad anak, butang
+   ===================================================================== */
+html:has(body.laman-rata) { overflow-x: clip; }
+body.laman-rata { --garis: color-mix(in srgb, var(--brand-ink) 12%, transparent); background: #F7F9FC; }
+body.laman-rata::before { opacity: .28; }
+.laman-rata .top { border-radius: 0; box-shadow: none; background: var(--head-a); padding: 14px 0 16px; }
+.laman-rata .top::before { display: none; }
+.laman-rata.di-utama .top { padding-bottom: 0; }
+.laman-rata.di-utama .top::after { display: none; }
+
+/* Pentas: banner terus atas latar biru, penuh lebar skrin */
+.pentas {
+  position: relative; color: #fff; margin: 0 calc(50% - 50vw) 8px; padding: 6px calc(50vw - 50%) 0;
+  background:
+    radial-gradient(55% 80% at 100% 100%, rgba(255,216,61,.16), transparent 65%),
+    radial-gradient(50% 70% at 0% 100%, color-mix(in srgb, var(--head-b) 70%, transparent), transparent 70%),
+    linear-gradient(180deg, var(--head-a) 0%, color-mix(in srgb, var(--head-a) 45%, var(--head-b)) 100%);
+}
+.pentas::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 5px; background: var(--permata); }
+.pentas .hero, .pentas .live {
+  background: none; border: 0; border-radius: 0; box-shadow: none; margin: 0; padding: 20px 0 26px;
+  -webkit-backdrop-filter: none; backdrop-filter: none; overflow: visible;
+}
+.pentas .hero::before, .pentas .hero::after, .pentas .live::before { display: none; }
+.pentas .live { border-top: 1px solid rgba(255,255,255,.16); padding-bottom: 30px; }
+.pentas .hero-tajuk { font-size: 40px; letter-spacing: -.02em; }
+.pentas .hero-fakta { gap: 10px; }
+.pentas .hero-fakta div { grid-template-columns: 76px 1fr; }
+.pentas .live-now { font-size: 32px; }
+.pentas .sedia { margin: 0 0 26px; }
+.pentas #live:empty { display: none; }
+
+/* Bahagian kandungan: tiada kotak, terus atas latar */
+body.laman-rata:not(.mod-tv) main .card:not(.sedia, .kid, .cta, .gl-cta, .hero, .live) {
+  background: none; border: 0; border-radius: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none;
+  margin: 0; padding: 26px 0; border-top: 1px solid var(--garis);
+}
+body.laman-rata main .card h2 { font-size: 23px; letter-spacing: -.015em; }
+body.laman-rata:not(.mod-tv) main .kol > :first-child > .card:first-child,
+body.laman-rata:not(.mod-tv) main .kol > .card:first-child,
+body.laman-rata:not(.mod-tv) main .view-title + * > .card:first-child,
+body.laman-rata:not(.mod-tv) main #info-full > .card:first-child { border-top: 0; }
+body.laman-rata .view-title { margin-top: 26px; }
+/* Butang "Cari nama anak": baris pautan ringkas, bukan kotak */
+body.laman-rata .card.cta { background: var(--brand-soft); border: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; border-radius: 18px; margin: 8px 0 18px; }
+/* Papan markah: baris lebih ringan */
+body.laman-rata .sb-row { background: color-mix(in srgb, var(--brand-ink) 4%, transparent); }
+body.laman-rata .sb-row.lead { background: linear-gradient(135deg, #fff 0%, var(--h-bg) 70%); }
+@media (min-width: 1024px) {
+  .pentas-isi { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 0 56px; align-items: stretch; }
+  .pentas .live { border-top: 0; border-left: 1px solid rgba(255,255,255,.16); padding-left: 40px; padding-top: 26px; }
+  /* Hari sukan (tiada banner): status acara kiri, Sila bersedia kanan */
+  .pentas-isi:has(> #hero:empty) { display: block; }
+  .pentas-isi:has(> #hero:empty) #live { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 0 56px; align-items: start; }
+  .pentas-isi:has(> #hero:empty) .live { border-left: 0; padding-left: 0; }
+  .pentas-isi:has(> #hero:empty) .sedia { margin: 26px 0 30px; }
+  .pentas .hero { padding: 26px 0 34px; }
+  .pentas .hero-tajuk { font-size: 54px; }
+  body.laman-rata .utama-grid { gap: 0 56px; }
+  body.laman-rata #guru-app > *, body.laman-rata #info-full > .card { margin: 0; }
+}
+@media (min-width: 760px) {
+  body.laman-rata #info-full { column-gap: 40px; }
+  body.laman-rata #info-full > .card { margin: 0; }
+}
+body.laman-rata .kad-galeri .card-head { padding: 0; }
+body.laman-rata main .pentas .hero-tajuk { font-size: 40px; letter-spacing: -.02em; }
+body.laman-rata:not(.mod-tv) main .kol > #bracket:empty + .card { border-top: 0; }
+@media (min-width: 1024px) { body.laman-rata main .pentas .hero-tajuk { font-size: 54px; } }

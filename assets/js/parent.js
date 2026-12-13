@@ -548,6 +548,7 @@
         if (a.getAttribute('data-tab') === v) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
       });
       modTV(v === 'tv');
+      document.body.classList.toggle('di-utama', v === 'utama');
       S.tabCahaya($('.tabbar'));
       window.scrollTo(0, 0);
     };

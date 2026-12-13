@@ -70,6 +70,9 @@ token Telegram. Semua dalam Apps Script Script Properties. Data contoh mesti nam
 - Rupa "liquid glass" ala Apple (permintaan Sir Akmal): latar aurora, kad kaca kabur, menu kapsul terapung,
   semua perubahan beralih lembut (S.lembut, View Transitions). Hormati "kurangkan gerakan/ketelusan".
 
+- Laman RATA (permintaan Sir Akmal: "tak nak kotak-kotak, terus dengan background macam web profesional"):
+  ibu bapa & guru body.laman-rata. Kepala + banner + status acara = satu jalur biru penuh lebar (.pentas);
+  bahagian lain tanpa kad, dipisah garis halus. Kotak kekal hanya untuk Sila bersedia, kad anak, butang. Admin kekal kad.
 - Rekod sekolah (permintaan Sir Akmal): diambil dari PDF keputusan 2026 (yang bertanda NEW SR) ke tab REKOD
   Sheet Admin (nama sebenar dalam Sheet sahaja, BUKAN dalam repo). Info papar rekod sahaja. Keputusan yang pecah
   rekod lama ditanda "🏅 Rekod baharu sekolah" + rekod lama dicoret + baris Telegram. Padanan ikut nama acara +
