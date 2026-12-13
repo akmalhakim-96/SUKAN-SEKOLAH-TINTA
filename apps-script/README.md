@@ -182,6 +182,26 @@ Jika akaun sekolah menghalang perkongsian ke luar, `pasangGaleri` memberi amaran
 dalam akaun Gmail peribadi (Share › Anyone with the link · Viewer, dan kongsi kepada akaun pemilik skrip
 sebagai Editor), kemudian letak ID folder itu dalam Script Properties `GALERI_FOLDER` dan jalankan `pasangGaleri` semula.
 
+## Bracket kalah mati (pra-acara)
+
+Ganti Challonge: web admin › tab **Bracket**.
+1. Pilih acara (mesti ada dalam SENARAI ACARA; letak SESI = `Pra-acara` supaya ia di atas senarai).
+2. Pilih pasangan separuh akhir (atau 🎲 Undi rawak) → **Simpan bracket**. Tab **BRACKET** dicipta sendiri dalam Sheet Admin.
+3. Bila perlawanan bermula tekan **▶ Mula (LIVE)**, kemudian tekan + / − untuk skor (disimpan sendiri).
+   Ibu bapa, guru dan TV nampak skor LIVE (dikemas kini setiap 15 saat).
+4. **Tamat perlawanan**. Skor seri → pilih pemenang (cth. penalti) dan tulis catatan "Penalti 4-3".
+   Pemenang ke Akhir, yang kalah ke Penentuan tempat ketiga secara automatik.
+5. Bila Akhir dan Tempat ketiga tamat → keputusan Tempat 1–4 terus dihantar (SEMENTARA → Telegram Sir Lulus/Gagal → auto RASMI),
+   mata berpasukan dikira seperti biasa. Group Telegram juga dapat mesej setiap perlawanan tamat.
+6. Ubah skor selepas keputusan dihantar, tukar separuh akhir selepas perlawanan seterusnya bermula, atau padam bracket → perlu God Master.
+   Jika Sir tekan Gagal, admin betulkan skor tanpa God Master dan keputusan dihantar semula.
+
+## Guru rumah sukan
+
+Dibaca terus dari master list, tab **RUMAH SUKAN 2027** (blok BIRU / MERAH / HIJAU / KUNING dengan tajuk NO · NAMA · JAWATAN).
+Dipapar kepada umum di tab **Info** dan dalam butiran setiap rumah. Tambah/buang guru di Sheet itu; web dikemas kini dalam 10 minit.
+Blok COMMITTEE tidak dipapar.
+
 ## Tab INFO (maklumat untuk ibu bapa)
 
 Lajur A = perkara, lajur B = nilai. Tambah baris bila maklumat ada; baris kosong tidak dipaparkan.

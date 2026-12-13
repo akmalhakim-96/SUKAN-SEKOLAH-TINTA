@@ -28,7 +28,7 @@
 
   function simpan() {
     try {
-      var s = { tetapanMata: DEMO.tetapanMata, acara: {} };
+      var s = { tetapanMata: DEMO.tetapanMata, acara: {}, bracket: DEMO.bracket };
       DEMO.acara.forEach(function (a) {
         s.acara[a.no] = { status: a.status, keputusan: a.keputusan, status_keputusan: a.status_keputusan, dikunci: !!a.dikunci, dihantar: a.dihantar || null };
       });
@@ -41,6 +41,7 @@
       var s = JSON.parse(localStorage.getItem(KUNCI) || 'null');
       if (!s) return;
       if (s.tetapanMata) DEMO.tetapanMata = s.tetapanMata;
+      if (s.bracket) DEMO.bracket = s.bracket;
       DEMO.acara.forEach(function (a) {
         var o = s.acara && s.acara[a.no];
         if (!o) return;
@@ -117,10 +118,25 @@
   function semakAdmin(kod) { return String(kod || '').trim().toUpperCase() === DEMO_ADMIN; }
   function semakGod(p) { return String(p || '').trim() === DEMO_GOD; }
 
+  // ---- Bracket (sama seperti susunBracket_ dalam Kod.gs) ----
+  var KOD_BR = ['SF1', 'SF2', 'T3', 'AKHIR'];
+  function kalahBr(m) { var w = window.Sukan.menangBr(m); return !w ? '' : (w === m.a ? m.b : m.a); }
+  function susunBracket(mentah) {
+    var br = salin(mentah || {}), M = window.Sukan.menangBr;
+    KOD_BR.forEach(function (k) { br[k] = br[k] || { a: '', b: '', skorA: '', skorB: '', status: 'akan', pemenang: '', catatan: '' }; br[k].kod = k; });
+    br.T3.a = kalahBr(br.SF1); br.T3.b = kalahBr(br.SF2);
+    br.AKHIR.a = M(br.SF1); br.AKHIR.b = M(br.SF2);
+    var tamat = M(br.AKHIR) && M(br.T3);
+    return { perlawanan: KOD_BR.map(function (k) { return br[k]; }),
+      kedudukan: tamat ? [M(br.AKHIR), kalahBr(br.AKHIR), M(br.T3), kalahBr(br.T3)] : null,
+      live: KOD_BR.some(function (k) { return br[k].status === 'live'; }) };
+  }
+
   // Data penuh (admin): semua keputusan termasuk SEMENTARA & ditolak
   function dataPenuh() {
     pulih();
     var acara = salin(DEMO.acara);
+    acara.forEach(function (a) { if (DEMO.bracket && DEMO.bracket[a.no]) a.bracket = susunBracket(DEMO.bracket[a.no]); });
     var m = kiraSemua(acara, DEMO.tetapanMata);
     return {
       dikemaskini: new Date().toISOString(),
@@ -142,6 +158,55 @@
         return { id: 'demo:assets/img/contoh/galeri-' + (i + 1) + '.svg', tajuk: t, t: Date.now() - i * 600000 };
       });
       return Promise.resolve({ ada: true, kongsi: true, semak: false, contoh: true, gambar: DEMO_KONGSI.filter(function (g) { return g.lulus; }).concat(asal).filter(function (g) { return !DEMO_BUANG[g.id]; }) });
+    },
+    bracket: function (kod, o) {
+      if (!semakAdmin(kod)) return gagal('Kod admin tidak sah.');
+      var a = cariDemo(o.no); if (!a) return gagal('Acara tiada.');
+      var kep = a.keputusan && a.keputusan.length, ditolak = kep && a.dikunci, ada = kep && !ditolak;
+      var god = function () { if (!semakGod(o.godMaster)) throw new Error(String(o.godMaster || '').trim() ? 'Password God Master salah.' : 'Perlu password God Master.'); };
+      DEMO.bracket = DEMO.bracket || {};
+      var lama = DEMO.bracket[a.no] || {}, hantar = null;
+      try {
+        if (o.tindakan === 'padam') { god(); delete DEMO.bracket[a.no]; }
+        else if (o.tindakan === 'cipta') {
+          var p = [].concat(o.sf1 || [], o.sf2 || []);
+          if (p.length !== 4 || p.some(function (x, i) { return RUMAH.indexOf(x) < 0 || p.indexOf(x) !== i; })) throw new Error('Pilih 4 rumah berbeza untuk separuh akhir.');
+          if (ada || KOD_BR.some(function (k) { return lama[k] && lama[k].status !== 'akan'; })) god();
+          var k0 = function (x, y) { return { a: x, b: y, skorA: '', skorB: '', status: 'akan', pemenang: '', catatan: '' }; };
+          DEMO.bracket[a.no] = { SF1: k0(p[0], p[1]), SF2: k0(p[2], p[3]) };
+        } else if (o.tindakan === 'skor') {
+          if (!lama.SF1) throw new Error('Bracket belum dicipta.');
+          if (ada) god();
+          var sus = susunBracket(lama), m = sus.perlawanan.filter(function (x) { return x.kod === o.perlawanan; })[0];
+          if (!m) throw new Error('Perlawanan tidak sah.');
+          if (!m.a || !m.b) throw new Error('Peserta belum diketahui. Tamatkan separuh akhir dahulu.');
+          var sebelum = window.Sukan.menangBr(m);
+          m.skorA = o.skorA === '' || o.skorA == null ? '' : Number(o.skorA); m.skorB = o.skorB === '' || o.skorB == null ? '' : Number(o.skorB);
+          m.status = o.status || m.status; m.catatan = o.catatan == null ? m.catatan : String(o.catatan).slice(0, 40);
+          m.pemenang = o.pemenang === m.a || o.pemenang === m.b ? o.pemenang : '';
+          if (m.status === 'tamat') {
+            if (m.skorA === '' || m.skorB === '') throw new Error('Masukkan skor kedua-dua rumah.');
+            if (m.skorA !== m.skorB) m.pemenang = '';
+            else if (!m.pemenang) throw new Error('Skor seri: pilih pemenang (cth. penalti) sebelum tamat.');
+          }
+          var baru = salin(lama); baru[m.kod] = { a: m.a, b: m.b, skorA: m.skorA, skorB: m.skorB, status: m.status, pemenang: m.pemenang, catatan: m.catatan };
+          if ((m.kod === 'SF1' || m.kod === 'SF2') && sebelum && window.Sukan.menangBr(m) !== sebelum) {
+            var kena = ['T3', 'AKHIR'].filter(function (x) { return lama[x] && lama[x].status !== 'akan'; });
+            if (kena.length) { if (!ada) god(); kena.forEach(function (x) { delete baru[x]; }); }
+          }
+          DEMO.bracket[a.no] = baru;
+          if (m.status === 'live' && (a.status === 'akan' || a.status === 'bersedia')) a.status = 'berlangsung';
+          var akhir = susunBracket(baru);
+          var lamaSusun = kep ? a.keputusan.map(function (k) { return k.rumah; }).join(',') : '';
+          if (akhir.kedudukan && (!ada || akhir.kedudukan.join(',') !== lamaSusun)) hantar = akhir;
+        } else throw new Error('Tindakan tidak dikenali.');
+      } catch (e) { return gagal(e.message); }
+      simpan();
+      if (!hantar) return Promise.resolve({ ok: true, mesej: 'Disimpan.' });
+      var skor = function (k) { var x = hantar.perlawanan.filter(function (y) { return y.kod === k; })[0]; return x.skorA + '-' + x.skorB + (x.catatan ? ' ' + x.catatan : ''); };
+      return demo.keputusan(kod, a.no, hantar.kedudukan.map(function (r, i) {
+        return { kedudukan: i + 1, rumah: r, catatan: i < 2 ? 'Akhir ' + skor('AKHIR') : 'T3 ' + skor('T3') };
+      }), ada ? o.godMaster : '').then(function (r) { return { ok: true, keputusanDihantar: true, mesej: 'Bracket tamat. ' + r.mesej }; });
     },
     buangGambar: function (kod, id) {
       if (!semakAdmin(kod)) return gagal('Kod admin tidak sah.');
@@ -307,6 +372,7 @@
     cari: function (q) { return get({ action: 'cari', q: q }); },
     galeri: function () { return get({ action: 'galeri' }); },
     kongsiGambar: function (o) { return post({ action: 'kongsiGambar', gambar: o.gambar, nama: o.nama || '', tajuk: o.tajuk || '', peranti: peranti() }); },
+    bracket: function (kod, o) { return post(Object.assign({ action: 'bracket', kod: kod }, o)); },
     buangGambar: function (kod, id) { return post({ action: 'buangGambar', kod: kod, id: id }); },
     guru: function (kod, rumah) { return post({ action: 'guru', kod: kod, rumah: rumah || '' }); },
     admin: function (kod) { return post({ action: 'admin', kod: kod }); },

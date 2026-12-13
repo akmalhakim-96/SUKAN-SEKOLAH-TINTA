@@ -17,8 +17,9 @@
 
   var TABS = [
     ['ringkasan', 'Ringkasan'], ['keputusan', 'Keputusan'], ['penyertaan', 'Penyertaan'],
-    ['perbarisan', 'Perbarisan'], ['galeri', 'Galeri'], ['tetapan', 'Tetapan']
+    ['bracket', 'Bracket'], ['perbarisan', 'Perbarisan'], ['galeri', 'Galeri'], ['tetapan', 'Tetapan']
   ];
+  var brNo = null, brDraf = null, brEdit = {}, brGod = '', brTimer = null, brSimpan = '';
   var GALERI_ADM = null, galeriMuat = false, galeriHad = 60, buangTunggu = '';
 
   // ---------- Pembantu ----------
@@ -91,10 +92,140 @@
     else if (tab === 'penyertaan') html += viewPenyertaan();
     else if (tab === 'perbarisan') html += viewPerbarisan();
     else if (tab === 'galeri') html += viewGaleri();
+    else if (tab === 'bracket') html += viewBracket();
     else html += viewTetapan();
     $('#admin-app').innerHTML = html;
     if (adaFlash) window.scrollTo(0, 0);
   }
+
+  // ---------- BRACKET kalah mati (pra-acara) ----------
+  var NAMA_M = { SF1: 'Separuh akhir 1', SF2: 'Separuh akhir 2', T3: 'Penentuan tempat ketiga', AKHIR: 'Akhir' };
+  function brCalon() {
+    return ((DATA && DATA.acara) || []).filter(function (a) { return a.jenis !== 'perbarisan'; })
+      .sort(function (x, y) {
+        var px = (x.bracket ? 0 : 2) + (/pra/i.test(x.sesi || '') ? 0 : 1), py = (y.bracket ? 0 : 2) + (/pra/i.test(y.sesi || '') ? 0 : 1);
+        return px - py || S.ikutMasa(x, y);
+      });
+  }
+  function brPerluGod(a) { return a.keputusan && a.keputusan.length && !a.dikunci; }
+  function viewBracket() {
+    var calon = brCalon();
+    if (brNo == null) { var ada = calon.filter(function (a) { return a.bracket; })[0]; brNo = ada ? ada.no : null; }
+    var a = cariAcara(brNo);
+    var html = '<div class="card"><h2>Bracket kalah mati</h2><p class="muted">Separuh akhir → Tempat ketiga & Akhir. Skor dipapar LIVE di web ibu bapa, guru dan TV. ' +
+      'Bila Akhir dan Tempat ketiga tamat, keputusan Tempat 1–4 terus dihantar kepada Sir Akmal (SEMENTARA).</p>' +
+      '<label for="br-acara" class="lbl">Acara</label><select id="br-acara" class="fld" data-br-acara><option value="">Pilih acara…</option>' + calon.map(function (x) {
+        return '<option value="' + esc(x.no) + '"' + (String(x.no) === String(brNo) ? ' selected' : '') + '>' + (x.bracket ? '● ' : '') + 'Acara ' + esc(x.no) + ' · ' +
+          esc(S.tajukAcara(x)) + ' · ' + esc(S.katPendek(x.kategori)) + (x.sesi ? ' · ' + esc(x.sesi) : '') + '</option>';
+      }).join('') + '</select></div>';
+    if (!a) return html;
+    if (!a.bracket || brDraf) return html + brCiptaHTML(a);
+    html += '<div class="card"><div class="card-head"><h2>' + esc(S.tajukAcara(a)) + '</h2><span class="adm-simpan" id="br-simpan">' + esc(brSimpan) + '</span></div>' + S.bracketHTML(a) + '</div>';
+    if (brPerluGod(a) || brGodPaksa) html += '<div class="card"><p class="muted">' + (brPerluGod(a) ? 'Keputusan acara ini sudah dihantar. ' : '') + ' Ubah skor / padam perlu password God Master' + (brPerluGod(a) ? ' (keputusan dipinda sekali)' : '') + '.</p>' +
+      '<label for="br-god" class="lbl">Password God Master</label><input id="br-god" class="fld" type="password" data-br-god autocomplete="off" value="' + esc(brGod) + '"></div>';
+    a.bracket.perlawanan.forEach(function (m) { html += brPerlawananAdmin(a, m); });
+    html += '<div class="card"><button type="button" class="btn btn-ghost btn-sm" data-br-semula>Tukar pasangan separuh akhir</button> ' +
+      '<button type="button" class="btn btn-ghost btn-sm" data-br-padam>Padam bracket (God Master)</button></div>';
+    return html;
+  }
+  function brCiptaHTML(a) {
+    var d = brDraf || (brDraf = a.bracket ? [a.bracket.perlawanan[0].a, a.bracket.perlawanan[0].b, a.bracket.perlawanan[1].a, a.bracket.perlawanan[1].b] : ['', '', '', '']);
+    var pilih = function (i) {
+      return '<select class="fld" data-br-draf="' + i + '"><option value="">Rumah…</option>' + S.URUTAN_RUMAH.map(function (id) {
+        return '<option value="' + id + '"' + (d[i] === id ? ' selected' : '') + '>' + esc(S.rumah(id).permata) + ' (' + esc(S.rumah(id).warna) + ')</option>';
+      }).join('') + '</select>';
+    };
+    return '<div class="card"><h2 class="mb-s">' + (a.bracket ? 'Tukar pasangan' : 'Cipta bracket') + ' · ' + esc(S.tajukAcara(a)) + '</h2>' +
+      '<p class="muted">Pilih pasangan separuh akhir (atau undi rawak).</p>' +
+      '<p class="br-m-k"><span>Separuh akhir 1</span></p><div class="adm-br-lawan">' + pilih(0) + '<span class="vs">lwn</span>' + pilih(1) + '</div>' +
+      '<p class="br-m-k"><span>Separuh akhir 2</span></p><div class="adm-br-lawan">' + pilih(2) + '<span class="vs">lwn</span>' + pilih(3) + '</div>' +
+      (a.bracket || brPerluGod(a) ? '<label for="br-god" class="lbl">Password God Master (bracket sudah bermula)</label><input id="br-god" class="fld" type="password" data-br-god autocomplete="off" value="' + esc(brGod) + '">' : '') +
+      '<div class="adm-m-alat"><button type="button" class="btn btn-ghost btn-sm" data-br-undi>🎲 Undi rawak</button>' +
+      '<button type="button" class="btn btn-dark btn-sm" data-br-cipta>Simpan bracket</button>' +
+      (a.bracket ? '<button type="button" class="btn btn-ghost btn-sm" data-br-batal>Batal</button>' : '') + '</div></div>';
+  }
+  function brNilai(a, m) {
+    var e = brEdit[a.no + m.kod];
+    return e || { skorA: m.skorA === '' || m.skorA == null ? 0 : m.skorA, skorB: m.skorB === '' || m.skorB == null ? 0 : m.skorB, catatan: m.catatan || '', pemenang: m.pemenang || '' };
+  }
+  function brPerlawananAdmin(a, m) {
+    if (!m.a || !m.b) return '<div class="adm-m"><h3>' + NAMA_M[m.kod] + '</h3><p class="muted">Menunggu keputusan separuh akhir.</p></div>';
+    var v = brNilai(a, m), id = a.no + '|' + m.kod;
+    var baris = function (sisi) {
+      var r = m[sisi], h = S.rumah(r), k = sisi === 'a' ? 'skorA' : 'skorB';
+      return '<div class="adm-skor" style="' + S.hv(r) + '"><div class="adm-skor-r"><img src="' + h.logo + '" alt="">' + esc(h.permata) + '</div>' +
+        '<div class="adm-skor-k"><button type="button" data-br-skor="' + id + '|' + k + '|-1" aria-label="Tolak satu">−</button><output>' + esc(v[k]) + '</output>' +
+        '<button type="button" data-br-skor="' + id + '|' + k + '|1" aria-label="Tambah satu">+</button></div></div>';
+    };
+    var seri = Number(v.skorA) === Number(v.skorB);
+    var lencana = m.status === 'live' ? '<span class="br-live"><span class="dot" aria-hidden="true"></span>LIVE</span>' : (m.status === 'tamat' ? '<span class="br-tamat">Tamat</span>' : '<span class="br-tamat">Belum mula</span>');
+    return '<div class="adm-m' + (m.status === 'live' ? ' sedang' : '') + '"><h3>' + NAMA_M[m.kod] + lencana + '</h3>' + baris('a') + baris('b') +
+      (seri && m.status !== 'akan' ? '<div class="adm-pen">Seri — pemenang (penalti/lain-lain): ' + [m.a, m.b].map(function (r) {
+        return '<button type="button" class="chip" data-br-pemenang="' + id + '|' + r + '" aria-pressed="' + (v.pemenang === r) + '">' + esc(S.rumah(r).permata) + '</button>';
+      }).join('') + '</div>' : '') +
+      '<div class="adm-m-alat"><input class="fld" type="text" maxlength="40" placeholder="Catatan (cth. Penalti 4-3)" data-br-catatan="' + id + '" value="' + esc(v.catatan) + '">' +
+      (m.status === 'akan' ? '<button type="button" class="btn btn-dark btn-sm" data-br-status="' + id + '|live">▶ Mula (LIVE)</button>' : '') +
+      (m.status === 'live' ? '<button type="button" class="btn btn-dark btn-sm" data-br-status="' + id + '|tamat">Tamat perlawanan</button>' : '') +
+      (m.status === 'tamat' ? '<button type="button" class="btn btn-ghost btn-sm" data-br-status="' + id + '|live">Buka semula</button>' : '') + '</div></div>';
+  }
+  function brHantar(no, kodM, status) {
+    var a = cariAcara(no), m = a.bracket.perlawanan.filter(function (x) { return x.kod === kodM; })[0], v = brNilai(a, m);
+    clearTimeout(brTimer);
+    brSimpan = 'Menyimpan…'; var el = $('#br-simpan'); if (el) el.textContent = brSimpan;
+    return API.bracket(kod, { no: no, tindakan: 'skor', perlawanan: kodM, skorA: v.skorA, skorB: v.skorB, status: status || m.status,
+      catatan: v.catatan, pemenang: v.pemenang, godMaster: brGod }).then(function (r) {
+      delete brEdit[no + kodM];
+      brSimpan = 'Disimpan ✓ ' + new Date().toLocaleTimeString('ms-MY', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      if (r.keputusanDihantar) setFlash('ok', r.mesej);
+      return muat().then(function () { if (!document.activeElement || !document.activeElement.hasAttribute('data-br-catatan')) render(); });
+    }).catch(function (er) { brSimpan = ''; setFlash('bad', er.message); render(); });
+  }
+  function brKlik(t) {
+    if (t.hasAttribute('data-br-skor')) {
+      var p = t.getAttribute('data-br-skor').split('|'), no = p[0], km = p[1], k = p[2], d = Number(p[3]);
+      var a = cariAcara(no), m = a.bracket.perlawanan.filter(function (x) { return x.kod === km; })[0];
+      var v = brEdit[no + km] = brNilai(a, m);
+      v[k] = Math.max(0, Number(v[k]) + d);
+      t.parentNode.querySelector('output').textContent = v[k];
+      clearTimeout(brTimer);
+      brTimer = setTimeout(function () { brHantar(no, km, m.status === 'akan' ? 'live' : m.status); }, 700);
+      return true;
+    }
+    if (t.hasAttribute('data-br-status')) {
+      var q = t.getAttribute('data-br-status').split('|');
+      t.disabled = true; brHantar(q[0], q[1], q[2]); return true;
+    }
+    if (t.hasAttribute('data-br-pemenang')) {
+      var w = t.getAttribute('data-br-pemenang').split('|'), aw = cariAcara(w[0]), mw = aw.bracket.perlawanan.filter(function (x) { return x.kod === w[1]; })[0];
+      brNilai(aw, mw); (brEdit[w[0] + w[1]] = brNilai(aw, mw)).pemenang = w[2];
+      if (mw.status === 'tamat') brHantar(w[0], w[1], 'tamat'); else render();
+      return true;
+    }
+    if (t.hasAttribute('data-br-undi')) {
+      var r = S.URUTAN_RUMAH.slice();
+      for (var i = r.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), x = r[i]; r[i] = r[j]; r[j] = x; }
+      brDraf = r; render(); return true;
+    }
+    if (t.hasAttribute('data-br-cipta')) {
+      t.disabled = true;
+      API.bracket(kod, { no: brNo, tindakan: 'cipta', sf1: brDraf.slice(0, 2), sf2: brDraf.slice(2), godMaster: brGod }).then(function () {
+        brDraf = null; brGod = ''; setFlash('ok', 'Bracket disimpan. Tekan "Mula (LIVE)" bila perlawanan bermula.'); return muat().then(render);
+      }).catch(function (er) { setFlash('bad', er.message); render(); });
+      return true;
+    }
+    if (t.hasAttribute('data-br-batal')) { brDraf = null; render(); return true; }
+    if (t.hasAttribute('data-br-semula')) { var ab = cariAcara(brNo).bracket.perlawanan; brDraf = [ab[0].a, ab[0].b, ab[1].a, ab[1].b]; render(); return true; }
+    if (t.hasAttribute('data-br-padam')) {
+      if (!brGod.trim()) { setFlash('bad', 'Masukkan password God Master dahulu (kotak di atas), kemudian tekan Padam sekali lagi.'); brGodPaksa = true; render(); return true; }
+      if (!window.confirm('Padam bracket acara ini?')) return true;
+      API.bracket(kod, { no: brNo, tindakan: 'padam', godMaster: brGod }).then(function () {
+        brGod = ''; setFlash('ok', 'Bracket dipadam.'); return muat().then(render);
+      }).catch(function (er) { setFlash('bad', er.message); render(); });
+      return true;
+    }
+    return false;
+  }
+  var brGodPaksa = false;
 
   // ---------- GALERI: buang gambar yang tidak sesuai ----------
   function muatGaleriAdm() {
@@ -449,6 +580,7 @@
       renderLogin(); return;
     }
     if (t.hasAttribute('data-tab')) { tab = t.getAttribute('data-tab'); edit = null; render(); window.scrollTo(0, 0); return; }
+    if (brKlik(t)) return;
     if (t.hasAttribute('data-buang')) { buangGambar(t); return; }
     if (t.hasAttribute('data-gl-segar')) { GALERI_ADM = null; render(); return; }
     if (t.hasAttribute('data-gl-lagi')) { galeriHad += 60; render(); return; }
@@ -532,8 +664,17 @@
     if (el.id === 'god-perb') godPerb = el.value;
     if (el.id === 'god-padam' && padam) padam.god = el.value;
     if (el.id === 'god-tetapan') godTetapan = el.value;
+    if (el.hasAttribute('data-br-god')) brGod = el.value;
+    if (el.hasAttribute('data-br-catatan')) {
+      var p = el.getAttribute('data-br-catatan').split('|'), a = cariAcara(p[0]), m = a.bracket.perlawanan.filter(function (x) { return x.kod === p[1]; })[0];
+      (brEdit[p[0] + p[1]] = brNilai(a, m)).catatan = el.value;
+      clearTimeout(brTimer);
+      brTimer = setTimeout(function () { if (m.status !== 'akan') brHantar(p[0], p[1]); }, 1500);
+    }
   });
   document.addEventListener('change', function (e) {
+    if (e.target.hasAttribute('data-br-acara')) { brNo = e.target.value || null; brDraf = null; brEdit = {}; brGodPaksa = false; render(); return; }
+    if (e.target.hasAttribute('data-br-draf')) { brDraf[+e.target.getAttribute('data-br-draf')] = e.target.value; return; }
     var el = e.target;
     if (edit && el.tagName === 'SELECT' && el.hasAttribute('data-fld')) edit.baris[+el.getAttribute('data-pos')].nama = el.value;
   });

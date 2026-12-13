@@ -55,6 +55,10 @@ token Telegram. Semua dalam Apps Script Script Properties. Data contoh mesti nam
   setiap gambar (elak banjir, cth 500 gambar): satu ringkasan setiap 15 minit. Buang gambar di web admin › Galeri
   (kod admin, ke Trash Drive). Had 600 gambar/10 minit semua, 60 setiap telefon. TETAPAN "SEMAK GAMBAR IBU BAPA" = YA
   untuk kembali ke semakan dahulu (folder "Menunggu semakan" → ✅ Papar / 🗑 Buang). "KONGSI GAMBAR IBU BAPA" = TIDAK untuk tutup.
+- Bracket kalah mati pra-acara (ganti Challonge, permintaan Sir Akmal): web admin › Bracket. Format tetap 4 rumah:
+  separuh akhir 1 & 2 → penentuan tempat ketiga + akhir. Skor LIVE di web ibu bapa/guru/TV. Akhir & T3 tamat →
+  keputusan 1–4 terus SEMENTARA → Telegram Sir. Ubah selepas keputusan / padam → God Master.
+- Guru rumah sukan dipapar kepada umum (permintaan Sir Akmal): dibaca live dari master list tab "RUMAH SUKAN 2027".
 - Rupa "liquid glass" ala Apple (permintaan Sir Akmal): latar aurora, kad kaca kabur, menu kapsul terapung,
   semua perubahan beralih lembut (S.lembut, View Transitions). Hormati "kurangkan gerakan/ketelusan".
 

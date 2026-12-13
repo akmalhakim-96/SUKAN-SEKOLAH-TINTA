@@ -210,7 +210,47 @@
   }
   window.addEventListener('resize', function () { $$('.tabbar').forEach(function (n) { var b = n.querySelector('.tab-cahaya'); if (b) { b.__x = null; } tabCahaya(n); }); });
 
+  // ---------- Bracket kalah mati (pra-acara): SF1, SF2 → Tempat ketiga + Akhir ----------
+  var NAMA_BR = { SF1: 'Separuh akhir 1', SF2: 'Separuh akhir 2', T3: 'Tempat ketiga', AKHIR: 'Akhir' };
+  var GANTI_BR = { T3: ['Kalah SA 1', 'Kalah SA 2'], AKHIR: ['Menang SA 1', 'Menang SA 2'] };
+  function menangBr(m) {
+    if (!m || m.status !== 'tamat' || !m.a || !m.b) return '';
+    if (m.pemenang === m.a || m.pemenang === m.b) return m.pemenang;
+    var x = Number(m.skorA), y = Number(m.skorB);
+    return x > y ? m.a : (y > x ? m.b : '');
+  }
+  function brPerlawanan(br, kod) { return ((br && br.perlawanan) || []).filter(function (m) { return m.kod === kod; })[0] || { kod: kod }; }
+  function brPeserta(m, sisi) {
+    var id = m[sisi], skor = sisi === 'a' ? m.skorA : m.skorB, w = menangBr(m);
+    if (!id) return '<div class="br-p kosong"><span class="br-logo"></span><b>' + esc(GANTI_BR[m.kod] ? GANTI_BR[m.kod][sisi === 'a' ? 0 : 1] : '—') + '</b><em></em></div>';
+    var h = rumah(id);
+    return '<div class="br-p' + (w ? (w === id ? ' menang' : ' kalah') : '') + '" style="' + hv(id) + '"><img class="br-logo" src="' + h.logo + '" alt="">' +
+      '<b>' + esc(h.permata) + '</b><em>' + (m.status === 'akan' || skor === '' || skor == null ? '' : esc(skor)) + '</em></div>';
+  }
+  function brPerlawananHTML(m) {
+    var lencana = m.status === 'live' ? '<span class="br-live"><span class="dot" aria-hidden="true"></span>LIVE</span>'
+      : (m.status === 'tamat' ? '<span class="br-tamat">Tamat</span>' : '');
+    return '<div class="br-m br-' + m.kod + (m.status === 'live' ? ' sedang' : '') + (m.status === 'tamat' ? ' tamat' : '') + '">' +
+      '<div class="br-m-k"><span>' + NAMA_BR[m.kod] + '</span>' + lencana + '</div>' + brPeserta(m, 'a') + brPeserta(m, 'b') +
+      (m.catatan ? '<div class="br-cat">' + esc(m.catatan) + '</div>' : '') + '</div>';
+  }
+  /* Satu bracket. a = acara (dengan a.bracket). o.tajuk = tunjuk nama acara. */
+  function bracketHTML(a, o) {
+    o = o || {};
+    var br = a.bracket;
+    if (!br) return '';
+    var juara = br.kedudukan && br.kedudukan[0];
+    return '<div class="br' + (br.live ? ' ada-live' : '') + '">' +
+      (o.tajuk ? '<div class="br-tajuk"><strong>' + esc(tajukAcara(a)) + '</strong><span>' + esc(subAcara(a)) + '</span></div>' : '') +
+      '<div class="br-pokok"><div class="br-sf">' + brPerlawananHTML(brPerlawanan(br, 'SF1')) + brPerlawananHTML(brPerlawanan(br, 'SF2')) + '</div>' +
+      '<div class="br-garis" aria-hidden="true"></div>' +
+      '<div class="br-akhir">' + brPerlawananHTML(brPerlawanan(br, 'AKHIR')) + brPerlawananHTML(brPerlawanan(br, 'T3')) + '</div></div>' +
+      (juara ? '<div class="br-juara" style="' + hv(juara) + '"><img src="' + rumah(juara).logo + '" alt=""><span>Juara</span><strong>' + esc(rumah(juara).permata) + '</strong></div>' : '') +
+      '</div>';
+  }
+
   window.Sukan = {
+    bracketHTML: bracketHTML, menangBr: menangBr,
     lembut: lembut, peralihan: peralihan, tabCahaya: tabCahaya,
     kiraPingat: kiraPingat, pingatHTML: pingatHTML, ikonPingat: ikonPingat, kiraNaik: kiraNaik, tukarAnimasi: tukarAnimasi, GERAK: GERAK,
     RUMAH: RUMAH, URUTAN_RUMAH: URUTAN_RUMAH, KAT: KAT, KAT_PENDEK: KAT_PENDEK, JAN: JAN,

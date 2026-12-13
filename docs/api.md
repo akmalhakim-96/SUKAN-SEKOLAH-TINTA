@@ -83,6 +83,17 @@ butang `GP|<id>` (papar: pindah ke `GALERI_FOLDER`) dan `GB|<id>` (buang: Trash)
 Ditutup jika TETAPAN `KONGSI GAMBAR IBU BAPA` = `TIDAK` (`galeri` memulangkan `kongsi: false`).
 Item galeri boleh ada `oleh` (nama pengirim).
 
+## POST `{ action: "bracket", kod, no, tindakan, … }` (kod admin)
+
+Bracket kalah mati 4 rumah (tab `BRACKET`: NO ACARA · PERLAWANAN · RUMAH A · RUMAH B · SKOR A · SKOR B · STATUS · PEMENANG · CATATAN · DIKEMASKINI).
+- `tindakan: "cipta", sf1: [A, B], sf2: [C, D]` — 4 rumah berbeza. God Master jika bracket sudah bermula / keputusan sudah ada.
+- `tindakan: "skor", perlawanan: "SF1"|"SF2"|"T3"|"AKHIR", skorA, skorB, status: "akan"|"live"|"tamat", pemenang?, catatan?`
+  Seri + tamat perlu `pemenang`. T3 = yang kalah SF1/SF2, AKHIR = pemenang SF1/SF2 (dikira, tidak disimpan).
+  Live pertama → status acara `berlangsung`. Akhir & T3 tamat → keputusan 1–4 dihantar seperti `keputusan` (jawapan `keputusanDihantar: true`).
+- `tindakan: "padam", godMaster`.
+`awam`/`admin`: setiap acara berbracket ada `bracket: { perlawanan: [{kod, a, b, skorA, skorB, status, pemenang, catatan}], kedudukan: [4 rumah]|null, live }`.
+`info.guru`: `{ BIRU: [{nama, jawatan}], … }` dari master list tab `RUMAH SUKAN 2027` (cache 10 minit).
+
 ## POST `{ action: "buangGambar", kod, id }`
 
 Admin (kod admin) buang satu gambar dari galeri web: fail dalam `GALERI_FOLDER` sahaja → Trash Drive, cache

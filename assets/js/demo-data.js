@@ -42,6 +42,8 @@
     [19, '4 x 100M', 'L', 'B', 'berpasukan'], [20, '4 x 100M', 'P', 'B', 'berpasukan'],
     [21, '4 x 100M', 'L', 'C', 'berpasukan'], [22, '4 x 100M', 'P', 'C', 'berpasukan']
   ];
+  // Pra-acara (kalah mati: separuh akhir, tempat ketiga, akhir) — bracket di bawah
+  var praAcara = [[31, 'Futsal', 'L', 'C', 'berpasukan', '07:00', 'berlangsung'], [32, 'Bola Jaring', 'P', 'C', 'berpasukan', '07:00', 'akan']];
   function masaKe(i) {
     if (i === 0) return '07:30';
     var min = 8 * 60 + (i - 1) * 10;
@@ -56,6 +58,9 @@
       status: i <= 7 ? 'selesai' : (i === 8 ? 'berlangsung' : (i === 9 || i === 10 ? 'bersedia' : 'akan')),
       keputusan: null
     };
+  });
+  praAcara.forEach(function (p) {
+    acara.push({ no: p[0], nama: p[1], jantina: p[2], kategori: p[3], jenis: p[4], masa: p[5], sesi: 'Pra-acara', kuota: 6, status: p[6], keputusan: null });
   });
   function cariAcara(no) { for (var i = 0; i < acara.length; i++) if (acara[i].no === no) return acara[i]; return null; }
 
@@ -138,6 +143,13 @@
       tarikh: null, tarikhISO: null, masa: null, lokasi: null, petaUrl: null, tema: null,
       pakaian: { BIRU: null, KUNING: null, MERAH: null, HIJAU: null },
       ketua: { BIRU: null, KUNING: null, MERAH: null, HIJAU: null },
+      // Nama guru REKAAN (sebenar: master list, tab "RUMAH SUKAN 2027")
+      guru: {
+        BIRU: [{ nama: 'CIKGU CONTOH BIRU', jawatan: 'KETUA' }, { nama: 'GURU REKAAN A', jawatan: '' }, { nama: 'GURU REKAAN B', jawatan: '' }],
+        KUNING: [{ nama: 'CIKGU CONTOH KUNING', jawatan: 'KETUA' }, { nama: 'GURU REKAAN C', jawatan: '' }],
+        MERAH: [{ nama: 'CIKGU CONTOH MERAH', jawatan: 'KETUA' }, { nama: 'GURU REKAAN D', jawatan: '' }, { nama: 'GURU REKAAN E / F', jawatan: '' }],
+        HIJAU: [{ nama: 'CIKGU CONTOH HIJAU', jawatan: 'KETUA' }, { nama: 'GURU REKAAN G', jawatan: '' }]
+      },
       nota: [], penaja: [], sosial: {}, infopack: null, galeri: null, jawatankuasa: null
     },
     tetapanMata: tetapanMata,
@@ -151,6 +163,13 @@
       { acara: '100M Lelaki · Kategori C', catatan: '14.1s', nama: '', rumah: '', tahun: '2019', baru: null },
       { acara: '4 x 100M Lelaki · Kategori B', catatan: '58.3s', nama: 'Pasukan rumah', rumah: '', tahun: '2024', baru: null }
     ],
+    // Bracket contoh (mentah, seperti tab BRACKET): Futsal sedang berlangsung, Bola Jaring belum mula
+    bracket: {
+      31: { SF1: { a: 'BIRU', b: 'MERAH', skorA: 3, skorB: 1, status: 'tamat', pemenang: '', catatan: '' },
+            SF2: { a: 'KUNING', b: 'HIJAU', skorA: 1, skorB: 1, status: 'live', pemenang: '', catatan: '' } },
+      32: { SF1: { a: 'HIJAU', b: 'BIRU', skorA: '', skorB: '', status: 'akan', pemenang: '', catatan: '' },
+            SF2: { a: 'MERAH', b: 'KUNING', skorA: '', skorB: '', status: 'akan', pemenang: '', catatan: '' } }
+    },
     murid: murid,
     kodGuru: { 'DEMO-BIRU': 'BIRU', 'DEMO-KUNING': 'KUNING', 'DEMO-MERAH': 'MERAH', 'DEMO-HIJAU': 'HIJAU' }
   };

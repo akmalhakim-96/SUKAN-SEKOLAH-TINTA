@@ -852,6 +852,7 @@ function doPost(e) {
       case 'ujiAmaran': return json_(ujiAmaran_(b));
       case 'kongsiGambar': return json_(kongsiGambar_(b));
       case 'buangGambar': semakAdmin_(b); return json_(buangGambar_(b));
+      case 'bracket': semakAdmin_(b); return json_(bracket_(b));
       case 'admin': semakAdmin_(b); return json_(adminMurid_());
       case 'statusAcara': semakAdmin_(b); return json_(statusAcara_(b));
       case 'keputusan': semakAdmin_(b); return json_(hantarKeputusan_(b));
@@ -913,9 +914,14 @@ function dataPenuh_() {
   });
   const rumah = RUMAH.map(r => ({ id: r, mata: jumlah[r] })).sort((a, b) => b.mata - a.mata);
   rumah.forEach((r, i) => { r.kedudukan = (i > 0 && r.mata === rumah[i - 1].mata) ? rumah[i - 1].kedudukan : i + 1; });
+  let br = {};
+  try { br = bacaBracket_(); } catch (e) { console.error('Bracket: ' + e.message); }
+  senarai.forEach(o => { if (br[o.no]) o.bracket = br[o.no]; });
+  const info = info_();
+  try { info.guru = guruRumah_(); } catch (e) { console.error('Guru rumah: ' + e.message); }
   const d = {
     dikemaskini: new Date().toISOString(),
-    info: info_(),
+    info: info,
     tetapanMata: { individu: t.individu, berpasukan: t.berpasukan, perbarisanPenuh: t.perbarisanPenuh, hadAcara: t.hadAcara },
     rumah: rumah, sementara: sementara, acara: senarai,
     peraturan: peraturan_(), rekod: rekod_(acara, kumpul)
@@ -943,6 +949,229 @@ function awamJSON_() {
   const s = JSON.stringify(d);
   try { cache.put('awam', s, 30); } catch (e) { console.warn('Cache awam: ' + e); }
   return s;
+}
+
+// =====================================================================
+// GURU RUMAH SUKAN (master list, tab "RUMAH SUKAN 2027") — awam, atas permintaan Sir Akmal
+// =====================================================================
+/**
+ * Blok setiap rumah: sel bertulis BIRU/KUNING/MERAH/HIJAU, baris bawahnya tajuk NO | NAMA | JAWATAN,
+ * kemudian senarai guru (berhenti pada baris kosong). Cari ikut tajuk, bukan kedudukan tetap.
+ * Disimpan 10 minit dalam cache.
+ */
+const TAB_GURU_MASTER = 'RUMAH SUKAN 2027';
+function guruRumah_() {
+  const cache = CacheService.getScriptCache();
+  const c = cache.get('guru_v1');
+  if (c) return JSON.parse(c);
+  const kosong = {}; RUMAH.forEach(h => { kosong[h] = []; });
+  const id = prop_('MASTER_ID');
+  if (!id) return kosong;
+  const sh = SpreadsheetApp.openById(id).getSheetByName(TAB_GURU_MASTER);
+  const o = guruDariGrid_(sh ? sh.getDataRange().getDisplayValues() : []);
+  cache.put('guru_v1', JSON.stringify(o), 600);
+  return o;
+}
+function guruDariGrid_(v) {
+  const o = {}; RUMAH.forEach(h => { o[h] = []; });
+  for (let i = 0; i < v.length - 1; i++) {
+    for (let j = 0; j < v[i].length; j++) {
+      const h = bersih_(v[i][j]);
+      if (RUMAH.indexOf(h) < 0 || o[h].length) continue;
+      const tajuk = (v[i + 1] || []).map(bersih_);
+      if (tajuk[j] !== 'NAMA') continue;
+      const jJ = tajuk.indexOf('JAWATAN', j);
+      for (let k = i + 2; k < v.length; k++) {
+        const nama = String(v[k][j] || '').replace(/\s+/g, ' ').trim();
+        const no = String(v[k][j - 1] || '').trim();
+        if (!nama && !no) break;
+        if (!nama) continue;
+        if (RUMAH.indexOf(bersih_(nama)) >= 0 || bersih_(nama) === 'NAMA') break;
+        o[h].push({ nama: nama.slice(0, 60), jawatan: jJ > j ? String(v[k][jJ] || '').trim().slice(0, 40) : '' });
+        if (o[h].length >= 30) break;
+      }
+    }
+  }
+  return o;
+}
+
+// =====================================================================
+// BRACKET KALAH MATI (pra-acara): Separuh akhir 1 & 2 → Tempat ketiga + Akhir
+// Tab BRACKET dalam Sheet Admin (dicipta sendiri). Skor dikemas kini live oleh admin;
+// bila Akhir & Tempat ketiga tamat → keputusan Tempat 1–4 terus dihantar (SEMENTARA → Telegram Sir).
+// =====================================================================
+const TAB_BRACKET = 'BRACKET';
+const PERLAWANAN = ['SF1', 'SF2', 'T3', 'AKHIR'];
+const NAMA_PERLAWANAN = { SF1: 'Separuh akhir 1', SF2: 'Separuh akhir 2', T3: 'Penentuan tempat ketiga', AKHIR: 'Akhir' };
+function tabBracket_() {
+  const ss = admin_();
+  let sh = ss.getSheetByName(TAB_BRACKET);
+  if (!sh) {
+    sh = ss.insertSheet(TAB_BRACKET);
+    sh.getRange(1, 1, 1, 10).setValues([['NO ACARA', 'PERLAWANAN', 'RUMAH A', 'RUMAH B', 'SKOR A', 'SKOR B', 'STATUS', 'PEMENANG', 'CATATAN', 'DIKEMASKINI']])
+      .setFontWeight('bold').setBackground('#4A148C').setFontColor('#FFFFFF');
+    sh.setFrozenRows(1);
+  }
+  return sh;
+}
+/** Pemenang / yang kalah satu perlawanan (hanya bila tamat). Seri → ikut lajur PEMENANG (penalti dsb.). */
+function menangBr_(m) {
+  if (!m || m.status !== 'tamat' || !m.a || !m.b) return '';
+  if (m.pemenang === m.a || m.pemenang === m.b) return m.pemenang;
+  const x = Number(m.skorA), y = Number(m.skorB);
+  return x > y ? m.a : y > x ? m.b : '';
+}
+function kalahBr_(m) { const w = menangBr_(m); return !w ? '' : (w === m.a ? m.b : m.a); }
+/** Lengkapkan bracket: peserta T3/AKHIR datang daripada keputusan separuh akhir. */
+function susunBracket_(br) {
+  PERLAWANAN.forEach(k => {
+    br[k] = br[k] || { a: '', b: '', skorA: '', skorB: '', status: 'akan', pemenang: '', catatan: '' };
+    br[k].kod = k; br[k].nama = NAMA_PERLAWANAN[k];
+  });
+  br.T3.a = kalahBr_(br.SF1); br.T3.b = kalahBr_(br.SF2);
+  br.AKHIR.a = menangBr_(br.SF1); br.AKHIR.b = menangBr_(br.SF2);
+  const tamat = menangBr_(br.AKHIR) && menangBr_(br.T3);
+  return {
+    perlawanan: PERLAWANAN.map(k => br[k]),
+    kedudukan: tamat ? [menangBr_(br.AKHIR), kalahBr_(br.AKHIR), menangBr_(br.T3), kalahBr_(br.T3)] : null,
+    live: PERLAWANAN.some(k => br[k].status === 'live')
+  };
+}
+function bacaBracketMentah_() {
+  const sh = admin_().getSheetByName(TAB_BRACKET);
+  const out = {};
+  if (!sh || sh.getLastRow() < 2) return out;
+  sh.getRange(2, 1, sh.getLastRow() - 1, 9).getValues().forEach((r, i) => {
+    const no = Number(r[0]), k = bersih_(r[1]);
+    if (!r[0] || isNaN(no) || PERLAWANAN.indexOf(k) < 0) return;
+    const st = String(r[6]).trim().toLowerCase();
+    (out[no] = out[no] || {})[k] = {
+      a: bersih_(r[2]), b: bersih_(r[3]), skorA: r[4] === '' ? '' : Number(r[4]), skorB: r[5] === '' ? '' : Number(r[5]),
+      status: ['akan', 'live', 'tamat'].indexOf(st) >= 0 ? st : 'akan', pemenang: bersih_(r[7]), catatan: String(r[8]).trim(), baris: i + 2
+    };
+  });
+  return out;
+}
+function bacaBracket_() {
+  const m = bacaBracketMentah_(), out = {};
+  Object.keys(m).forEach(no => {
+    const o = susunBracket_(m[no]);
+    o.perlawanan.forEach(x => { delete x.baris; });
+    out[no] = o;
+  });
+  return out;
+}
+function tulisBaris_(sh, no, k, m) {
+  const nilai = [[no, k, m.a || '', m.b || '', m.skorA === '' ? '' : m.skorA, m.skorB === '' ? '' : m.skorB, m.status || 'akan', m.pemenang || '', m.catatan || '', new Date()]];
+  if (m.baris) sh.getRange(m.baris, 1, 1, 10).setValues(nilai);
+  else sh.appendRow(nilai[0]);
+}
+function skorNombor_(x) {
+  if (x === '' || x == null) return '';
+  const n = Number(x);
+  if (isNaN(n) || n < 0 || n > 999) throw ralat_('Skor tidak sah.');
+  return Math.round(n);
+}
+
+/**
+ * POST bracket (kod admin). tindakan:
+ *  cipta  {no, sf1:[A,B], sf2:[C,D]}               — 4 rumah berbeza
+ *  skor   {no, perlawanan, skorA, skorB, status, pemenang, catatan}  — status akan|live|tamat
+ *  padam  {no, godMaster}
+ * God Master diperlukan bila keputusan acara sudah dihantar, atau mengubah separuh akhir selepas
+ * perlawanan seterusnya bermula (perlawanan selepasnya diset semula).
+ */
+function bracket_(b) {
+  const no = Number(b.no), tindakan = String(b.tindakan || '');
+  const a = senaraiAcara_().filter(x => x.no === no)[0];
+  if (!a) throw ralat_('Acara tiada.');
+  if (a.jenis === 'perbarisan') throw ralat_('Perbarisan tidak menggunakan bracket.');
+  // Keputusan DITOLAK (Sir tekan Gagal): admin betulkan bracket TANPA God Master, keputusan dihantar semula
+  const kep = bacaKeputusan_().filter(k => k.no === no);
+  const ditolak = kep.some(k => k.status === 'DITOLAK' || k.dikunci);
+  const adaKeputusan = kep.length > 0 && !ditolak;
+  const susunLama = kep.slice().sort((x, y) => x.kedudukan - y.kedudukan).map(k => k.rumah).join(',');
+  const god = () => {
+    if (!String(b.godMaster || '').trim()) throw ralat_('Perlu password God Master.');
+    semakGod_(b.godMaster);
+  };
+  let hantar = null, mesejTg = '';
+  const lock = kunciKeputusan_();
+  if (!lock.tryLock(20000)) throw ralat_('Sistem sibuk. Cuba lagi.');
+  try {
+    const sh = tabBracket_();
+    const lama = bacaBracketMentah_()[no] || {};
+    if (tindakan === 'padam') {
+      god();
+      const brs = PERLAWANAN.map(k => lama[k] && lama[k].baris).filter(Boolean).sort((x, y) => y - x);
+      brs.forEach(x => sh.deleteRow(x));
+      log_('ADMIN (web)', 'Padam bracket (God Master)', 'Acara ' + no);
+    } else if (tindakan === 'cipta') {
+      const p = [].concat(b.sf1 || [], b.sf2 || []).map(bersih_);
+      if (p.length !== 4 || new Set(p).size !== 4 || p.some(x => RUMAH.indexOf(x) < 0)) throw ralat_('Pilih 4 rumah berbeza untuk separuh akhir.');
+      const mula = PERLAWANAN.some(k => lama[k] && lama[k].status !== 'akan');
+      if (mula || adaKeputusan) god();
+      const kosong = { skorA: '', skorB: '', status: 'akan', pemenang: '', catatan: '' };
+      tulisBaris_(sh, no, 'SF1', Object.assign({}, kosong, { a: p[0], b: p[1], baris: lama.SF1 && lama.SF1.baris }));
+      tulisBaris_(sh, no, 'SF2', Object.assign({}, kosong, { a: p[2], b: p[3], baris: lama.SF2 && lama.SF2.baris }));
+      tulisBaris_(sh, no, 'T3', Object.assign({}, kosong, { baris: lama.T3 && lama.T3.baris }));
+      tulisBaris_(sh, no, 'AKHIR', Object.assign({}, kosong, { baris: lama.AKHIR && lama.AKHIR.baris }));
+      log_('ADMIN (web)', 'Cipta bracket', 'Acara ' + no + ': ' + p[0] + ' v ' + p[1] + ', ' + p[2] + ' v ' + p[3]);
+    } else if (tindakan === 'skor') {
+      const k = bersih_(b.perlawanan);
+      if (PERLAWANAN.indexOf(k) < 0) throw ralat_('Perlawanan tidak sah.');
+      if (!lama.SF1) throw ralat_('Bracket belum dicipta.');
+      if (adaKeputusan) god();
+      const susun = susunBracket_(JSON.parse(JSON.stringify(lama)));
+      const m = susun.perlawanan.filter(x => x.kod === k)[0];
+      m.baris = lama[k] && lama[k].baris;
+      if (!m.a || !m.b) throw ralat_('Peserta ' + NAMA_PERLAWANAN[k] + ' belum diketahui. Tamatkan separuh akhir dahulu.');
+      const st = String(b.status || m.status).toLowerCase();
+      if (['akan', 'live', 'tamat'].indexOf(st) < 0) throw ralat_('Status tidak sah.');
+      const sebelum = menangBr_(m);
+      m.skorA = skorNombor_(b.skorA); m.skorB = skorNombor_(b.skorB);
+      m.status = st;
+      m.catatan = String(b.catatan == null ? m.catatan : b.catatan).replace(/[<>]/g, '').trim().slice(0, 40);
+      m.pemenang = bersih_(b.pemenang);
+      if (m.pemenang && m.pemenang !== m.a && m.pemenang !== m.b) m.pemenang = '';
+      if (st === 'tamat') {
+        if (m.skorA === '' || m.skorB === '') throw ralat_('Masukkan skor kedua-dua rumah.');
+        if (m.skorA !== m.skorB) m.pemenang = '';
+        else if (!m.pemenang) throw ralat_('Skor seri: pilih pemenang (cth. penalti) sebelum tamat.');
+      }
+      // Ubah keputusan separuh akhir selepas perlawanan seterusnya bermula → God Master, set semula
+      if ((k === 'SF1' || k === 'SF2') && sebelum && menangBr_(m) !== sebelum) {
+        const terjejas = ['T3', 'AKHIR'].filter(x => lama[x] && lama[x].status !== 'akan');
+        if (terjejas.length) {
+          if (!adaKeputusan) god();
+          terjejas.forEach(x => tulisBaris_(sh, no, x, { skorA: '', skorB: '', status: 'akan', pemenang: '', catatan: '', baris: lama[x].baris }));
+        }
+      }
+      tulisBaris_(sh, no, k, m);
+      if (st === 'live' && (a.status === 'akan' || a.status === 'bersedia')) tukarStatus_(no, 'berlangsung', 'ADMIN (web · bracket)');
+      if (st === 'tamat' && (!lama[k] || lama[k].status !== 'tamat' || sebelum !== menangBr_(m))) {
+        const w = menangBr_(m);
+        mesejTg = '🏆 <b>' + esc_(tajuk_(a)) + '</b> · ' + NAMA_PERLAWANAN[k] + '\n' +
+          PERMATA[m.a] + ' ' + m.skorA + ' – ' + m.skorB + ' ' + PERMATA[m.b] + (m.catatan ? ' (' + esc_(m.catatan) + ')' : '') +
+          '\nMenang: ' + PERMATA[w];
+      }
+      log_('ADMIN (web)', 'Skor bracket', 'Acara ' + no + ' ' + k + ': ' + m.a + ' ' + m.skorA + '-' + m.skorB + ' ' + m.b + ' (' + st + ')');
+      const akhir = susunBracket_(bacaBracketMentah_()[no]);
+      if (akhir.kedudukan && (!adaKeputusan || akhir.kedudukan.join(',') !== susunLama)) hantar = akhir.kedudukan;
+    } else throw ralat_('Tindakan tidak dikenali.');
+    buangCache_();
+  } finally {
+    lock.releaseLock();
+  }
+  if (mesejTg) tgHantar_(mesejTg);
+  let mesej = 'Disimpan.';
+  if (hantar) {
+    const br = susunBracket_(bacaBracketMentah_()[no]).perlawanan;
+    const skor = kod => { const m = br.filter(x => x.kod === kod)[0]; return m.skorA + '-' + m.skorB + (m.catatan ? ' ' + m.catatan : ''); };
+    const r = hantarKeputusan_({ no: no, godMaster: adaKeputusan ? b.godMaster : '', keputusan: hantar.map((h, i) => ({ rumah: h, catatan: i < 2 ? 'Akhir ' + skor('AKHIR') : 'T3 ' + skor('T3') })) });
+    mesej = 'Bracket tamat. ' + r.mesej;
+  }
+  return { ok: true, mesej: mesej, keputusanDihantar: !!hantar };
 }
 
 function tarikhMelayu_(d) {
