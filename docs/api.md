@@ -61,7 +61,7 @@ Disimpan 30 saat dalam cache pelayan.
 
 ## GET `?action=galeri`
 
-Senarai gambar dalam folder `GALERI_FOLDER` (cache 2 minit), terbaru dahulu, maksimum 300.
+Senarai gambar dalam folder `GALERI_FOLDER` (cache 2 minit), terbaru dahulu, maksimum 600.
 
 ```json
 { "ada": true, "gambar": [ { "id": "<ID fail Drive>", "tajuk": "Larian 100m", "t": 1805000000000 } ] }
@@ -71,15 +71,22 @@ Senarai gambar dalam folder `GALERI_FOLDER` (cache 2 minit), terbaru dahulu, mak
 `https://lh3.googleusercontent.com/d/<id>=w<lebar>` (ganti: `https://drive.google.com/thumbnail?id=<id>&sz=w<lebar>`).
 Hanya `image/*`; fail dalam Trash atau bernama `_…` diabaikan. Tajuk = Description fail, atau nama fail tanpa sambungan.
 
-## POST `{ action: "kongsiGambar", gambar, nama, tajuk }`
+## POST `{ action: "kongsiGambar", gambar, nama, tajuk, peranti }`
 
-Ibu bapa hantar satu gambar (`gambar` = data URL JPEG, dikecilkan dalam pelayar).
-Lalai: disimpan terus dalam `GALERI_FOLDER` (keluar serta-merta) dan dihantar ke group Telegram dengan butang
-`GB|<id>` (buang: Trash), untuk Sir dan AJK. Jawapan: `{ ok: true, menunggu: false }`.
-Jika TETAPAN `SEMAK GAMBAR IBU BAPA` = `YA`: disimpan dalam `GALERI_MENUNGGU`, butang `GP|<id>` (papar: pindah ke
-`GALERI_FOLDER`) dan `GB|<id>`; jawapan `menunggu: true`. `galeri` memulangkan `semak: true|false`.
+Ibu bapa hantar satu gambar (`gambar` = data URL JPEG, dikecilkan dalam pelayar; `peranti` = ID rawak telefon
+dalam localStorage, untuk had 60 gambar / 10 minit setiap telefon; had semua 600 / 10 minit).
+Lalai: disimpan terus dalam `GALERI_FOLDER` (keluar serta-merta). Tiada mesej Telegram setiap gambar:
+`ringkasanGaleri_()` (dalam `tiapMinit`) hantar satu ringkasan setiap 15 minit (Script Property `GALERI_TG_MASA`
+= masa ringkasan lepas). Jawapan: `{ ok: true, menunggu: false }`.
+Jika TETAPAN `SEMAK GAMBAR IBU BAPA` = `YA`: disimpan dalam `GALERI_MENUNGGU`, setiap gambar ke Telegram dengan
+butang `GP|<id>` (papar: pindah ke `GALERI_FOLDER`) dan `GB|<id>` (buang: Trash); jawapan `menunggu: true`. `galeri` memulangkan `semak: true|false`.
 Ditutup jika TETAPAN `KONGSI GAMBAR IBU BAPA` = `TIDAK` (`galeri` memulangkan `kongsi: false`).
 Item galeri boleh ada `oleh` (nama pengirim).
+
+## POST `{ action: "buangGambar", kod, id }`
+
+Admin (kod admin) buang satu gambar dari galeri web: fail dalam `GALERI_FOLDER` sahaja → Trash Drive, cache
+galeri dibuang. Jawapan `{ ok: true }`.
 
 ## GET `?action=cari&q=…`
 

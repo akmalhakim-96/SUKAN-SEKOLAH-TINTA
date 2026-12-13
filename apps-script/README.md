@@ -152,18 +152,24 @@ yang tidak sepadan dipapar penuh di tengah atas latar kabur gambar yang sama (ti
 kepala terpotong), dan dua gambar potret berturut-turut dipapar berpasangan di skrin lebar.
 Hanya gambar (JPG, PNG, HEIC, WebP); video tidak dipaparkan.
 
-### Ibu bapa hantar gambar (disemak dahulu)
+### Ibu bapa hantar gambar
 
 Dalam tab Galeri ada butang **Kongsi gambar anda**. Ibu bapa pilih hingga 5 gambar (dikecilkan dalam
 telefon, maks 1920px), isi nama dan keterangan jika mahu, dan tanda setuju gambar dipapar kepada umum.
 
 1. **Lalai: terus masuk galeri** (keputusan Sir Akmal). Gambar disimpan terus dalam folder galeri dan
    keluar di web dan TV serta-merta.
-2. Group Telegram tetap menerima setiap gambar dengan butang **🗑 Buang dari galeri** (Sir Akmal dan AJK
-   dalam `TELEGRAM_AJK`). Buang → fail ke Trash, hilang dari web dalam masa kira-kira 1–2 minit.
-   Tanpa Telegram: buang terus fail itu dari folder galeri di Drive.
-3. Mahu semak dahulu? Tab **TETAPAN** › `SEMAK GAMBAR IBU BAPA` = `YA`. Gambar masuk folder
-   **Galeri Sukan 2027 · Menunggu semakan** (bukan awam), dan Telegram memberi butang **✅ Papar** / **🗑 Buang**.
+2. **Telegram tidak dibanjiri**: tiada mesej untuk setiap gambar. Setiap 15 minit (dalam `tiapMinit`)
+   group menerima SATU ringkasan, contoh "📷 37 gambar baharu daripada ibu bapa dalam galeri", bersama
+   pautan web admin. Tiada gambar baharu → tiada mesej.
+3. **Buang gambar tidak sesuai**: web admin › tab **Galeri** (`/admin#galeri`). Grid semua gambar, terbaru
+   di atas; tekan 🗑 dua kali → fail ke Trash Drive (boleh dipulihkan), hilang dari web serta-merta.
+   Boleh juga buang terus dari folder galeri di Drive.
+4. **Had** (supaya ratusan ibu bapa boleh hantar serentak tetapi tidak disalah guna): 600 gambar setiap
+   10 minit untuk semua, 60 setiap telefon. Galeri memaparkan 600 gambar terbaharu.
+5. Mahu semak dahulu? Tab **TETAPAN** › `SEMAK GAMBAR IBU BAPA` = `YA`. Gambar masuk folder
+   **Galeri Sukan 2027 · Menunggu semakan** (bukan awam), dan setiap gambar dihantar ke Telegram dengan
+   butang **✅ Papar** / **🗑 Buang** (Sir + AJK). Sesuai hanya jika gambar sedikit.
 
 Paparan TV (`#tv`) menunjukkan **kod QR** di kepala dan semasa selingan galeri. Ibu bapa imbas dengan
 kamera telefon → `sport.sekolahtinta.my/#kongsi` → borang kongsi gambar terus terbuka.

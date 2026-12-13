@@ -23,7 +23,7 @@
   // MOD CONTOH — perubahan admin disimpan dalam pelayar ini sahaja
   // =========================================================
   var KUNCI = 'sukan_demo_v3';
-  var DEMO_KONGSI = [];
+  var DEMO_KONGSI = [], DEMO_BUANG = {};
   var DEMO_ADMIN = 'DEMO-ADMIN', DEMO_GOD = 'DEMO-GOD';
 
   function simpan() {
@@ -141,7 +141,11 @@
       var asal = tajuk.map(function (t, i) {
         return { id: 'demo:assets/img/contoh/galeri-' + (i + 1) + '.svg', tajuk: t, t: Date.now() - i * 600000 };
       });
-      return Promise.resolve({ ada: true, kongsi: true, semak: false, contoh: true, gambar: DEMO_KONGSI.filter(function (g) { return g.lulus; }).concat(asal) });
+      return Promise.resolve({ ada: true, kongsi: true, semak: false, contoh: true, gambar: DEMO_KONGSI.filter(function (g) { return g.lulus; }).concat(asal).filter(function (g) { return !DEMO_BUANG[g.id]; }) });
+    },
+    buangGambar: function (kod, id) {
+      if (!semakAdmin(kod)) return gagal('Kod admin tidak sah.');
+      DEMO_BUANG[id] = true; return Promise.resolve({ ok: true });
     },
     // Mod contoh: gambar "diluluskan" sendiri selepas 6 saat (sebenar: Sir/AJK tekan Papar di Telegram)
     kongsiGambar: function (o) {
@@ -286,6 +290,14 @@
     var qs = Object.keys(params).map(function (k) { return k + '=' + encodeURIComponent(params[k]); }).join('&');
     return fetch(URL_API + (URL_API.indexOf('?') >= 0 ? '&' : '?') + qs, { cache: 'no-store' }).then(jawapan);
   }
+  // ID rawak telefon ini (untuk had hantar gambar setiap telefon; bukan data peribadi)
+  function peranti() {
+    try {
+      var p = localStorage.getItem('sukan_peranti');
+      if (!p) { p = Math.random().toString(36).slice(2, 12) + Date.now().toString(36); localStorage.setItem('sukan_peranti', p); }
+      return p;
+    } catch (e) { return ''; }
+  }
   function post(body) {
     // text/plain supaya tiada "preflight" CORS dengan Apps Script
     return fetch(URL_API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) }).then(jawapan);
@@ -294,7 +306,8 @@
     awam: function () { return get({ action: 'awam' }); },
     cari: function (q) { return get({ action: 'cari', q: q }); },
     galeri: function () { return get({ action: 'galeri' }); },
-    kongsiGambar: function (o) { return post({ action: 'kongsiGambar', gambar: o.gambar, nama: o.nama || '', tajuk: o.tajuk || '' }); },
+    kongsiGambar: function (o) { return post({ action: 'kongsiGambar', gambar: o.gambar, nama: o.nama || '', tajuk: o.tajuk || '', peranti: peranti() }); },
+    buangGambar: function (kod, id) { return post({ action: 'buangGambar', kod: kod, id: id }); },
     guru: function (kod, rumah) { return post({ action: 'guru', kod: kod, rumah: rumah || '' }); },
     admin: function (kod) { return post({ action: 'admin', kod: kod }); },
     statusAcara: function (kod, no, status) { return post({ action: 'statusAcara', kod: kod, no: no, status: status }); },

@@ -50,8 +50,9 @@ token Telegram. Semua dalam Apps Script Script Properties. Data contoh mesti nam
 - Galeri foto (permintaan Sir Akmal): folder Drive "Galeri Sukan 2027" (dicipta `pasangGaleri()`, ID dalam
   Script Properties GALERI_FOLDER, dikongsi Anyone with link · Viewer). Muat naik → keluar di web dalam 2 minit
   sebagai slaid (Ken Burns, potret/landskap disusun sendiri, latar kabur) + grid. TV: selingan galeri setiap 90 saat.
-- Ibu bapa boleh hantar gambar (keputusan Sir Akmal): TERUS masuk galeri tanpa kelulusan. Telegram group tetap
-  terima setiap gambar dengan butang 🗑 Buang dari galeri (Sir + AJK). TETAPAN "SEMAK GAMBAR IBU BAPA" = YA
+- Ibu bapa boleh hantar gambar (keputusan Sir Akmal): TERUS masuk galeri tanpa kelulusan. Telegram TIDAK terima
+  setiap gambar (elak banjir, cth 500 gambar): satu ringkasan setiap 15 minit. Buang gambar di web admin › Galeri
+  (kod admin, ke Trash Drive). Had 600 gambar/10 minit semua, 60 setiap telefon. TETAPAN "SEMAK GAMBAR IBU BAPA" = YA
   untuk kembali ke semakan dahulu (folder "Menunggu semakan" → ✅ Papar / 🗑 Buang). "KONGSI GAMBAR IBU BAPA" = TIDAK untuk tutup.
 - Rupa "liquid glass" ala Apple (permintaan Sir Akmal): latar aurora, kad kaca kabur, menu kapsul terapung,
   semua perubahan beralih lembut (S.lembut, View Transitions). Hormati "kurangkan gerakan/ketelusan".

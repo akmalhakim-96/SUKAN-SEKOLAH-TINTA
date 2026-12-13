@@ -17,8 +17,9 @@
 
   var TABS = [
     ['ringkasan', 'Ringkasan'], ['keputusan', 'Keputusan'], ['penyertaan', 'Penyertaan'],
-    ['perbarisan', 'Perbarisan'], ['tetapan', 'Tetapan']
+    ['perbarisan', 'Perbarisan'], ['galeri', 'Galeri'], ['tetapan', 'Tetapan']
   ];
+  var GALERI_ADM = null, galeriMuat = false, galeriHad = 60, buangTunggu = '';
 
   // ---------- Pembantu ----------
   function cariAcara(no) {
@@ -89,9 +90,62 @@
     else if (tab === 'keputusan') html += viewKeputusan();
     else if (tab === 'penyertaan') html += viewPenyertaan();
     else if (tab === 'perbarisan') html += viewPerbarisan();
+    else if (tab === 'galeri') html += viewGaleri();
     else html += viewTetapan();
     $('#admin-app').innerHTML = html;
     if (adaFlash) window.scrollTo(0, 0);
+  }
+
+  // ---------- GALERI: buang gambar yang tidak sesuai ----------
+  function muatGaleriAdm() {
+    if (galeriMuat) return;
+    galeriMuat = true;
+    API.galeri().then(function (r) { GALERI_ADM = (r && r.gambar) || []; })
+      .catch(function (er) { GALERI_ADM = GALERI_ADM || []; setFlash('bad', er.message); })
+      .then(function () { galeriMuat = false; if (tab === 'galeri') render(); });
+  }
+  function masaGambar(t) {
+    var d = new Date(t), j = d.getHours(), m = d.getMinutes();
+    return d.getDate() + '/' + (d.getMonth() + 1) + ' · ' + S.masaPapar((j < 10 ? '0' : '') + j + ':' + (m < 10 ? '0' : '') + m);
+  }
+  function viewGaleri() {
+    if (!GALERI_ADM) { muatGaleriAdm(); return '<div class="card"><p class="empty">Memuatkan galeri…</p></div>'; }
+    var g = GALERI_ADM;
+    var html = '<div class="card"><div class="adm-gl-kepala"><div><h2>Galeri foto</h2>' +
+      '<p class="muted">' + g.length + ' gambar · terbaru di atas. Tekan 🗑 dua kali untuk buang (masuk Trash Drive).</p></div>' +
+      '<button type="button" class="btn btn-ghost btn-sm" data-gl-segar>↻ Muat semula</button></div>';
+    if (!g.length) return html + '<p class="empty">Belum ada gambar dalam galeri.</p></div>';
+    html += '<div class="adm-gl">' + g.slice(0, galeriHad).map(function (x) {
+      var pasti = buangTunggu === x.id;
+      return '<figure class="adm-gl-item" data-gid="' + esc(x.id) + '">' +
+        '<img loading="lazy" decoding="async" src="' + esc(window.Galeri.url(x, 400)) + '" alt="' + esc(x.tajuk || 'Gambar') + '">' +
+        '<figcaption>' + (x.tajuk ? '<b>' + esc(x.tajuk) + '</b>' : '') +
+        '<span>' + (x.oleh ? '📷 ' + esc(x.oleh) + ' · ' : '') + masaGambar(x.t) + '</span></figcaption>' +
+        '<button type="button" class="adm-gl-buang' + (pasti ? ' pasti' : '') + '" data-buang="' + esc(x.id) + '" aria-label="Buang gambar">' +
+        (pasti ? 'Pasti buang?' : '🗑') + '</button></figure>';
+    }).join('') + '</div>';
+    if (g.length > galeriHad) html += '<button type="button" class="btn btn-ghost mt" data-gl-lagi>Tunjuk ' + Math.min(60, g.length - galeriHad) + ' lagi</button>';
+    return html + '</div>';
+  }
+  function buangGambar(btn) {
+    var id = btn.getAttribute('data-buang');
+    if (buangTunggu !== id) {
+      buangTunggu = id;
+      document.querySelectorAll('.adm-gl-buang.pasti').forEach(function (b) { b.classList.toggle('pasti', false); b.textContent = '🗑'; });
+      btn.classList.toggle('pasti', true); btn.textContent = 'Pasti buang?';
+      return;
+    }
+    buangTunggu = '';
+    var kad = btn.closest('.adm-gl-item');
+    btn.disabled = true; btn.textContent = 'Membuang…';
+    API.buangGambar(kod, id).then(function () {
+      GALERI_ADM = GALERI_ADM.filter(function (x) { return x.id !== id; });
+      kad.classList.toggle('hilang', true);
+      setTimeout(function () { if (tab === 'galeri') render(); }, 420);
+    }).catch(function (er) {
+      btn.disabled = false; btn.classList.toggle('pasti', false); btn.textContent = '🗑';
+      setFlash('bad', er.message); render();
+    });
   }
 
   // ---------- RINGKASAN ----------
@@ -395,6 +449,9 @@
       renderLogin(); return;
     }
     if (t.hasAttribute('data-tab')) { tab = t.getAttribute('data-tab'); edit = null; render(); window.scrollTo(0, 0); return; }
+    if (t.hasAttribute('data-buang')) { buangGambar(t); return; }
+    if (t.hasAttribute('data-gl-segar')) { GALERI_ADM = null; render(); return; }
+    if (t.hasAttribute('data-gl-lagi')) { galeriHad += 60; render(); return; }
     if (t.hasAttribute('data-pk')) { penyKat = t.getAttribute('data-pk'); render(); return; }
     if (t.hasAttribute('data-cetak')) { cetak(t.getAttribute('data-cetak')); return; }
     if (t.hasAttribute('data-cetak-semua')) { cetakSemua(); return; }
@@ -506,6 +563,7 @@
 
   // ---------- Mula ----------
   if (API.demo) $('#demo-bar').hidden = false;
+  if (/^#galeri/.test(location.hash)) tab = 'galeri';
   var simpanan = null;
   try { simpanan = sessionStorage.getItem(KUNCI_SESI); } catch (e) { /* abaikan */ }
   if (simpanan) masuk(simpanan); else renderLogin();
