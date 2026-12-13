@@ -83,6 +83,8 @@ butang `GP|<id>` (papar: pindah ke `GALERI_FOLDER`) dan `GB|<id>` (buang: Trash)
 Ditutup jika TETAPAN `KONGSI GAMBAR IBU BAPA` = `TIDAK` (`galeri` memulangkan `kongsi: false`).
 Item galeri boleh ada `oleh` (nama pengirim).
 
+Setiap acara dalam `awam`/`admin` ada `tarikhISO` (`yyyy-MM-dd` dari lajur TARIKH; kosong = hari sukan utama). Web susun ikut tarikh, masa, nombor.
+
 ## POST `{ action: "bracket", kod, no, tindakan, … }` (kod admin)
 
 Bracket kalah mati 4 rumah (tab `BRACKET`: NO ACARA · PERLAWANAN · RUMAH A · RUMAH B · SKOR A · SKOR B · STATUS · PEMENANG · CATATAN · DIKEMASKINI).

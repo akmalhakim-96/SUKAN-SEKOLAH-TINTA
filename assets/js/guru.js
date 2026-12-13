@@ -68,7 +68,7 @@
   function masuk(kod) {
     $('#guru-app').innerHTML = '<p class="empty">Memuatkan…</p>';
     return Promise.all([API.guru(kod, RUMAH_PAUTAN), DATA ? Promise.resolve(DATA) : API.awam()]).then(function (r) {
-      guru = r[0]; DATA = r[1]; gFilter = 'belum'; gCari = ''; gHad = 30; kodSesi = kod;
+      guru = r[0]; DATA = r[1]; S.setTarikhUtama((DATA.info || {}).tarikhISO); gFilter = 'belum'; gCari = ''; gHad = 30; kodSesi = kod;
       try { localStorage.setItem(KUNCI_SESI, kod); } catch (e) { /* abaikan */ }
       if (window.Amaran) window.Amaran.set(DATA.amaran);
       var g = bacaAmGuru();
@@ -154,7 +154,7 @@
   function segar() {
     if (!guru || document.hidden || !kodSesi) return;
     Promise.all([API.awam(), API.guru(kodSesi, RUMAH_PAUTAN)]).then(function (r) {
-      DATA = r[0]; guru.ahli = r[1].ahli; guru.semak = r[1].semak;
+      DATA = r[0]; S.setTarikhUtama((DATA.info || {}).tarikhISO); guru.ahli = r[1].ahli; guru.semak = r[1].semak;
       var el = $('#g-sedia'); if (el) el.innerHTML = kadSediaGuru(guru.ahli, S.rumah(guru.rumah));
       renderAhli();
       semakPanggilanGuru();

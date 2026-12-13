@@ -1382,3 +1382,9 @@ body.mod-tv .tv-br .br-m-k { font-size: .8rem; }
 .adm-pen { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; font-size: 13px; margin-top: 6px; }
 @media (max-width: 430px) { .br-p { gap: 5px; padding: 5px 4px; } .br-logo { width: 18px; height: 18px; } .br-p b { font-size: 12px; } .br-p em { font-size: 16px; } .br-m { padding: 6px 6px 7px; } }
 .adm-m-alat .fld { margin: 0; }
+
+/* ===== Jadual: tajuk hari (pra-acara / hari sukan) ===== */
+.ev-hari { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 18px 4px 6px; font-size: 15px; font-weight: 800; color: var(--ink, #1a1a2e); }
+.ev-hari:first-child { margin-top: 4px; }
+.ev-hari span { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: rgba(0,0,0,.06); text-transform: uppercase; letter-spacing: .03em; }
+.ev-hari em { font-style: normal; font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 999px; background: #FF4D6A; color: #fff; }

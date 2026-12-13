@@ -67,7 +67,24 @@
   function subAcara(a) {
     return [katNama(a.kategori), a.jenis !== 'perbarisan' && a.no != null ? 'Acara ' + a.no : ''].filter(Boolean).join(' · ');
   }
-  function ikutMasa(a, b) { return String(a.masa || '99').localeCompare(String(b.masa || '99')) || (a.no - b.no); }
+  // Susun ikut TARIKH, kemudian MASA, kemudian nombor acara. Acara tanpa tarikh = hari sukan utama (info.tarikhISO).
+  var tarikhUtama = '';
+  function setTarikhUtama(iso) { tarikhUtama = iso || ''; }
+  function hariAcara(a) { return (a && a.tarikhISO) || tarikhUtama || ''; }
+  function ikutMasa(a, b) {
+    return String(hariAcara(a) || '9999').localeCompare(String(hariAcara(b) || '9999')) ||
+      String(a.masa || '99').localeCompare(String(b.masa || '99')) || (a.no - b.no);
+  }
+  var HARI_MS = ['Ahad', 'Isnin', 'Selasa', 'Rabu', 'Khamis', 'Jumaat', 'Sabtu'];
+  var BULAN_MS = ['Januari', 'Februari', 'Mac', 'April', 'Mei', 'Jun', 'Julai', 'Ogos', 'September', 'Oktober', 'November', 'Disember'];
+  function hariIni() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  /* '2027-03-13' → 'Sabtu, 13 Mac 2027' (pendek: 'Sab, 13 Mac') */
+  function tarikhPapar(iso, pendek) {
+    var m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!m) return '';
+    var d = new Date(+m[1], +m[2] - 1, +m[3]), h = HARI_MS[d.getDay()], b = BULAN_MS[+m[2] - 1];
+    return pendek ? h.slice(0, 3) + ', ' + (+m[3]) + ' ' + b.slice(0, 3) : h + ', ' + (+m[3]) + ' ' + b + ' ' + m[1];
+  }
   function chevron() {
     return '<svg class="ev-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   }
@@ -259,6 +276,7 @@
     $: $, $$: $$, esc: esc, rumah: rumah, hv: hv, namaRumah: namaRumah,
     masaPapar: masaPapar, masaHTML: masaHTML, jamKemaskini: jamKemaskini,
     tajukAcara: tajukAcara, subAcara: subAcara, ikutMasa: ikutMasa, chevron: chevron,
+    setTarikhUtama: setTarikhUtama, hariAcara: hariAcara, hariIni: hariIni, tarikhPapar: tarikhPapar,
     pillKeputusan: pillKeputusan, papanMarkahHTML: papanMarkahHTML
   };
 })();

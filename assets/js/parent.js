@@ -44,6 +44,12 @@
       list.map(function (a) { return S.bracketHTML(a, { tajuk: true }); }).join('') + '</div>';
   }
   function renderBracket() { S.lembut($('#bracket'), bracketKadHTML(bracketAktif())); }
+  // "7:00 pagi" jika hari ini / tanpa tarikh; "Sab, 13 Mac · 7:00 pagi" jika hari lain
+  function bilaAcara(a) {
+    var h = S.hariAcara(a), m = a.masa ? S.masaPapar(a.masa) : '';
+    if (!h || h === S.hariIni()) return m;
+    return S.tarikhPapar(h, true) + (m ? ' · ' + m : '');
+  }
   function liveHTML() {
     var list = DATA.acara.slice().sort(S.ikutMasa);
     var now = list.filter(function (a) { return a.status === 'berlangsung'; });
@@ -60,18 +66,18 @@
         }).join('');
     } else if (next.length && !list.some(function (a) { return a.status === 'selesai'; })) {
       html = '<div class="card live"><span class="live-label">Belum bermula</span>' +
-        '<p class="live-now">Acara pertama' + (next[0].masa ? ' ' + esc(S.masaPapar(next[0].masa)) : '') + '</p><p class="live-sub">' + esc(S.tajukAcara(next[0])) + '</p>';
+        '<p class="live-now">Acara pertama' + (bilaAcara(next[0]) ? ' ' + esc(bilaAcara(next[0])) : '') + '</p><p class="live-sub">' + esc(S.tajukAcara(next[0])) + '</p>';
       next = next.slice(1);
     } else if (!next.length) {
       html = '<div class="card live done"><span class="live-label">Tamat</span><p class="live-now">Semua acara telah selesai</p><p class="live-sub">Terima kasih kerana bersama kami.</p>';
     } else {
-      html = '<div class="card live"><span class="live-label">Rehat seketika</span><p class="live-now">Acara seterusnya' + (next[0].masa ? ' ' + esc(S.masaPapar(next[0].masa)) : '') + '</p>' +
+      html = '<div class="card live"><span class="live-label">Rehat seketika</span><p class="live-now">Acara seterusnya' + (bilaAcara(next[0]) ? ' ' + esc(bilaAcara(next[0])) : '') + '</p>' +
         '<p class="live-sub">' + esc(S.tajukAcara(next[0])) + ' · ' + esc(S.katPendek(next[0].kategori)) + '</p>';
       next = next.slice(1);
     }
     if (next.length) {
       html += '<div class="live-next"><span class="live-next-label">Seterusnya</span><ul>' + next.map(function (a) {
-        return '<li><time>' + (a.masa ? esc(S.masaPapar(a.masa)) : 'Acara ' + a.no) + '</time><span>' + esc(S.tajukAcara(a)) + ' · ' + esc(S.katPendek(a.kategori)) + '</span></li>';
+        return '<li><time>' + (bilaAcara(a) ? esc(bilaAcara(a)) : 'Acara ' + a.no) + '</time><span>' + esc(S.tajukAcara(a)) + ' · ' + esc(S.katPendek(a.kategori)) + '</span></li>';
       }).join('') + '</ul></div>';
     }
     return html + '</div>' + kadSedia(list);
@@ -388,7 +394,20 @@
         (!hanyaKeputusan || (a.keputusan && a.keputusan.length));
     }).sort(S.ikutMasa);
     if (!list.length) { S.lembut($('#jadual-list'), '<p class="empty">' + (hanyaKeputusan ? 'Belum ada keputusan untuk pilihan ini.' : 'Tiada acara.') + '</p>'); return; }
+    var hariSemua = list.map(S.hariAcara).filter(function (h, i, arr) { return arr.indexOf(h) === i; });
+    var kumpul = hariSemua.length > 1 || (hariSemua[0] && hariSemua[0] !== (DATA.info || {}).tarikhISO), hariLepas = null;
     S.lembut($('#jadual-list'), '<div class="ev-list">' + list.map(function (a) {
+      var h = S.hariAcara(a), tajukHari = '';
+      if (kumpul && h !== hariLepas) {
+        hariLepas = h;
+        var sesi = list.filter(function (x) { return S.hariAcara(x) === h; }).map(function (x) { return x.sesi; }).filter(Boolean);
+        tajukHari = '<h3 class="ev-hari">' + (h ? esc(S.tarikhPapar(h)) : 'Hari Sukan · tarikh akan dimaklumkan') +
+          (sesi.length && sesi.every(function (x) { return x === sesi[0]; }) ? '<span>' + esc(sesi[0]) + '</span>' : '') +
+          (h === S.hariIni() ? '<em>Hari ini</em>' : '') + '</h3>';
+      }
+      return tajukHari + kad(a);
+    }).join('') + '</div>');
+    function kad(a) {
       var kepala = S.masaHTML(a.masa) +
         '<div class="ev-title"><strong>' + esc(S.tajukAcara(a)) + '</strong><span>' + esc(S.subAcara(a)) + '</span></div>';
       var cls = 'ev' + (a.status === 'berlangsung' ? ' is-live' : (a.status === 'bersedia' ? ' is-sedia' : ''));
@@ -404,7 +423,7 @@
           '<div class="ev-body">' + senaraiKeputusan(a) + '</div></details>';
       }
       return '<div class="' + cls + '"><div class="ev-row">' + kepala + '<span class="ev-side">' + pillStatus(a) + '</span></div></div>';
-    }).join('') + '</div>');
+    }
   }
 
   // ---------- Guru rumah sukan (dari master list) ----------
@@ -750,6 +769,7 @@
   function muat() {
     return API.awam().then(function (d) {
       DATA = d;
+      S.setTarikhUtama((DATA.info || {}).tarikhISO);
       if (!DATA.acara) DATA.acara = [];
       if (window.Amaran) window.Amaran.set(DATA.amaran);
       renderSemua();

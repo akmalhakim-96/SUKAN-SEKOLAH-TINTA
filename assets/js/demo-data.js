@@ -60,7 +60,7 @@
     };
   });
   praAcara.forEach(function (p) {
-    acara.push({ no: p[0], nama: p[1], jantina: p[2], kategori: p[3], jenis: p[4], masa: p[5], sesi: 'Pra-acara', kuota: 6, status: p[6], keputusan: null });
+    acara.push({ no: p[0], nama: p[1], jantina: p[2], kategori: p[3], jenis: p[4], masa: p[5], sesi: 'Pra-acara', tarikh: '13/3/2027', tarikhISO: '2027-03-13', kuota: 6, status: p[6], keputusan: null });
   });
   function cariAcara(no) { for (var i = 0; i < acara.length; i++) if (acara[i].no === no) return acara[i]; return null; }
 

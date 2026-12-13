@@ -128,6 +128,20 @@ function masaDari_(s) {
   return dua_(h) + ':' + m[2];
 }
 
+/** Tarikh acara (lajur TARIKH) → 'yyyy-MM-dd'. Terima sel tarikh, 13/3/2027, 2027-03-13 atau "13 Mac 2027". */
+const BULAN_MS = { JAN: 1, FEB: 2, MAC: 3, MAR: 3, APR: 4, MEI: 5, MAY: 5, JUN: 6, JUL: 7, OGO: 8, AUG: 8, SEP: 9, OKT: 10, OCT: 10, NOV: 11, DIS: 12, DEC: 12 };
+function tarikhDari_(raw, papar) {
+  if (raw instanceof Date && !isNaN(raw)) return Utilities.formatDate(raw, admin_().getSpreadsheetTimeZone(), 'yyyy-MM-dd');
+  const t = String(papar || raw || '').trim().toUpperCase();
+  let m = t.match(/(\d{4})-(\d{1,2})-(\d{1,2})/);
+  if (m) return m[1] + '-' + dua_(Number(m[2])) + '-' + dua_(Number(m[3]));
+  m = t.match(/(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})/);
+  if (m) return (m[3].length === 2 ? '20' + m[3] : m[3]) + '-' + dua_(Number(m[2])) + '-' + dua_(Number(m[1]));
+  m = t.match(/(\d{1,2})\s+([A-Z]{3})[A-Z]*\s+(\d{4})/);
+  if (m && BULAN_MS[m[2]]) return m[3] + '-' + dua_(BULAN_MS[m[2]]) + '-' + dua_(Number(m[1]));
+  return '';
+}
+
 function senaraiAcara_() {
   const sh = tab_(TAB.SENARAI);
   const n = sh.getLastRow() - 1;
@@ -141,7 +155,7 @@ function senaraiAcara_() {
       no: Number(r[0]), nama: String(r[1]).replace(/\s+/g, ' ').trim(), jantina: bersih_(r[2]),   // nama acara: ejaan asal (cth. "4 x 100M")
       kategori: bersih_(r[3]).replace(/\s+/g, ''), jenis: String(r[4]).trim().toLowerCase(),
       kuota: Number(r[5]) || 0, sesi: String(r[6]).trim(), tarikh: String(d[i][7]).trim(),
-      masa: masaDari_(d[i][8]), status: String(r[9]).trim().toLowerCase() || 'akan',
+      tarikhISO: tarikhDari_(r[7], d[i][7]), masa: masaDari_(d[i][8]), status: String(r[9]).trim().toLowerCase() || 'akan',
       catatan: String(r[10]).trim(), baris: i + 2
     });
   });
@@ -893,7 +907,7 @@ function dataPenuh_() {
   let sementara = 0;
   const senarai = acara.map(a => {
     const o = { no: a.no, nama: a.nama, jantina: a.jantina, kategori: a.kategori, jenis: a.jenis, masa: a.masa,
-      tarikh: a.tarikh, sesi: a.sesi, kuota: a.kuota, status: a.status, catatan: a.catatan, keputusan: null };
+      tarikh: a.tarikh, tarikhISO: a.tarikhISO, sesi: a.sesi, kuota: a.kuota, status: a.status, catatan: a.catatan, keputusan: null };
     const ks = (kumpul[a.no] || []).sort((x, y) => x.kedudukan - y.kedudukan);
     if (ks.length) {
       const ditolak = ks.some(k => k.status === 'DITOLAK' || k.dikunci);
@@ -1333,7 +1347,8 @@ function autoSedia_(mula, siapa) {
   if (!n) return [];
   const ada = {};
   bacaKeputusan_().forEach(k => { ada[k.no] = 1; });
-  const susun = senaraiAcara_().filter(x => String(x.tarikh || '') === String(mula.tarikh || ''))
+  const hari = x => x.tarikhISO || String(x.tarikh || '');
+  const susun = senaraiAcara_().filter(x => hari(x) === hari(mula))
     .sort((x, y) => String(x.masa || '99').localeCompare(String(y.masa || '99')) || x.no - y.no);
   const i = susun.map(x => x.no).indexOf(mula.no);
   if (i < 0) return [];

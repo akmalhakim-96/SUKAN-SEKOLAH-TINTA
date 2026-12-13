@@ -75,8 +75,8 @@
     // Admin dapat data penuh (termasuk keputusan SEMENTARA & ditolak) bersama senarai murid
     return API.admin(kod).then(function (r) {
       MURID = r.murid || [];
-      if (r.data) { DATA = r.data; return; }
-      return API.awam().then(function (d) { DATA = d; });
+      if (r.data) { DATA = r.data; S.setTarikhUtama((DATA.info || {}).tarikhISO); return; }
+      return API.awam().then(function (d) { DATA = d; S.setTarikhUtama((DATA.info || {}).tarikhISO); });
     });
   }
 
