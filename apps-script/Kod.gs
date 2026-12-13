@@ -1938,6 +1938,7 @@ function kemasKiniKod_(siapa) {
       scriptId: ScriptApp.getScriptId(), versionNumber: v.versionNumber, manifestFileName: 'appsscript',
       description: 'GitHub ' + pendek } }));
     setProp_('KOD_SHA', c.sha);
+    setProp_('KOD_AUTO', '1');
     buangProp_('KOD_DIMAKLUM');
     log_(siapa, 'Kemas kini kod dari GitHub', pendek + ' · versi ' + v.versionNumber + ' · ' + c.mesej);
     return '✅ <b>Kod dikemas kini</b> (' + pendek + ')\n' + esc_(c.mesej) + '\nVersi ' + v.versionNumber +
@@ -1949,7 +1950,8 @@ function kemasKiniKod_(siapa) {
 }
 /** Setiap 30 minit (tiapMinit): ada commit baharu → satu mesej Telegram dengan butang (sekali setiap commit). */
 function semakKodBaharu_() {
-  if (!prop_('TELEGRAM_TOKEN') || !prop_('TELEGRAM_CHAT_ID') || !sirTg_()) return;
+  // Hanya selepas kemas kini sendiri pernah berjaya (Apps Script API sudah disediakan)
+  if (prop_('KOD_AUTO') !== '1' || !prop_('TELEGRAM_TOKEN') || !prop_('TELEGRAM_CHAT_ID') || !sirTg_()) return;
   const kini = Date.now();
   if (kini - Number(prop_('KOD_SEMAK_MASA') || 0) < 30 * 60000) return;
   setProp_('KOD_SEMAK_MASA', String(kini));

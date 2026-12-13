@@ -62,7 +62,8 @@ token Telegram. Semua dalam Apps Script Script Properties. Data contoh mesti nam
 - Kemas kini kod Apps Script (permintaan Sir Akmal: tak mahu salin pautan kod lagi): kemasKiniKod_() ambil
   Kod.gs + appsscript.json dari GitHub (cabang claude/new-session-n5uesf) melalui Apps Script API, cipta versi,
   kemas kini deployment Web App. Telegram butang "⬆️ Kemas kini sekarang" (Sir sahaja), /kemaskini, atau menu Sheet.
-  Selepas setiap push: suruh Sir tekan butang itu / taip /kemaskini — JANGAN beri pautan raw untuk salin.
+  Sir BELUM mahu sediakan (tak yah dulu): mesej Telegram hanya aktif selepas kemas kini sendiri pertama berjaya (KOD_AUTO).
+  Selepas setiap push: beri pautan Kod.gs sebagai PAUTAN BOLEH DITEKAN (markdown [teks](url)), bukan dalam blok kod.
 - Rupa "liquid glass" ala Apple (permintaan Sir Akmal): latar aurora, kad kaca kabur, menu kapsul terapung,
   semua perubahan beralih lembut (S.lembut, View Transitions). Hormati "kurangkan gerakan/ketelusan".
 
