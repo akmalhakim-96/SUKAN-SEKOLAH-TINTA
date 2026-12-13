@@ -307,7 +307,7 @@
     }
     var A = window.Amaran, ikut = A && A.ikut(k);
     var btnAmaran = A && A.tersedia() ? '<button type="button" class="btn btn-sm btn-amaran' + (ikut ? ' on' : '') + '" data-amaran-anak="' + idx + '">' + S.ikonLoceng() + (ikut ? 'Notifikasi dipasang' : 'Pasang notifikasi') + '</button>' : '';
-    var kenapa = btnAmaran && !ikut ? '<p class="kid-kenapa">Kenapa? Bila acara anak hampir bermula, telefon anda akan berbunyi supaya anak sempat lapor di khemah rumah. Tak perlu pantau web sepanjang hari. Percuma dan boleh dimatikan bila-bila masa.</p>' : '';
+    var kenapa = btnAmaran && !ikut ? '<p class="kid-kenapa"><b>Kenapa?</b> Bila acara anak hampir bermula, telefon anda akan berbunyi supaya anak sempat lapor di khemah rumah. Tak perlu pantau web sepanjang hari. Percuma dan boleh dimatikan bila-bila masa.</p>' : '';
     if (!ev.length) {
       // Permintaan Sir Akmal: amaran boleh dihidupkan walaupun belum ada acara (langganan ikut nama anak;
       // bila guru daftarkan acara kemudian, telefon tetap berbunyi bila anak dipanggil)

@@ -50,6 +50,8 @@ token Telegram. Semua dalam Apps Script Script Properties. Data contoh mesti nam
 - Amaran telefon ibu bapa ialah PILIHAN (Web Push, PWA): ibu bapa hidupkan sendiri dan pilih nama anak;
   yang tidak mahu tetap nampak kad di web. Paparan mesti ringkas, tidak memeningkan ibu bapa.
   Kunci VAPID dalam Script Properties sahaja (dijana oleh pasang()).
+  Label untuk ibu bapa: "Pasang notifikasi" (bukan "Amaran", permintaan Sir Akmal) + sebab ringkas kenapa.
+  Butang dipapar walaupun anak belum ada acara (langganan ikut nama anak).
 
 - Galeri foto (permintaan Sir Akmal): folder Drive "Galeri Sukan 2027" (dicipta `pasangGaleri()`, ID dalam
   Script Properties GALERI_FOLDER, dikongsi Anyone with link · Viewer). Muat naik → keluar di web dalam 2 minit
