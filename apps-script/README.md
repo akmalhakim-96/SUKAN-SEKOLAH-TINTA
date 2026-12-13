@@ -21,6 +21,19 @@ Kod: [`Kod.gs`](Kod.gs) (satu fail). Ia dipasang dalam **Sheet Admin** dan menja
 4. Dalam fail `Code.gs`, padam semua isi, kemudian tampal **seluruh** isi `Kod.gs`.
 5. Tekan ikon simpan (💾).
 
+### Kemas kini kod selepas ini (tanpa salin-tampal)
+
+Sediakan **sekali sahaja**:
+1. Buka <https://script.google.com/home/usersettings> › **Google Apps Script API** › **ON**.
+2. Dalam editor Apps Script: ⚙️ *Project Settings* › tanda **Show "appsscript.json" manifest file in editor**.
+   Buka fail `appsscript.json`, padam semua isi, tampal isi [`appsscript.json`](appsscript.json) dari repo, simpan.
+3. Pilih fungsi `menuKemasKini` › **Run** › **Allow** (kebenaran baharu untuk kemas kini projek & deployment).
+
+Selepas itu, setiap kali ada kod baharu, group Telegram menerima **🆕 Kod baharu tersedia** dengan butang
+**⬆️ Kemas kini sekarang** (Sir sahaja). Tekan → kod, versi dan Web App dikemas kini sendiri.
+Cara lain: taip `/kemaskini` di Telegram, atau menu Sheet **Hari Sukan › Kemas kini kod dari GitHub**.
+Kod diambil dari cabang `claude/new-session-n5uesf` repo ini. Jika gagal, kod lama terus berjalan.
+
 ## 2. Bot Telegram
 
 1. Dalam Telegram, cari **@BotFather** › hantar `/newbot` › beri nama (cth. *Hari Sukan Tinta*) dan

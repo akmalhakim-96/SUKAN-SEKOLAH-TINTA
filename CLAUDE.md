@@ -59,6 +59,10 @@ token Telegram. Semua dalam Apps Script Script Properties. Data contoh mesti nam
   separuh akhir 1 & 2 → penentuan tempat ketiga + akhir. Skor LIVE di web ibu bapa/guru/TV. Akhir & T3 tamat →
   keputusan 1–4 terus SEMENTARA → Telegram Sir. Ubah selepas keputusan / padam → God Master.
 - Guru rumah sukan dipapar kepada umum (permintaan Sir Akmal): dibaca live dari master list tab "RUMAH SUKAN 2027".
+- Kemas kini kod Apps Script (permintaan Sir Akmal: tak mahu salin pautan kod lagi): kemasKiniKod_() ambil
+  Kod.gs + appsscript.json dari GitHub (cabang claude/new-session-n5uesf) melalui Apps Script API, cipta versi,
+  kemas kini deployment Web App. Telegram butang "⬆️ Kemas kini sekarang" (Sir sahaja), /kemaskini, atau menu Sheet.
+  Selepas setiap push: suruh Sir tekan butang itu / taip /kemaskini — JANGAN beri pautan raw untuk salin.
 - Rupa "liquid glass" ala Apple (permintaan Sir Akmal): latar aurora, kad kaca kabur, menu kapsul terapung,
   semua perubahan beralih lembut (S.lembut, View Transitions). Hormati "kurangkan gerakan/ketelusan".
 

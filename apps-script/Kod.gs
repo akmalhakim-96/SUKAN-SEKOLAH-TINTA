@@ -1656,6 +1656,12 @@ function prosesUpdate_(u) {
     }
     if (!sir || String(q.from && q.from.id) !== sir) { tg_('answerCallbackQuery', { callback_query_id: q.id, text: 'Tiada kebenaran.' }); return; }
     const p = String(q.data || '').split('|');
+    if (p[0] === 'KK') {
+      tg_('answerCallbackQuery', { callback_query_id: q.id, text: 'Sedang dikemas kini…' });
+      const h = kemasKiniKod_('Sir Akmal (Telegram)');
+      if (q.message) tg_('editMessageText', { chat_id: q.message.chat.id, message_id: q.message.message_id, text: h, parse_mode: 'HTML', disable_web_page_preview: true });
+      return;
+    }
     if (p[0] !== 'L' && p[0] !== 'G') { tg_('answerCallbackQuery', { callback_query_id: q.id }); return; }
     const h = putuskan_(Number(p[1]), p[0] === 'L' ? 'LULUS' : 'GAGAL', Number(p[2]) || 0);
     tg_('answerCallbackQuery', { callback_query_id: q.id, text: h.pendek });
@@ -1679,12 +1685,16 @@ function prosesUpdate_(u) {
   else if (arahan === 'status') balas(laporan_());
   else if (arahan === 'saya') balas('Nama: ' + esc_(namaOrang) + '\nID Telegram: <code>' + esc_(orang) + '</code>\n' +
     (orang === sir ? '(Akaun Sir Akmal)' : ajkTg_().indexOf(orang) >= 0 ? '(AJK: boleh guna /sedia dan /mula)' : 'AJK? Beri ID ini kepada Sir Akmal.'));
+  else if (arahan === 'kemaskini') {
+    if (!orang || orang !== sir) { balas('Hanya Sir Akmal boleh guna /kemaskini.'); return; }
+    balas(kemasKiniKod_('Sir Akmal (Telegram)'));
+  }
   else if (arahan === 'sedia' || arahan === 'mula') {
     if (!orang || (orang !== sir && ajkTg_().indexOf(orang) < 0)) { balas('Hanya Sir Akmal dan AJK yang didaftarkan boleh guna /' + arahan + '. Taip /saya untuk dapatkan ID anda.'); return; }
     balas(tgStatus_(arahan, baki, orang === sir ? 'SIR AKMAL (Telegram)' : 'AJK ' + namaOrang + ' (Telegram)'));
   } else if (peribadi || pa[2]) balas(BANTUAN_TG);
 }
-const BANTUAN_TG = 'Arahan:\n/sedia 12 · panggil peserta acara 12 (boleh lebih: /sedia 12 13)\n/mula 12 · acara 12 sedang berlangsung\n/sedia · senarai acara seterusnya\n/markah · papan markah semasa\n/status · kemajuan penyertaan\n/saya · ID Telegram anda (untuk daftar AJK)';
+const BANTUAN_TG = 'Arahan:\n/sedia 12 · panggil peserta acara 12 (boleh lebih: /sedia 12 13)\n/mula 12 · acara 12 sedang berlangsung\n/sedia · senarai acara seterusnya\n/markah · papan markah semasa\n/status · kemajuan penyertaan\n/saya · ID Telegram anda (untuk daftar AJK)\n/kemaskini · pasang kod terkini dari GitHub (Sir sahaja)';
 /** /sedia & /mula daripada Telegram. Dipanggil dalam kunci (tiapMinit). */
 function tgStatus_(arahan, teks, siapa) {
   const status = arahan === 'sedia' ? 'bersedia' : 'berlangsung';
@@ -1782,6 +1792,7 @@ function tiapMinit() {
   try {
     try { semakTelegram_(); } catch (e) { console.error('semakTelegram_: ' + e.stack); }
     try { ringkasanGaleri_(); } catch (e) { console.error('ringkasanGaleri_: ' + e.stack); }
+    try { semakKodBaharu_(); } catch (e) { console.error('semakKodBaharu_: ' + e.stack); }
     autoRasmi_();
   } finally {
     lock.releaseLock();
@@ -1798,6 +1809,8 @@ function onOpen() {
     .addItem('Galeri foto: cipta / buka folder', 'pasangGaleri')
     .addSeparator()
     .addItem('Reset data ujian (God Master)…', 'resetUjian')
+    .addSeparator()
+    .addItem('Kemas kini kod dari GitHub', 'menuKemasKini')
     .addToUi();
 }
 /**
@@ -1856,6 +1869,101 @@ function resetUjian() {
     'Dikosongkan: ' + ringkas + '.\nWeb ibu bapa, guru dan admin dikemas kini dalam masa 1 minit.\n\n' +
     'Langganan amaran telefon (tab LANGGANAN AMARAN) dan LOG tidak dibuang. Telefon ujian boleh tekan "Matikan amaran" di web.',
     ui.ButtonSet.OK);
+}
+
+// =====================================================================
+// KEMAS KINI KOD SENDIRI (tanpa salin-tampal): ambil Kod.gs & appsscript.json dari GitHub,
+// tulis ke projek ini (Apps Script API), cipta versi baharu dan kemas kini deployment Web App.
+// Sekali sahaja: hidupkan "Google Apps Script API" di script.google.com/home/usersettings dan
+// guna appsscript.json dari repo (skop script.projects & script.deployments).
+// Kod baharu dikesan setiap 30 minit → Telegram: butang "⬆️ Kemas kini sekarang" (Sir sahaja).
+// =====================================================================
+const GITHUB_REPO = 'akmalhakim-96/SUKAN-SEKOLAH-TINTA';
+const GITHUB_CABANG = 'claude/new-session-n5uesf';
+function github_(laluan, mentah) {
+  const res = UrlFetchApp.fetch('https://api.github.com/repos/' + GITHUB_REPO + '/' + laluan,
+    { muteHttpExceptions: true, headers: { Accept: mentah ? 'application/vnd.github.raw' : 'application/vnd.github+json', 'User-Agent': 'hari-sukan-apps-script' } });
+  if (res.getResponseCode() !== 200) throw new Error('GitHub ' + res.getResponseCode() + ': ' + res.getContentText().slice(0, 150));
+  return mentah ? res.getContentText() : JSON.parse(res.getContentText());
+}
+function commitTerkini_() {
+  const c = github_('commits/' + encodeURIComponent(GITHUB_CABANG));
+  return { sha: c.sha, mesej: String((c.commit && c.commit.message) || '').split('\n')[0].slice(0, 100) };
+}
+function scriptApi_(kaedah, laluan, badan) {
+  const opt = { method: kaedah, muteHttpExceptions: true, contentType: 'application/json',
+    headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() } };
+  if (badan) opt.payload = JSON.stringify(badan);
+  const res = UrlFetchApp.fetch('https://script.googleapis.com/v1/projects/' + ScriptApp.getScriptId() + laluan, opt);
+  const kod = res.getResponseCode(), teks = res.getContentText();
+  if (kod >= 300) {
+    if (/has not been used|is disabled|SERVICE_DISABLED|User has not enabled the Apps Script API/i.test(teks))
+      throw ralat_('Apps Script API belum dihidupkan. Buka script.google.com/home/usersettings › Google Apps Script API › ON, kemudian cuba lagi.');
+    if (kod === 403 || /insufficient|scope/i.test(teks))
+      throw ralat_('Kebenaran belum lengkap. Ganti appsscript.json dengan fail dari repo, jalankan menuKemasKini sekali dari editor dan tekan Allow.');
+    throw new Error('Apps Script API ' + kod + ': ' + teks.slice(0, 200));
+  }
+  return teks ? JSON.parse(teks) : {};
+}
+/** Pasang kod terkini. Pulangkan teks ringkas (HTML Telegram). */
+function kemasKiniKod_(siapa) {
+  try {
+    const c = commitTerkini_();
+    const kod = github_('contents/apps-script/Kod.gs?ref=' + encodeURIComponent(c.sha), true);
+    if (kod.length < 20000 || kod.indexOf('function doGet') < 0 || kod.indexOf('function kemasKiniKod_') < 0)
+      throw ralat_('Kod dari GitHub nampak tidak lengkap. Tiada perubahan dibuat.');
+    let manifestRepo = null;
+    try { manifestRepo = JSON.parse(github_('contents/apps-script/appsscript.json?ref=' + encodeURIComponent(c.sha), true)); } catch (e) { /* kekal manifest semasa */ }
+
+    const isi = scriptApi_('get', '/content');
+    const fail = isi.files || [];
+    const utama = fail.filter(f => f.type === 'SERVER_JS' && /function doGet\s*\(/.test(f.source || ''))[0] || fail.filter(f => f.type === 'SERVER_JS')[0];
+    if (!utama) throw new Error('Fail kod utama tiada dalam projek.');
+    utama.source = kod;
+    const man = fail.filter(f => f.type === 'JSON' && f.name === 'appsscript')[0];
+    if (man && manifestRepo) {
+      const lama = JSON.parse(man.source || '{}');
+      // Kekalkan tetapan Web App & zon masa sedia ada; skop dicantum (tidak dibuang)
+      if (lama.webapp) manifestRepo.webapp = lama.webapp;
+      if (lama.timeZone) manifestRepo.timeZone = lama.timeZone;
+      manifestRepo.oauthScopes = Array.from(new Set([].concat(lama.oauthScopes || [], manifestRepo.oauthScopes || [])));
+      man.source = JSON.stringify(manifestRepo, null, 2);
+    }
+    scriptApi_('put', '/content', { files: fail });
+    const pendek = c.sha.slice(0, 7);
+    const v = scriptApi_('post', '/versions', { description: 'GitHub ' + pendek + ' · ' + c.mesej.slice(0, 60) });
+    const dep = (scriptApi_('get', '/deployments').deployments || []).filter(d =>
+      d.deploymentConfig && d.deploymentConfig.versionNumber && (d.entryPoints || []).some(e => e.entryPointType === 'WEB_APP'));
+    dep.forEach(d => scriptApi_('put', '/deployments/' + d.deploymentId, { deploymentConfig: {
+      scriptId: ScriptApp.getScriptId(), versionNumber: v.versionNumber, manifestFileName: 'appsscript',
+      description: 'GitHub ' + pendek } }));
+    setProp_('KOD_SHA', c.sha);
+    buangProp_('KOD_DIMAKLUM');
+    log_(siapa, 'Kemas kini kod dari GitHub', pendek + ' · versi ' + v.versionNumber + ' · ' + c.mesej);
+    return '✅ <b>Kod dikemas kini</b> (' + pendek + ')\n' + esc_(c.mesej) + '\nVersi ' + v.versionNumber +
+      (dep.length ? ' · Web App dikemas kini.' : ' · AMARAN: deployment Web App tidak dijumpai, buat Deploy › Manage deployments › New version.');
+  } catch (e) {
+    if (!e.pengguna) console.error('kemasKiniKod_: ' + (e.stack || e));
+    return '❌ <b>Kemas kini gagal</b>\n' + esc_(e.message) + '\nKod lama masih berjalan.';
+  }
+}
+/** Setiap 30 minit (tiapMinit): ada commit baharu → satu mesej Telegram dengan butang (sekali setiap commit). */
+function semakKodBaharu_() {
+  if (!prop_('TELEGRAM_TOKEN') || !prop_('TELEGRAM_CHAT_ID') || !sirTg_()) return;
+  const kini = Date.now();
+  if (kini - Number(prop_('KOD_SEMAK_MASA') || 0) < 30 * 60000) return;
+  setProp_('KOD_SEMAK_MASA', String(kini));
+  const c = commitTerkini_();
+  if (!prop_('KOD_SHA')) { setProp_('KOD_SHA', c.sha); return; }   // kali pertama: anggap kod semasa terkini
+  if (c.sha === prop_('KOD_SHA') || c.sha === prop_('KOD_DIMAKLUM')) return;
+  setProp_('KOD_DIMAKLUM', c.sha);
+  tgHantar_('🆕 <b>Kod baharu tersedia</b>\n' + esc_(c.mesej) + '\n\nTekan butang untuk pasang (Sir sahaja). Web tidak terganggu.',
+    [[{ text: '⬆️ Kemas kini sekarang', callback_data: 'KK|' + c.sha.slice(0, 12) }]]);
+}
+/** Menu Sheet (atau jalankan dari editor kali pertama untuk beri kebenaran). */
+function menuKemasKini() {
+  const h = kemasKiniKod_('SIR AKMAL (Sheet)');
+  maklum_(h.replace(/<[^>]+>/g, ''));
 }
 
 function maklum_(m) {
@@ -1926,7 +2034,8 @@ function ujiTelegram() {
     { command: 'mula', description: 'Acara sedang berlangsung (cth. /mula 12)' },
     { command: 'markah', description: 'Papan markah semasa' },
     { command: 'status', description: 'Kemajuan penyertaan' },
-    { command: 'saya', description: 'ID Telegram saya (daftar AJK)' }
+    { command: 'saya', description: 'ID Telegram saya (daftar AJK)' },
+    { command: 'kemaskini', description: 'Pasang kod terkini (Sir sahaja)' }
   ] });
   const id = tgHantar_('<b>Bot Hari Sukan 2027 bersambung.</b>\nAnda akan menerima keputusan untuk Lulus/Gagal, backup borang dan laporan harian.\n\n' + BANTUAN_TG);
   const grp = String(prop_('TELEGRAM_CHAT_ID')).charAt(0) === '-', ajk = ajkTg_().length;
