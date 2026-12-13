@@ -279,7 +279,19 @@
       (siapa ? ' <span>' + siapa + '</span>' : '') + '</p>';
   }
 
+  // ---------- Jawatankuasa Hari Sukan (master list, blok COMMITTEE) — dipapar di semua web ----------
+  function ajkHTML(list, kelas) {
+    if (!list || !list.length) return '';
+    return '<div class="card kad-ajk' + (kelas ? ' ' + kelas : '') + '"><div class="card-head"><h2>Jawatankuasa Hari Sukan</h2><span class="updated">' + list.length + ' orang</span></div>' +
+      '<ul class="ajk">' + list.map(function (x, i) {
+        var tugas = String(x.jawatan || '').split(/\s*[\/,]\s*/).filter(Boolean);
+        return '<li' + (i === 0 ? ' class="ajk-ketua"' : '') + '><strong>' + esc(x.nama) + '</strong>' +
+          (tugas.length ? '<span class="ajk-tugas">' + tugas.map(function (t) { return '<em>' + esc(t) + '</em>'; }).join('') + '</span>' : '') + '</li>';
+      }).join('') + '</ul></div>';
+  }
+
   window.Sukan = {
+    ajkHTML: ajkHTML,
     rekodBaruHTML: rekodBaruHTML, notaRekodHTML: notaRekodHTML, adaRekodBaru: adaRekodBaru, rumahRekod: rumahRekod,
     bracketHTML: bracketHTML, menangBr: menangBr,
     lembut: lembut, peralihan: peralihan, tabCahaya: tabCahaya,

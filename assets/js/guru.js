@@ -205,6 +205,7 @@
             : '<span class="pill pill-sementara">' + n + '/' + a.kuota + ' lebih ' + (n - a.kuota) + '</span>');
         return '<li><div><strong>Acara ' + esc(a.no) + ' · ' + esc(S.tajukAcara(a)) + '</strong><span class="sub">' + esc(S.katNama(a.kategori)) + '</span></div>' + pill + '</li>';
       }).join('') + '</ul></div>';
+    html += S.ajkHTML((DATA.info || {}).ajk);
 
     $('#guru-app').innerHTML = html;
     renderAhli();

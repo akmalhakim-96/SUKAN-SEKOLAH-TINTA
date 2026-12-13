@@ -938,7 +938,7 @@ function dataPenuh_() {
   try { br = bacaBracket_(); } catch (e) { console.error('Bracket: ' + e.message); }
   senarai.forEach(o => { if (br[o.no]) o.bracket = br[o.no]; });
   const info = info_();
-  try { info.guru = guruRumah_(); } catch (e) { console.error('Guru rumah: ' + e.message); }
+  try { info.guru = guruRumah_(); info.ajk = jawatankuasa_(); } catch (e) { console.error('Guru rumah / AJK: ' + e.message); }
   const d = {
     dikemaskini: new Date().toISOString(),
     info: info,
@@ -980,17 +980,46 @@ function awamJSON_() {
  * Disimpan 10 minit dalam cache.
  */
 const TAB_GURU_MASTER = 'RUMAH SUKAN 2027';
-function guruRumah_() {
+/** Tab "RUMAH SUKAN 2027" dibaca sekali: guru setiap rumah + jawatankuasa. Cache 10 minit. */
+function masterGuru_() {
   const cache = CacheService.getScriptCache();
-  const c = cache.get('guru_v1');
+  const c = cache.get('guru_v2');
   if (c) return JSON.parse(c);
   const kosong = {}; RUMAH.forEach(h => { kosong[h] = []; });
   const id = prop_('MASTER_ID');
-  if (!id) return kosong;
+  if (!id) return { guru: kosong, ajk: [] };
   const sh = SpreadsheetApp.openById(id).getSheetByName(TAB_GURU_MASTER);
-  const o = guruDariGrid_(sh ? sh.getDataRange().getDisplayValues() : []);
-  cache.put('guru_v1', JSON.stringify(o), 600);
+  const v = sh ? sh.getDataRange().getDisplayValues() : [];
+  const o = { guru: guruDariGrid_(v), ajk: ajkDariGrid_(v) };
+  cache.put('guru_v2', JSON.stringify(o), 600);
   return o;
+}
+function guruRumah_() { return masterGuru_().guru; }
+function jawatankuasa_() { return masterGuru_().ajk; }
+/**
+ * Jawatankuasa Hari Sukan (permintaan Sir Akmal: papar di semua web): sel bertulis "COMMITTEE …" atau
+ * "JAWATANKUASA …", baris bawahnya tajuk NO | NAMA | JAWATAN, kemudian senarai (berhenti pada baris kosong).
+ */
+function ajkDariGrid_(v) {
+  for (let i = 0; i < v.length - 1; i++) {
+    for (let j = 0; j < v[i].length; j++) {
+      if (!/^(COMMITTEE|JAWATANKUASA|AJK HARI SUKAN)\b/.test(bersih_(v[i][j]))) continue;
+      const tajuk = (v[i + 1] || []).map(bersih_);
+      const jN = tajuk.indexOf('NAMA', Math.max(0, j - 2));
+      if (jN < 0 || jN > j + 2) continue;
+      const jJ = tajuk.findIndex((t, k) => k > jN && t.indexOf('JAWATAN') === 0);
+      const out = [];
+      for (let k = i + 2; k < v.length && out.length < 60; k++) {
+        const nama = String(v[k][jN] || '').replace(/\s+/g, ' ').trim();
+        const no = String(v[k][jN - 1] || '').trim();
+        if (!nama && !no) break;
+        if (!nama) continue;
+        out.push({ nama: nama.slice(0, 60), jawatan: jJ > jN ? String(v[k][jJ] || '').replace(/\s+/g, ' ').trim().slice(0, 120) : '' });
+      }
+      if (out.length) return out;
+    }
+  }
+  return [];
 }
 function guruDariGrid_(v) {
   const o = {}; RUMAH.forEach(h => { o[h] = []; });

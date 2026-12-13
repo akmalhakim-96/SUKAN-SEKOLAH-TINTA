@@ -1479,3 +1479,15 @@ body.laman-rata .kad-galeri .card-head { padding: 0; }
 body.laman-rata main .pentas .hero-tajuk { font-size: 40px; letter-spacing: -.02em; }
 body.laman-rata:not(.mod-tv) main .kol > #bracket:empty + .card { border-top: 0; }
 @media (min-width: 1024px) { body.laman-rata main .pentas .hero-tajuk { font-size: 54px; } }
+
+/* ---------- Jawatankuasa Hari Sukan ---------- */
+.ajk { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 2px 24px; }
+.ajk li { padding: 10px 0; border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: 4px; }
+.ajk li strong { font-size: 15.5px; color: var(--brand-ink); }
+.ajk-tugas { display: flex; flex-wrap: wrap; gap: 4px; }
+.ajk-tugas em { font-style: normal; font-size: 12px; font-weight: 600; padding: 2px 9px; border-radius: 999px; background: var(--brand-soft); color: var(--brand-ink); }
+.ajk li.ajk-ketua { grid-column: 1 / -1; }
+.ajk li.ajk-ketua strong { font-family: var(--font-head); font-weight: 900; font-size: 20px; }
+.ajk li.ajk-ketua .ajk-tugas em { background: var(--brand); color: var(--brand-fg); }
+#admin-app > .kad-ajk, #guru-app > .kad-ajk { column-span: all; display: block; }
+.kad-ajk .card-head .updated { white-space: nowrap; }

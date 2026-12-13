@@ -150,6 +150,16 @@
         MERAH: [{ nama: 'CIKGU CONTOH MERAH', jawatan: 'KETUA' }, { nama: 'GURU REKAAN D', jawatan: '' }, { nama: 'GURU REKAAN E / F', jawatan: '' }],
         HIJAU: [{ nama: 'CIKGU CONTOH HIJAU', jawatan: 'KETUA' }, { nama: 'GURU REKAAN G', jawatan: '' }]
       },
+      // Jawatankuasa REKAAN (sebenar: master list, blok "COMMITTEE 2027")
+      ajk: [
+        { nama: 'Sir Contoh A', jawatan: 'Ketua Penyelaras' },
+        { nama: 'Tc Contoh B', jawatan: 'Penolong Ketua 1/Hadiah & baju/Jemputan' },
+        { nama: 'Sir Contoh C', jawatan: 'Penolong Ketua 2/Hakim olahraga' },
+        { nama: 'Utzh Contoh D', jawatan: 'Setiausaha/Hakim olahraga' },
+        { nama: 'Ust Contoh E', jawatan: 'Perbarisan/Logistik' },
+        { nama: 'Tc Contoh F', jawatan: 'Teknikal/Statistik' },
+        { nama: 'Hal Ehwal Murid', jawatan: 'Makanan & Minuman' }
+      ],
       nota: [], penaja: [], sosial: {}, infopack: null, galeri: null, jawatankuasa: null
     },
     tetapanMata: tetapanMata,

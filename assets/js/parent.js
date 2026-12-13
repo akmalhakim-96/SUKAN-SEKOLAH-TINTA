@@ -456,6 +456,7 @@
       (i.petaUrl && /^https:\/\//.test(i.petaUrl) ? '<br><a href="' + esc(i.petaUrl) + '" target="_blank" rel="noopener">Buka peta</a>' : '') + '</dd></div>' +
       '</dl>' + ((i.nota || []).length ? '<ul class="bullets">' + i.nota.map(function (n) { return '<li>' + esc(n) + '</li>'; }).join('') + '</ul>' : '') + '</div>';
 
+    html += S.ajkHTML(i.ajk);
     var p = i.pakaian || {};
     html += '<div class="card"><h2 class="mb">Pakaian</h2><ul class="houses">' + S.URUTAN_RUMAH.map(function (id) {
       var h = S.rumah(id);

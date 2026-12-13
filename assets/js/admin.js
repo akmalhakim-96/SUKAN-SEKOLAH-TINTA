@@ -320,6 +320,7 @@
       return '<li><div><strong>' + esc(S.tajukAcara(a)) + ' · ' + esc(S.katPendek(a.kategori)) + '</strong><span class="sub">' + statusKelulusan(a) + '</span></div>' +
         (a.dikunci ? '<span class="pill pill-bad">Ditolak</span>' : '<span class="pill pill-sementara">Sementara</span>') + '</li>';
     }).join('') + '</ul>' : '<p class="placeholder">Tiada keputusan menunggu.</p>') + '</div>';
+    html += S.ajkHTML((DATA.info || {}).ajk) || '<div class="card"><h2 class="mb-s">Jawatankuasa Hari Sukan</h2><p class="placeholder">Tiada senarai. Isi blok COMMITTEE 2027 (NO | NAMA | JAWATAN) dalam master list tab "RUMAH SUKAN 2027".</p></div>';
     return html;
   }
   function statusKelulusan(a) {

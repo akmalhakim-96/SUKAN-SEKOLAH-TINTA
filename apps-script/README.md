@@ -209,6 +209,13 @@ Ganti Challonge: web admin › tab **Bracket**.
 6. Ubah skor selepas keputusan dihantar, tukar separuh akhir selepas perlawanan seterusnya bermula, atau padam bracket → perlu God Master.
    Jika Sir tekan Gagal, admin betulkan skor tanpa God Master dan keputusan dihantar semula.
 
+## Jawatankuasa Hari Sukan
+
+Dibaca live dari master list, tab "RUMAH SUKAN 2027", blok bertajuk **COMMITTEE 2027** (atau JAWATANKUASA):
+baris bawahnya NO | NAMA | JAWATAN, kemudian senarai sehingga baris kosong. Orang pertama dipapar sebagai ketua.
+Jawatan berganda pisahkan dengan `/` (cth. `Setiausaha/Hakim olahraga`). Keluar di web ibu bapa (Info), guru dan
+admin (Ringkasan) dalam masa 10 minit selepas Sheet dikemas kini.
+
 ## Guru rumah sukan
 
 Dibaca terus dari master list, tab **RUMAH SUKAN 2027** (blok BIRU / MERAH / HIJAU / KUNING dengan tajuk NO · NAMA · JAWATAN).
