@@ -92,6 +92,10 @@ token Telegram. Semua dalam Apps Script Script Properties. Data contoh mesti nam
   → bracket terus dicipta. "Batal undian terakhir" (selagi bracket belum bermula). Alat kawalan jauh TV: Papan markah /
   Mod undian (Script Properties UNDIAN; TV tarik ?action=tv setiap 3 saat; peralihan kabur-zum lembut).
   Senarai lalai: acara berpasukan sesi pra-acara (boleh diubah dalam tab Undian).
+  KEMAS KINI (keputusan Sir Akmal): semua rumah cabut SERENTAK → penyelaras masukkan 4 slot sekali gus (tekan rumah ikut
+  SA1 A, SA1 B, SA2 A; ke-4 automatik) → "Simpan & papar di TV" (tindakan serentak) → TV dedah kedua-dua SA sekali gus.
+  "Batal undian acara ini" kosongkan 4 slot. PDF: SATU PDF, LANDSKAP, halaman 1 ringkasan + SATU HELAI SETIAP ACARA
+  (bracket + ruang skor separuh masa/akhir + pemenang/pengadil/T/T + kedudukan 1–4 + tandatangan).
 
 ## Belum diputuskan
 Lihat senarai terkini dalam perbualan / README. Senarai acara 2027, peraturan, rekod sekolah,

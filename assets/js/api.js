@@ -319,13 +319,22 @@
           s.slot[no] = cur; s.aktif = no;
           s.akhir = { no: no, i: cur.length - (auto ? 2 : 1), rumah: r, auto: auto, masa: new Date().toISOString() };
           if (cur.length === 4) cipta = { no: no, sf1: cur.slice(0, 2), sf2: cur.slice(2) };
+        } else if (o.tindakan === 'serentak') {
+          var ns = Number(o.no), p = (o.rumah || []).filter(Boolean);
+          if (p.length === 3) p.push(RUMAH.filter(function (x) { return p.indexOf(x) < 0; })[0]);
+          if (p.length !== 4 || p.some(function (x, i) { return RUMAH.indexOf(x) < 0 || p.indexOf(x) !== i; })) throw new Error('Masukkan 4 rumah berbeza.');
+          if (bermula(ns)) throw new Error('Bracket acara ini sudah bermula. Ubah di tab Bracket (God Master).');
+          s.slot[ns] = p; s.aktif = ns;
+          s.akhir = { no: ns, serentak: true, rumah: p, masa: new Date().toISOString() };
+          cipta = { no: ns, sf1: p.slice(0, 2), sf2: p.slice(2) };
         } else if (o.tindakan === 'batal') {
           var nb = Number(o.no), c = (s.slot[nb] || []).slice();
           if (!c.length) throw new Error('Tiada undian untuk dibatalkan.');
           if (c.length === 4) {
             if (bermula(nb)) throw new Error('Bracket acara ini sudah bermula. Ubah di tab Bracket (God Master).');
-            c.splice(2); if (DEMO.bracket) delete DEMO.bracket[nb]; simpan();
-          } else c.pop();
+            c.splice(o.semua ? 0 : 2); if (DEMO.bracket) delete DEMO.bracket[nb]; simpan();
+          } else if (o.semua) c.length = 0;
+          else c.pop();
           s.slot[nb] = c; s.akhir = null;
         } else if (o.tindakan !== 'masuk') throw new Error('Tindakan tidak dikenali.');
       } catch (e) { return gagal(e.message); }

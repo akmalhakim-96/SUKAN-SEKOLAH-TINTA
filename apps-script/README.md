@@ -216,9 +216,10 @@ Untuk Penyelaras Sukan sahaja (password `KOD_UNDIAN`).
 1. Buka paparan TV dari web admin (Ringkasan › **Buka paparan TV**) di skrin mesyuarat, tekan **Skrin penuh**.
 2. Di telefon: web admin › tab **Undian** › masukkan password undian.
 3. Tekan **🎲 Mod undian mesyuarat**: TV beralih sendiri (dalam ~3 saat) ke senarai semua bracket.
-4. Wakil rumah cabut undi secara fizikal → tekan nama rumah yang dicabut. TV papar nama rumah besar, kemudian masuk ke slot.
-   Selepas 3 cabutan, slot ke-4 diisi sendiri dan bracket terus disimpan (tab BRACKET).
-5. Tersilap tekan → **↶ Batal undian terakhir** (selagi bracket belum bermula).
+4. Semua rumah cabut undi serentak → tekan rumah ikut slot (SA1 A, SA1 B, SA2 A; slot ke-4 terisi sendiri) →
+   **✅ Simpan & papar di TV**. TV mendedahkan kedua-dua separuh akhir, kemudian bracket disimpan (tab BRACKET).
+5. Tersilap → **Kosongkan** (sebelum simpan) atau **↶ Batal undian acara ini** (selagi bracket belum bermula).
+   **📄 PDF semua acara**: satu PDF landskap, halaman ringkasan + satu helai setiap acara untuk pengadil isi markah.
 6. Selesai → tekan **📊 Papan markah**: TV kembali ke papan markah.
 
 Senarai acara lalai ialah acara *berpasukan* dengan sesi pra-acara; tekan **Ubah senarai acara** untuk menambah/membuang.

@@ -1307,14 +1307,27 @@ function undian_(b) {
       s.akhir = { no: a.no, i: cur.length - (auto ? 2 : 1), rumah: r, auto: auto, masa: new Date().toISOString() };
       if (cur.length === 4) cipta = { no: a.no, sf1: cur.slice(0, 2), sf2: cur.slice(2) };
       log_('PENYELARAS (web)', 'Undian bracket', 'Acara ' + a.no + ': ' + r + (auto ? ' (+ ' + auto + ' automatik)' : ''));
+    } else if (tindakan === 'serentak') {
+      // Semua rumah cabut serentak: penyelaras masukkan 4 slot sekali gus [SA1 A, SA1 B, SA2 A, SA2 B]
+      const a = acaraNo(b.no);
+      const p = (b.rumah || []).map(bersih_).filter(Boolean);
+      if (p.length === 3) p.push(RUMAH.filter(x => p.indexOf(x) < 0)[0]);
+      if (p.length !== 4 || new Set(p).size !== 4 || p.some(x => RUMAH.indexOf(x) < 0)) throw ralat_('Masukkan 4 rumah berbeza.');
+      if (bracketBermula_(a.no)) throw ralat_('Bracket acara ini sudah bermula. Ubah di tab Bracket (God Master).');
+      s.slot[a.no] = p;
+      s.aktif = a.no;
+      s.akhir = { no: a.no, serentak: true, rumah: p, masa: new Date().toISOString() };
+      cipta = { no: a.no, sf1: p.slice(0, 2), sf2: p.slice(2) };
+      log_('PENYELARAS (web)', 'Undian bracket (serentak)', 'Acara ' + a.no + ': ' + p[0] + ' v ' + p[1] + ', ' + p[2] + ' v ' + p[3]);
     } else if (tindakan === 'batal') {
       const no = Number(b.no), cur = (s.slot[no] || []).slice();
       if (!cur.length) throw ralat_('Tiada undian untuk dibatalkan.');
       if (cur.length === 4) {
         if (bracketBermula_(no)) throw ralat_('Bracket acara ini sudah bermula. Ubah di tab Bracket (God Master).');
-        cur.splice(2);   // buang slot ke-3 dan slot automatik
+        cur.splice(b.semua ? 0 : 2);   // semua: kosongkan acara; jika tidak: buang slot ke-3 dan slot automatik
         padam = no;
-      } else cur.pop();
+      } else if (b.semua) cur.length = 0;
+      else cur.pop();
       s.slot[no] = cur;
       s.akhir = null;
       log_('PENYELARAS (web)', 'Batal undian', 'Acara ' + no);
