@@ -157,19 +157,20 @@ Hanya gambar (JPG, PNG, HEIC, WebP); video tidak dipaparkan.
 Dalam tab Galeri ada butang **Kongsi gambar anda**. Ibu bapa pilih hingga 5 gambar (dikecilkan dalam
 telefon, maks 1920px), isi nama dan keterangan jika mahu, dan tanda setuju gambar dipapar kepada umum.
 
-1. Gambar masuk folder **Galeri Sukan 2027 · Menunggu semakan** (dicipta sendiri di sebelah folder galeri,
-   bukan di dalamnya, jadi tidak boleh dilihat awam; ID dalam `GALERI_MENUNGGU`).
-2. Group Telegram menerima gambar itu dengan butang **✅ Papar** dan **🗑 Buang**. Sir Akmal dan AJK
-   (`TELEGRAM_AJK`) boleh tekan. Papar → fail dipindah ke folder galeri dan keluar di web dalam masa
-   kira-kira 1–2 minit, dengan animasi masuk. Buang → fail ke Trash.
-3. Tanpa Telegram: Sir boleh seret sendiri fail dari folder "Menunggu semakan" ke folder galeri.
+1. **Lalai: terus masuk galeri** (keputusan Sir Akmal). Gambar disimpan terus dalam folder galeri dan
+   keluar di web dan TV serta-merta.
+2. Group Telegram tetap menerima setiap gambar dengan butang **🗑 Buang dari galeri** (Sir Akmal dan AJK
+   dalam `TELEGRAM_AJK`). Buang → fail ke Trash, hilang dari web dalam masa kira-kira 1–2 minit.
+   Tanpa Telegram: buang terus fail itu dari folder galeri di Drive.
+3. Mahu semak dahulu? Tab **TETAPAN** › `SEMAK GAMBAR IBU BAPA` = `YA`. Gambar masuk folder
+   **Galeri Sukan 2027 · Menunggu semakan** (bukan awam), dan Telegram memberi butang **✅ Papar** / **🗑 Buang**.
 
 Paparan TV (`#tv`) menunjukkan **kod QR** di kepala dan semasa selingan galeri. Ibu bapa imbas dengan
 kamera telefon → `sport.sekolahtinta.my/#kongsi` → borang kongsi gambar terus terbuka.
 Pautan yang sama boleh dikongsi di WhatsApp atau dicetak.
 
 Tutup ciri ini: tab **TETAPAN** › tambah baris `KONGSI GAMBAR IBU BAPA` = `TIDAK` (butang hilang dari web).
-Had: 80 gambar setiap 10 minit, dan 150 gambar menunggu semakan.
+Had: 80 gambar setiap 10 minit (dan 150 gambar menunggu semakan jika semakan dihidupkan).
 
 Jika akaun sekolah menghalang perkongsian ke luar, `pasangGaleri` memberi amaran. Pilihan: guna folder
 dalam akaun Gmail peribadi (Share › Anyone with the link · Viewer, dan kongsi kepada akaun pemilik skrip

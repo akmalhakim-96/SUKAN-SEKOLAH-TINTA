@@ -141,14 +141,13 @@
       var asal = tajuk.map(function (t, i) {
         return { id: 'demo:assets/img/contoh/galeri-' + (i + 1) + '.svg', tajuk: t, t: Date.now() - i * 600000 };
       });
-      return Promise.resolve({ ada: true, kongsi: true, contoh: true, gambar: DEMO_KONGSI.filter(function (g) { return g.lulus; }).concat(asal) });
+      return Promise.resolve({ ada: true, kongsi: true, semak: false, contoh: true, gambar: DEMO_KONGSI.filter(function (g) { return g.lulus; }).concat(asal) });
     },
     // Mod contoh: gambar "diluluskan" sendiri selepas 6 saat (sebenar: Sir/AJK tekan Papar di Telegram)
     kongsiGambar: function (o) {
-      var g = { id: 'demo:' + o.gambar, tajuk: o.tajuk || '', oleh: o.nama || '', t: Date.now(), lulus: false };
+      var g = { id: 'demo:' + o.gambar, tajuk: o.tajuk || '', oleh: o.nama || '', t: Date.now(), lulus: true };
       DEMO_KONGSI.unshift(g);
-      setTimeout(function () { g.lulus = true; }, 6000);
-      return new Promise(function (ok) { setTimeout(function () { ok({ ok: true, menunggu: true }); }, 700); });
+      return new Promise(function (ok) { setTimeout(function () { ok({ ok: true, menunggu: false }); }, 700); });
     },
     // Data awam (ibu bapa & guru): hanya keputusan RASMI
     awam: function () {

@@ -110,7 +110,10 @@ function tetapan_() {
     autoSedia: Math.max(0, Math.min(5, n('AUTO SEDIA (ACARA)', 1))),
     padanan: n('PADANAN NAMA AUTO (%)', 90) / 100,
     // Ibu bapa boleh hantar gambar ke galeri (disemak dahulu di Telegram). Tulis TIDAK untuk tutup.
-    kongsiGambar: !/^(TIDAK|NO|0|TUTUP|OFF)$/i.test(String(m['KONGSI GAMBAR IBU BAPA'] == null ? '' : m['KONGSI GAMBAR IBU BAPA']).trim())
+    kongsiGambar: !/^(TIDAK|NO|0|TUTUP|OFF)$/i.test(String(m['KONGSI GAMBAR IBU BAPA'] == null ? '' : m['KONGSI GAMBAR IBU BAPA']).trim()),
+    // Lalai (keputusan Sir Akmal): gambar ibu bapa TERUS masuk galeri; Telegram ada butang Buang.
+    // Tulis YA untuk semak dahulu (Papar / Buang) sebelum keluar.
+    semakGambar: /^(YA|YES|1|ON)$/i.test(String(m['SEMAK GAMBAR IBU BAPA'] == null ? '' : m['SEMAK GAMBAR IBU BAPA']).trim())
   };
 }
 
@@ -1418,7 +1421,7 @@ function prosesUpdate_(u) {
       const h = putusGambar_(pg[0], pg[1], oid === sir ? 'Sir Akmal' : String((q.from.first_name || q.from.username || 'AJK')).slice(0, 40));
       tg_('answerCallbackQuery', { callback_query_id: q.id, text: h.pendek });
       if (q.message) tg_('editMessageCaption', { chat_id: q.message.chat.id, message_id: q.message.message_id, parse_mode: 'HTML',
-        caption: esc_(String(q.message.caption || '').replace(/\s*Papar dalam galeri web\?\s*$/, '')) + '\n\n<b>' + esc_(h.teks) + '</b>', reply_markup: { inline_keyboard: [] } });
+        caption: esc_(String(q.message.caption || '').replace(/\s*(Papar dalam galeri web\?|Tidak sesuai\? Tekan Buang\.)\s*$/, '')) + '\n\n<b>' + esc_(h.teks) + '</b>', reply_markup: { inline_keyboard: [] } });
       return;
     }
     if (!sir || String(q.from && q.from.id) !== sir) { tg_('answerCallbackQuery', { callback_query_id: q.id, text: 'Tiada kebenaran.' }); return; }
@@ -1982,9 +1985,9 @@ function galeri_() {
         g.push(item);
       }
       g.sort((a, b) => b.t - a.t);
-      let kongsi = false;
-      try { kongsi = tetapan_().kongsiGambar; } catch (e) { /* tiada tab TETAPAN */ }
-      o = { ada: true, kongsi: kongsi, gambar: g.slice(0, 300) };
+      let kongsi = false, semak = false;
+      try { const t = tetapan_(); kongsi = t.kongsiGambar; semak = t.semakGambar; } catch (e) { /* tiada tab TETAPAN */ }
+      o = { ada: true, kongsi: kongsi, semak: semak, gambar: g.slice(0, 300) };
     } catch (e) {
       console.error('Galeri: ' + e.message);
     }
@@ -2056,7 +2059,9 @@ function teksPendek_(s, n) { return String(s == null ? '' : s).replace(/<[^>]*>/
 
 function kongsiGambar_(b) {
   if (!prop_('GALERI_FOLDER')) throw ralat_('Galeri belum dibuka.');
-  if (!tetapan_().kongsiGambar) throw ralat_('Perkongsian gambar ditutup buat masa ini.');
+  const tt = tetapan_();
+  if (!tt.kongsiGambar) throw ralat_('Perkongsian gambar ditutup buat masa ini.');
+  const semak = tt.semakGambar;
   const data = String(b.gambar || '').replace(/^data:image\/jpeg;base64,/, '');
   if (!data || data.length > 7000000) throw ralat_('Saiz gambar terlalu besar.');
   const bait = Utilities.base64Decode(data);
@@ -2064,10 +2069,12 @@ function kongsiGambar_(b) {
   // Had kasar supaya tidak dibanjiri: 80 gambar setiap 10 minit, 150 menunggu
   const cache = CacheService.getScriptCache(), kBil = 'kongsi_bil', bil = Number(cache.get(kBil) || 0);
   if (bil >= 80) throw ralat_('Terlalu banyak gambar dihantar. Cuba lagi selepas 10 minit.');
-  const folder = folderMenunggu_();
-  let menunggu = 0; const it = folder.getFiles();
-  while (it.hasNext() && menunggu < 151) { it.next(); menunggu++; }
-  if (menunggu >= 150) throw ralat_('Banyak gambar sedang menunggu semakan. Cuba sebentar lagi.');
+  const folder = semak ? folderMenunggu_() : DriveApp.getFolderById(prop_('GALERI_FOLDER'));
+  if (semak) {
+    let menunggu = 0; const it = folder.getFiles();
+    while (it.hasNext() && menunggu < 151) { it.next(); menunggu++; }
+    if (menunggu >= 150) throw ralat_('Banyak gambar sedang menunggu semakan. Cuba sebentar lagi.');
+  }
   cache.put(kBil, String(bil + 1), 600);
 
   const nama = teksPendek_(b.nama, 40), tajuk = teksPendek_(b.tajuk, 80);
@@ -2075,17 +2082,21 @@ function kongsiGambar_(b) {
   const blob = Utilities.newBlob(bait, 'image/jpeg', 'Kongsi · ' + (nama || 'Ibu bapa') + ' · ' + masa + '.jpg');
   const f = folder.createFile(blob);
   if (tajuk) f.setDescription(tajuk);
-  log_('IBU BAPA (web)', 'Kongsi gambar', f.getName());
+  log_('IBU BAPA (web)', 'Kongsi gambar' + (semak ? ' (menunggu semakan)' : ' (terus dipapar)'), f.getName());
+  if (!semak) cache.remove('galeri');   // terus keluar di web
 
   const chat = prop_('TELEGRAM_CHAT_ID');
   if (chat && prop_('TELEGRAM_TOKEN')) {
     tg_('sendPhoto', {
       chat_id: String(chat), photo: blob, parse_mode: 'HTML',
-      caption: '📷 <b>Gambar daripada ibu bapa</b>\n' + (tajuk ? esc_(tajuk) + '\n' : '') + 'Oleh: ' + esc_(nama || '(tidak dinyatakan)') + '\n\nPapar dalam galeri web?',
-      reply_markup: JSON.stringify({ inline_keyboard: [[{ text: '✅ Papar', callback_data: 'GP|' + f.getId() }, { text: '🗑 Buang', callback_data: 'GB|' + f.getId() }]] })
+      caption: '📷 <b>Gambar daripada ibu bapa</b>' + (semak ? '' : ' · sudah dipapar') + '\n' + (tajuk ? esc_(tajuk) + '\n' : '') + 'Oleh: ' + esc_(nama || '(tidak dinyatakan)') +
+        (semak ? '\n\nPapar dalam galeri web?' : '\n\nTidak sesuai? Tekan Buang.'),
+      reply_markup: JSON.stringify({ inline_keyboard: [semak
+        ? [{ text: '✅ Papar', callback_data: 'GP|' + f.getId() }, { text: '🗑 Buang', callback_data: 'GB|' + f.getId() }]
+        : [{ text: '🗑 Buang dari galeri', callback_data: 'GB|' + f.getId() }]] })
     });
   }
-  return { ok: true, menunggu: true };
+  return { ok: true, menunggu: semak };
 }
 
 /** Butang Telegram: GP = papar (pindah ke folder galeri), GB = buang (Trash). */
@@ -2104,5 +2115,5 @@ function putusGambar_(jenis, id, siapa) {
   f.setTrashed(true);
   if (diGaleri) CacheService.getScriptCache().remove('galeri');
   log_(siapa + ' (Telegram)', 'Buang gambar ibu bapa', f.getName());
-  return { pendek: 'Dibuang', teks: '🗑 Dibuang oleh ' + siapa };
+  return { pendek: 'Dibuang', teks: '🗑 Dibuang' + (diGaleri ? ' dari galeri' : '') + ' oleh ' + siapa };
 }

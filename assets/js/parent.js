@@ -494,12 +494,14 @@
 
   // ---------- GALERI (folder Google Drive "Galeri Sukan 2027") ----------
   var galeriMasa = 0;
+  var GALERI_SEMAK = false;
   var GALERI = null, GALERI_KONGSI = false, slaidGaleri = null, slaidMini = null, slaidPenuh = null, slaidTV = null;
   function muatGaleri() {
     if (!API.galeri) return Promise.resolve();
     return API.galeri().then(function (d) {
       GALERI = (d && d.gambar) || [];
       GALERI_KONGSI = !!(d && d.kongsi);
+      GALERI_SEMAK = !!(d && d.semak);
       galeriMasa = Date.now();
       renderGaleri();
       renderQRTV();
@@ -523,7 +525,7 @@
     var isi = $('#galeri-isi');
     if (!isi || viewKini !== 'galeri') return;
     var cta = GALERI_KONGSI ? '<button type="button" class="card gl-cta" data-kongsi-gambar>' + IKON_MUAT + '<span><strong>Kongsi gambar anda</strong>' +
-      '<span>Ada gambar menarik hari ini? Hantar di sini. Gambar disemak oleh sekolah sebelum dipaparkan.</span></span></button>' : '';
+      '<span>Ada gambar menarik hari ini? Hantar di sini' + (GALERI_SEMAK ? '. Gambar disemak oleh sekolah sebelum dipaparkan.' : ', terus keluar dalam galeri.') + '</span></span></button>' : '';
     if (!ada) {
       isi.__kunci = null; slaidGaleri = null;
       S.lembut(isi, '<div class="card gl-kosong"><div class="gl-kosong-ikon" aria-hidden="true">' + IKON_KAMERA + '</div>' +
@@ -581,7 +583,7 @@
       '<label class="medan"><span>Nama anda (pilihan)</span><input id="hantar-nama" maxlength="40" placeholder="Contoh: Ibu Aisyah"></label>' +
       '<label class="medan"><span>Keterangan (pilihan)</span><input id="hantar-tajuk" maxlength="80" placeholder="Contoh: Larian 100m Kat. C"></label>' +
       '<label class="hantar-setuju"><input type="checkbox" id="hantar-setuju"><span>Saya setuju gambar ini dipaparkan kepada umum di web sekolah, dan gambar ini sesuai untuk dikongsi.</span></label>' +
-      '<p class="note">Semua gambar disemak oleh pihak sekolah sebelum dipaparkan dalam galeri.</p>' +
+      '<p class="note">' + (GALERI_SEMAK ? 'Semua gambar disemak oleh pihak sekolah sebelum dipaparkan dalam galeri.' : 'Gambar terus dipaparkan dalam galeri. Pihak sekolah boleh membuang gambar yang tidak sesuai.') + '</p>' +
       '<p id="hantar-ralat" class="hantar-ralat" hidden></p>' +
       '<button type="submit" class="btn btn-dark" id="hantar-btn" disabled>Hantar gambar</button></form>';
     if (!d.open) { if (d.showModal) d.showModal(); else d.setAttribute('open', ''); }
@@ -633,13 +635,13 @@
     var nama = $('#hantar-nama').value, tajuk = $('#hantar-tajuk').value, btn = $('#hantar-btn'), ralat = $('#hantar-ralat');
     btn.disabled = true; btn.textContent = 'Menghantar…'; ralat.hidden = true;
     $('#hantar-form').classList.add('menghantar');
-    var berjaya = 0, x = 0;
+    var berjaya = 0, x = 0, menunggu = false;
     function seterusnya() {
       if (x >= pilihanGambar.length) return Promise.resolve();
       var i = x++, el = $('[data-hp="' + i + '"]');
       if (el) el.classList.add('naik');
-      return API.kongsiGambar({ gambar: pilihanGambar[i].data, nama: nama, tajuk: tajuk }).then(function () {
-        berjaya++; if (el) { el.classList.toggle('naik', false); el.classList.add('siap'); }
+      return API.kongsiGambar({ gambar: pilihanGambar[i].data, nama: nama, tajuk: tajuk }).then(function (r) {
+        berjaya++; if (r && r.menunggu) menunggu = true; if (el) { el.classList.toggle('naik', false); el.classList.add('siap'); }
         return seterusnya();
       }, function (e) {
         if (el) { el.classList.toggle('naik', false); el.classList.add('gagal'); }
@@ -651,8 +653,9 @@
       if (!berjaya) { btn.disabled = false; btn.textContent = 'Cuba hantar semula'; $('#hantar-form').classList.toggle('menghantar', false); return; }
       setTimeout(function () {
         $('#hantar-dialog').innerHTML = '<div class="hantar-siap"><div class="hs-tanda" aria-hidden="true"><svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="24"/><path d="M15 27l7 7 15-16"/></svg></div>' +
-          '<h2>Terima kasih!</h2><p>' + berjaya + ' gambar diterima. Gambar akan dipaparkan dalam galeri selepas disemak oleh pihak sekolah.</p>' +
-          '<button type="button" class="btn btn-dark" data-tutup-hantar>Selesai</button></div>';
+          '<h2>Terima kasih!</h2><p>' + berjaya + ' gambar ' + (menunggu ? 'diterima. Gambar akan dipaparkan dalam galeri selepas disemak oleh pihak sekolah.' : 'sudah masuk dalam galeri.') + '</p>' +
+          '<button type="button" class="btn btn-dark" data-tutup-hantar>' + (menunggu ? 'Selesai' : 'Lihat dalam galeri') + '</button></div>';
+        if (!menunggu) muatGaleri();   // gambar baharu terus masuk slaid & grid dengan animasi
       }, 500);
     });
   }

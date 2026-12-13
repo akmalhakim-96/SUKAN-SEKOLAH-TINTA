@@ -73,9 +73,11 @@ Hanya `image/*`; fail dalam Trash atau bernama `_…` diabaikan. Tajuk = Descrip
 
 ## POST `{ action: "kongsiGambar", gambar, nama, tajuk }`
 
-Ibu bapa hantar satu gambar (`gambar` = data URL JPEG, dikecilkan dalam pelayar). Disimpan dalam folder
-`GALERI_MENUNGGU` dan dihantar ke group Telegram dengan butang `GP|<id>` (papar: pindah ke `GALERI_FOLDER`)
-dan `GB|<id>` (buang: Trash), untuk Sir dan AJK. Jawapan: `{ ok: true, menunggu: true }`.
+Ibu bapa hantar satu gambar (`gambar` = data URL JPEG, dikecilkan dalam pelayar).
+Lalai: disimpan terus dalam `GALERI_FOLDER` (keluar serta-merta) dan dihantar ke group Telegram dengan butang
+`GB|<id>` (buang: Trash), untuk Sir dan AJK. Jawapan: `{ ok: true, menunggu: false }`.
+Jika TETAPAN `SEMAK GAMBAR IBU BAPA` = `YA`: disimpan dalam `GALERI_MENUNGGU`, butang `GP|<id>` (papar: pindah ke
+`GALERI_FOLDER`) dan `GB|<id>`; jawapan `menunggu: true`. `galeri` memulangkan `semak: true|false`.
 Ditutup jika TETAPAN `KONGSI GAMBAR IBU BAPA` = `TIDAK` (`galeri` memulangkan `kongsi: false`).
 Item galeri boleh ada `oleh` (nama pengirim).
 
