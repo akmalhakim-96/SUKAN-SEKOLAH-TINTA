@@ -213,7 +213,7 @@ Ganti Challonge: web admin › tab **Bracket**.
 ## Undian bracket semasa mesyuarat
 
 Untuk Penyelaras Sukan sahaja (password `KOD_UNDIAN`).
-1. Buka paparan TV dari web admin (Ringkasan › **Buka paparan TV**) di skrin mesyuarat, tekan **Skrin penuh**.
+1. Buka paparan TV di skrin mesyuarat: [sport.sekolahtinta.my/#tv](https://sport.sekolahtinta.my/#tv) (atau admin › Ringkasan › **Buka paparan TV**), tekan **Skrin penuh**.
 2. Di telefon: web admin › tab **Undian** › masukkan password undian.
 3. Tekan **🎲 Mod undian mesyuarat**: TV beralih sendiri (dalam ~3 saat) ke senarai semua bracket.
 4. Semua rumah cabut undi serentak → tekan rumah ikut slot (SA1 A, SA1 B, SA2 A; slot ke-4 terisi sendiri) →

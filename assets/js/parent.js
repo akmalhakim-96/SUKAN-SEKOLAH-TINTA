@@ -777,7 +777,6 @@
   }
 
   // ---------- Navigasi ----------
-  function tvDibenar() { try { return localStorage.getItem('sukan_tv') === '1'; } catch (e) { return false; } }
   var VIEWS = ['utama', 'cari', 'jadual', 'galeri', 'info', 'tv'], viewKini = null, mintaKongsi = false;
   function tukarView() {
     var v = (location.hash || '#utama').slice(1);
@@ -788,7 +787,6 @@
     }
     if (VIEWS.indexOf(v) < 0) v = 'utama';
     // Paparan TV hanya dibuka dari web admin (keputusan Sir Akmal): admin set tanda pada pelayar ini
-    if (v === 'tv' && !tvDibenar()) { v = 'utama'; if (history.replaceState) history.replaceState(null, '', '#utama'); }
     var tukar = function () {
       VIEWS.forEach(function (x) { $('#v-' + x).hidden = x !== v; });
       S.$$('.tabbar a').forEach(function (a) {
