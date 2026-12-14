@@ -13,7 +13,7 @@ token Telegram. Semua dalam Apps Script Script Properties. Data contoh mesti nam
 - Tiga pautan, tiga paparan: ibu bapa `index.html` (tanpa login), guru `guru.html` (satu pautan;
   guru taip password rumah sahaja → password menentukan rumah → terus ke laman rumah itu; kekal
   log masuk di telefon sehingga Log keluar), admin `admin.html` (kod admin).
-- Link pemilih `/pilih` (pilih.html, permintaan Sir Akmal): popup 3 kad besar (Web rasmi / Guru rumah / Admin) untuk
+- Link pemilih `/pilih` (pilih.html, permintaan Sir Akmal): popup 2 kad besar (Web rasmi / Guru rumah; Admin dibuang atas permintaan Sir Akmal) untuk
   guru & AJK sahaja (link ibu bapa `/` kekal tanpa popup). Tidak ingat pilihan: popup setiap kali dibuka.
 - Password permulaan guru sudah diberi oleh Sir Akmal (satu setiap rumah). Simpan HANYA dalam
   Script Properties (KOD_BIRU dll.), banding tanpa kira huruf besar/kecil. JANGAN tulis dalam repo.
