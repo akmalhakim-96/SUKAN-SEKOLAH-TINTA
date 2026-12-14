@@ -6,6 +6,7 @@ Web Hari Sukan 2027. Tiga pautan, tiga paparan:
 |---|---|---|---|
 | https://sport.sekolahtinta.my | `index.html` | Ibu bapa (awam) | Tiada |
 | https://sport.sekolahtinta.my/guru | `guru.html` | Guru rumah (satu pautan untuk semua) | Password rumah — password menentukan rumah, terus ke laman rumah itu |
+| https://sport.sekolahtinta.my/pilih | `pilih.html` | Pemilih untuk guru & AJK: Web rasmi / Guru / Admin | Tiada (setiap pilihan minta password sendiri) |
 | https://sport.sekolahtinta.my/admin | `admin.html` | Admin | Kod admin + password God Master untuk tindakan sensitif |
 
 Domain: fail `CNAME` + rekod DNS `CNAME sport → akmalhakim-96.github.io`, kemudian GitHub
@@ -37,7 +38,7 @@ atau token Telegram. Semua itu disimpan dalam **Script Properties** Apps Script.
 ## Struktur
 
 ```
-index.html  guru.html  admin.html
+index.html  guru.html  admin.html  pilih.html
 assets/css/style.css     ← tema setiap portal (blok TEMA di atas fail)
 assets/js/config.js      ← tetapan (API_URL)
 assets/js/api.js         ← data: contoh atau Apps Script
