@@ -52,12 +52,11 @@
   }
   // "DODGEBALL (P)" — jantina ringkas (L)/(P)/(C); kategori pada baris bawah ("Kategori B")
   function namaPendek(a) {
-    if (a.jenis === 'perbarisan') return a.nama;
-    return a.nama + ({ L: ' (L)', P: ' (P)', C: ' (C)' }[a.jantina] || '');
+    return S.tajukAcara(a);
   }
   function katPenuh(a) {
     if (a.jenis === 'perbarisan') return '';
-    return S.katPendek(a.kategori).replace(/Kat\. /g, 'Kategori ');
+    return S.katPendek(a.kategori);
   }
   function liveHTML() {
     var list = DATA.acara.slice().sort(S.ikutMasa);
