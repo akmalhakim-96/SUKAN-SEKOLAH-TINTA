@@ -77,6 +77,7 @@ token Telegram. Semua dalam Apps Script Script Properties. Data contoh mesti nam
   semua perubahan beralih lembut (S.lembut, View Transitions). Hormati "kurangkan gerakan/ketelusan".
 
 - Password rumah & undian boleh ditetapkan dari web admin › Tetapan › "Password rumah sukan" (permintaan Sir Akmal): perlu kod admin + God Master; simpan dalam Script Properties (KOD_BIRU dll., KOD_UNDIAN) sahaja; web tak pernah papar nilai (hanya "sudah/belum ditetapkan"); kosong = tidak tukar; mesti berlainan antara rumah dan bukan kod admin/God Master.
+- Laman utama ibu bapa terus papar (permintaan Sir Akmal: jangan keluar banner dahulu baru paparan utama): data kali lepas disimpan di localStorage `sukan_cache_v1` dan dipapar segera, rangka (skeleton) jika belum ada; banner ringkas (tanpa tajuk berulang); butang "Cari nama anak" (kuning berkilat/berdenyut) di sebelah "Info penting" di bawah banner (kad Cari anak asal dibuang); masuk berperingkat.
 - Kedudukan sejak lawatan terakhir (permintaan Sir Akmal): web ibu bapa simpan petikan kedudukan dalam localStorage `sukan_lawatan_v1`; bila dibuka semula papan markah mula dari kedudukan LAMA lalu meluncur ke TERKINI (FLIP) dengan lencana ▲▼ "dulu #n" + "+mata" dan nota "Sejak lawatan anda" (boleh Tutup). Lawatan pertama: tiada animasi. Reka bentuk gelap v3 dibatalkan; kekal laman rata terang.
 - Laman RATA (permintaan Sir Akmal: "tak nak kotak-kotak, terus dengan background macam web profesional"):
   ibu bapa & guru body.laman-rata. Kepala + banner + status acara = satu jalur biru penuh lebar (.pentas);

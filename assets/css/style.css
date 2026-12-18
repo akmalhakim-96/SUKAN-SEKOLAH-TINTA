@@ -2011,3 +2011,57 @@ body.mod-tv .tv-umum-isi { padding: 1vh 1.2vw; }
 .kod-row { display: grid; grid-template-columns: 1fr; gap: 6px; margin-bottom: 12px; }
 .kod-row small { display: block; color: var(--muted); font-size: 12px; }
 @media (min-width: 700px) { .kod-row { grid-template-columns: 1fr 1.3fr; align-items: center; } }
+
+/* ===== Utama: terus papar (rangka + data simpanan), banner ringkas, butang Cari anak ===== */
+.hero-ringkas { padding-top: 14px !important; padding-bottom: 8px !important; }
+.hero-ringkas .hero-atas { align-items: center; }
+.hero-ringkas .hero-kicker { font-size: 13px; }
+.hero-ringkas .hero-fakta { margin-top: 12px; gap: 6px; }
+.hero-ringkas .hero-fakta div { grid-template-columns: 62px 1fr; }
+.hero-ringkas .hero-fakta dd { font-size: 15px; line-height: 1.35; }
+.hero-ringkas .hero-detik { padding: 6px 12px; min-width: 76px; border-radius: 16px; animation: detikDenyut 2.6s ease-in-out infinite; }
+.hero-ringkas .hero-detik strong { font-size: 30px; }
+@keyframes detikDenyut { 0%, 100% { box-shadow: 0 10px 20px -12px rgba(0,0,0,.6), 0 0 0 0 rgba(255,216,61,.5); } 50% { box-shadow: 0 10px 20px -12px rgba(0,0,0,.6), 0 0 0 9px rgba(255,216,61,0); } }
+.hero-peta { display: inline-flex; align-items: center; gap: 4px; margin-left: 8px; padding: 2px 10px; border-radius: 99px; font-size: 12px; font-weight: 800; color: #fff; text-decoration: none; background: rgba(255,255,255,.18); box-shadow: inset 0 0 0 1px rgba(255,255,255,.3); }
+.hero-peta svg { width: 13px; height: 13px; }
+.pentas .live-now { font-size: clamp(24px, 6.4vw, 32px); }
+
+/* rangka (skeleton) semasa data belum sampai: susun atur sama, tiada lompatan */
+.hero-rangka { min-height: 150px; }
+.rg { height: 16px; border-radius: 99px; margin-bottom: 12px; background: linear-gradient(100deg, rgba(255,255,255,.12) 20%, rgba(255,255,255,.3) 40%, rgba(255,255,255,.12) 60%); background-size: 220% 100%; animation: rangka 1.3s linear infinite; }
+.rg-k { width: 55%; height: 12px; } .rg-b { width: 92%; } .rg-b.s { width: 70%; }
+.sb-rangka { height: 84px; border-radius: 18px; background: linear-gradient(100deg, rgba(10,50,110,.06) 20%, rgba(10,50,110,.14) 40%, rgba(10,50,110,.06) 60%); background-size: 220% 100%; animation: rangka 1.3s linear infinite; list-style: none; }
+@keyframes rangka { to { background-position: -220% 0; } }
+
+/* masuk berperingkat */
+.pentas .hero-kicker, .pentas .hero-fakta > div, .pentas .hero-detik { animation: heroNaik .6s cubic-bezier(.2,.8,.2,1) both; }
+.pentas .hero-fakta > div:nth-child(1) { animation-delay: .08s; } .pentas .hero-fakta > div:nth-child(2) { animation-delay: .16s; } .pentas .hero-fakta > div:nth-child(3) { animation-delay: .24s; }
+@keyframes heroNaik { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+.sb-awal .sb-row { animation: sbMasuk .6s cubic-bezier(.2,.8,.2,1) both; }
+.sb-awal .sb-row:nth-child(2) { animation-delay: .09s; } .sb-awal .sb-row:nth-child(3) { animation-delay: .18s; } .sb-awal .sb-row:nth-child(4) { animation-delay: .27s; }
+@keyframes sbMasuk { from { opacity: 0; transform: translateY(18px) scale(.97); } to { opacity: 1; transform: none; } }
+
+/* butang tindakan: Cari anak (menonjol) + Info penting */
+.aksi-utama { display: flex; gap: 10px; padding: 6px 0 22px; position: relative; z-index: 1; animation: heroNaik .6s .3s cubic-bezier(.2,.8,.2,1) both; }
+.aksi-utama .btn { flex: 1 1 0; min-height: 52px; border-radius: 16px; font-weight: 800; font-size: 16px; gap: 8px; text-decoration: none; justify-content: center; }
+.aksi-utama svg { width: 22px; height: 22px; flex: none; }
+.aksi-cari { position: relative; overflow: hidden; flex: 1.35 1 0 !important; color: #2A2200; background: linear-gradient(135deg, #FFE45C, #FFC21A); box-shadow: 0 10px 24px -10px rgba(255,200,0,.8); animation: cariDenyut 2.2s ease-in-out infinite; }
+.aksi-cari::after { content: ""; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 35%, rgba(255,255,255,.75) 50%, transparent 65%); transform: translateX(-120%); animation: cariKilat 3s ease-in-out infinite; }
+.aksi-cari svg { animation: cariGoyang 2.2s ease-in-out infinite; }
+.aksi-info { color: #fff; background: rgba(255,255,255,.16); box-shadow: inset 0 0 0 1px rgba(255,255,255,.32); }
+.aksi-info:hover { background: rgba(255,255,255,.26); }
+@keyframes cariDenyut { 0%, 100% { box-shadow: 0 10px 24px -10px rgba(255,200,0,.8), 0 0 0 0 rgba(255,216,61,.55); } 55% { box-shadow: 0 10px 24px -10px rgba(255,200,0,.8), 0 0 0 12px rgba(255,216,61,0); } }
+@keyframes cariKilat { 0%, 55% { transform: translateX(-120%); } 85%, 100% { transform: translateX(120%); } }
+@keyframes cariGoyang { 0%, 60%, 100% { transform: rotate(0); } 70% { transform: rotate(-14deg) scale(1.1); } 82% { transform: rotate(10deg) scale(1.1); } }
+@media (min-width: 900px) { .aksi-utama { max-width: 560px; } }
+@media (prefers-reduced-motion: reduce) {
+  .aksi-cari, .aksi-cari::after, .aksi-cari svg, .hero-ringkas .hero-detik, .rg, .sb-rangka { animation: none !important; }
+  .pentas .hero-kicker, .pentas .hero-fakta > div, .pentas .hero-detik, .sb-awal .sb-row, .aksi-utama { animation: none !important; }
+}
+@media (min-width: 900px) {
+  .pentas-isi > #hero { grid-column: 1; grid-row: 1; }
+  .pentas-isi > .aksi-utama { grid-column: 1; grid-row: 2; align-self: start; }
+  .pentas-isi > #live { grid-column: 2; grid-row: 1 / span 2; }
+}
+.pentas-isi > .aksi-utama { padding-top: 4px; }
+.pentas-isi:has(> #hero:empty) > .aksi-utama { margin-top: 18px; }

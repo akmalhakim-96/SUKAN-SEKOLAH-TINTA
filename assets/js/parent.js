@@ -155,6 +155,8 @@
   });
   function papanLawat() {
     var sb = $('#scoreboard');
+    if (!sb.__awal) { sb.__awal = true; sb.classList.add('sb-awal'); setTimeout(function () { sb.classList.remove('sb-awal'); }, 1800); }
+    if (DATA.__cache) { S.tukarAnimasi(sb, S.papanMarkahHTML(DATA.rumah)); return; }   // data simpanan: paparan segera, bukan "lawatan"
     if (!lawatMula) {
       lawatMula = true;
       var lama = bacaLawat(); lawatBeza = lama ? bezaLawat(lama) : null;
@@ -216,15 +218,12 @@
     S.lembut($('#info-mini'), '');
     var detik = n == null ? '' : (n > 0 ? '<div class="hero-detik"><strong data-kira="' + n + '">' + n + '</strong><span>hari lagi</span></div>'
       : (n === 0 ? '<div class="hero-detik hari-ini"><strong>Hari ini!</strong></div>' : ''));
-    S.lembut($('#hero'), '<section class="card hero" aria-label="Hari Sukan 2027">' +
-      '<div class="hero-atas"><div><span class="hero-kicker">' + esc(i.tema || 'Sukan Tahunan Sekolah Tinta') + '</span>' +
-      '<h2 class="hero-tajuk">The 4 Jewels</h2>' +
-      '<div class="hero-permata">' + S.URUTAN_RUMAH.map(function (r) { var h = S.rumah(r); return '<img src="' + h.logo + '" alt="' + h.permata + '">'; }).join('') + '</div></div>' +
-      detik + '</div>' +
+    var peta = i.petaUrl && /^https:\/\//.test(i.petaUrl) ? ' <a class="hero-peta" href="' + esc(i.petaUrl) + '" target="_blank" rel="noopener">' + IKON_PETA + 'Peta</a>' : '';
+    S.lembut($('#hero'), '<section class="card hero hero-ringkas" aria-label="Hari Sukan 2027">' +
+      '<div class="hero-atas"><span class="hero-kicker">' + esc(i.tema || 'Sukan Tahunan Sekolah Tinta') + '</span>' + detik + '</div>' +
       '<dl class="hero-fakta"><div><dt>Tarikh</dt><dd>' + (i.tarikh ? esc(i.tarikh) : BELUM) + '</dd></div>' +
       '<div><dt>Masa</dt><dd>' + (i.masa ? esc(i.masa) : BELUM) + '</dd></div>' +
-      '<div><dt>Lokasi</dt><dd>' + (i.lokasi ? esc(i.lokasi) : BELUM) + '</dd></div></dl>' +
-      '<div class="hero-butang">' + butangPeta(i) + '<a class="btn btn-ghost btn-sm" href="#info">Info penting</a></div></section>');
+      '<div><dt>Lokasi</dt><dd>' + (i.lokasi ? esc(i.lokasi) : BELUM) + peta + '</dd></div></dl></section>');
   }
 
   // ---------- Keputusan terkini (3 acara terakhir yang ada keputusan) ----------
@@ -1080,9 +1079,21 @@
     renderPenapis(); renderJadual(); renderInfo();
     if (cariSusunan && $('#cari-hasil')) $('#cari-hasil').innerHTML = binaHasil();
   }
+  var KUNCI_CACHE = 'sukan_cache_v1';
+  function paparCache() {
+    // Paparan segera dari data kali lepas (tiada skrin kosong); data segar menggantikannya dengan animasi
+    try {
+      var c = JSON.parse(localStorage.getItem(KUNCI_CACHE));
+      if (!c || !c.rumah || !c.acara) return;
+      c.__cache = true; DATA = c;
+      S.setTarikhUtama((DATA.info || {}).tarikhISO);
+      renderSemua();
+    } catch (e) { /* abaikan */ }
+  }
+  function simpanCache(d) { try { localStorage.setItem(KUNCI_CACHE, JSON.stringify(d)); } catch (e) { /* penuh: abaikan */ } }
   function muat() {
     return API.awam().then(function (d) {
-      DATA = d;
+      DATA = d; simpanCache(d);
       S.setTarikhUtama((DATA.info || {}).tarikhISO);
       if (!DATA.acara) DATA.acara = [];
       if (window.Amaran) window.Amaran.set(DATA.amaran);
@@ -1221,6 +1232,7 @@
   if (API.demo) $('#demo-bar').hidden = false;
   dariNotifikasi();
   tukarView();
+  paparCache();
   muatAcaraAnak().then(muat);
   muatGaleri();
   window.addEventListener('load', function () { S.tabCahaya($('.tabbar')); });
