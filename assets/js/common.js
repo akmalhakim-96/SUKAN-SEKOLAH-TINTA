@@ -100,7 +100,7 @@
     var belum = rows.every(function (r) { return !r.mata; });   // sebelum keputusan pertama: tiada "1,1,1,1"
     return rows.map(function (r) {
       var h = rumah(r.id), lead = r.kedudukan === 1 && r.mata > 0;
-      return '<li class="sb-row' + (lead ? ' lead' : '') + '" data-id="' + esc(r.id) + '" style="' + hv(r.id) + '">' +
+      return '<li class="sb-row' + (lead ? ' lead' : '') + '" data-id="' + esc(r.id) + '"' + (belum ? '' : ' data-rank="' + esc(r.kedudukan) + '"') + ' style="' + hv(r.id) + '">' +
         (belum ? '<span class="sb-pos" data-pos="0" aria-hidden="true">–</span>'
           : '<span class="sb-pos" data-pos="' + esc(r.kedudukan) + '" aria-label="Kedudukan ' + r.kedudukan + '">' + r.kedudukan + '</span>') +
         '<img class="sb-logo" src="' + h.logo + '" alt="">' +
@@ -162,7 +162,7 @@
     $$('[data-id]', bekas).forEach(function (el) {
       var n = el.querySelector('[data-kira]');
       var bar = el.querySelector('.sb-bar i');
-      lama[el.getAttribute('data-id')] = { top: el.getBoundingClientRect().top, nilai: n ? +n.getAttribute('data-kira') : null, bar: bar ? bar.style.width : null };
+      lama[el.getAttribute('data-id')] = { top: el.getBoundingClientRect().top, nilai: n ? +n.getAttribute('data-kira') : null, bar: bar ? bar.style.width : null, rank: el.getAttribute('data-rank') };
     });
     bekas.innerHTML = html;
     // Jalur mata: mula dari lebar lama (atau 0), kemudian meluncur ke lebar baharu (transition CSS)
@@ -179,6 +179,10 @@
     }
     $$('[data-id]', bekas).forEach(function (el) {
       var l = lama[el.getAttribute('data-id')]; if (!l) return;
+      if (GERAK && l.rank !== el.getAttribute('data-rank')) {   // warna kedudukan bertukar: warna baharu muncul perlahan
+        el.classList.add('rank-ubah');
+        setTimeout(function () { el.classList.toggle('rank-ubah', false); }, 2200);
+      }
       var n = el.querySelector('[data-kira]');
       if (n && l.nilai != null) {
         var baru = +n.getAttribute('data-kira');

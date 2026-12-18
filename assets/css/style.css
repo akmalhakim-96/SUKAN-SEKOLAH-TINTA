@@ -1966,3 +1966,32 @@ body.mod-tv:fullscreen .tv-undi .tv-penuh, :fullscreen .tv-undi .tv-penuh { disp
 .laman-pilih .foot { margin: 0; }
 @media (prefers-reduced-motion: reduce) { .pilih-pop, .pilih-kad { animation: none; } }
 @media (prefers-reduced-transparency: reduce) { .pilih-pop { background: #fff; -webkit-backdrop-filter: none; backdrop-filter: none; } }
+
+/* TV: baris papan markah berwarna ikut KEDUDUKAN (emas/perak/gangsa; ke-4 ikut warna rumah) */
+body.mod-tv .tv-papan .sb-row[data-rank="1"] { --rk-bg: linear-gradient(100deg, #8F6A0C, #E9C453 40%, #B8891A 72%, #86610A); --rk-b: #F6DB86; --rk-glow: rgba(240,200,80,.55); }
+body.mod-tv .tv-papan .sb-row[data-rank="2"] { --rk-bg: linear-gradient(100deg, #6D7787, #D6DBE3 40%, #99A2B0 72%, #667080); --rk-b: #EEF1F5; --rk-glow: rgba(214,219,227,.4); }
+body.mod-tv .tv-papan .sb-row[data-rank="3"] { --rk-bg: linear-gradient(100deg, #74431F, #D79668 40%, #A96B43 72%, #693B1E); --rk-b: #EDB892; --rk-glow: rgba(215,150,104,.45); }
+body.mod-tv .tv-papan .sb-row[data-rank="1"], body.mod-tv .tv-papan .sb-row[data-rank="2"], body.mod-tv .tv-papan .sb-row[data-rank="3"] {
+  position: relative; isolation: isolate; background: transparent; border-color: var(--rk-b); box-shadow: 0 16px 44px -20px var(--rk-glow); }
+body.mod-tv .tv-papan .sb-row[data-rank="1"]::before, body.mod-tv .tv-papan .sb-row[data-rank="2"]::before, body.mod-tv .tv-papan .sb-row[data-rank="3"]::before {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; z-index: -1; background: var(--rk-bg);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.45), inset 0 -10px 30px rgba(0,0,0,.18); }
+body.mod-tv .tv-papan .sb-row.rank-ubah::before { animation: rkMasuk 1.3s .55s cubic-bezier(.22,1,.36,1) backwards; }
+@keyframes rkMasuk { from { opacity: 0; filter: brightness(1.6); } }
+body.mod-tv .tv-papan .sb-row[data-rank="1"] .sb-name strong, body.mod-tv .tv-papan .sb-row[data-rank="2"] .sb-name strong, body.mod-tv .tv-papan .sb-row[data-rank="3"] .sb-name strong,
+body.mod-tv .tv-papan .sb-row[data-rank="1"] .sb-pts strong, body.mod-tv .tv-papan .sb-row[data-rank="2"] .sb-pts strong, body.mod-tv .tv-papan .sb-row[data-rank="3"] .sb-pts strong {
+  color: #fff; text-shadow: 0 2px 3px rgba(0,0,0,.55), 0 0 22px rgba(0,0,0,.35); }
+body.mod-tv .tv-papan .sb-row[data-rank="1"] .sb-name span, body.mod-tv .tv-papan .sb-row[data-rank="2"] .sb-name span, body.mod-tv .tv-papan .sb-row[data-rank="3"] .sb-name span,
+body.mod-tv .tv-papan .sb-row[data-rank="1"] .sb-pts span, body.mod-tv .tv-papan .sb-row[data-rank="2"] .sb-pts span, body.mod-tv .tv-papan .sb-row[data-rank="3"] .sb-pts span { color: rgba(255,255,255,.92); text-shadow: 0 1px 2px rgba(0,0,0,.5); }
+body.mod-tv .tv-papan .sb-row[data-rank="1"] .sb-pos, body.mod-tv .tv-papan .sb-row[data-rank="2"] .sb-pos, body.mod-tv .tv-papan .sb-row[data-rank="3"] .sb-pos { background: rgba(0,0,0,.28); color: #fff; box-shadow: none; }
+body.mod-tv .tv-papan .sb-row[data-rank="1"] .sb-bar, body.mod-tv .tv-papan .sb-row[data-rank="2"] .sb-bar, body.mod-tv .tv-papan .sb-row[data-rank="3"] .sb-bar { background: rgba(0,0,0,.25); }
+body.mod-tv .tv-papan .sb-row[data-rank="1"] .sb-bar i, body.mod-tv .tv-papan .sb-row[data-rank="2"] .sb-bar i, body.mod-tv .tv-papan .sb-row[data-rank="3"] .sb-bar i { background: linear-gradient(90deg, #fff, rgba(255,255,255,.7)); box-shadow: 0 0 14px rgba(255,255,255,.6); }
+body.mod-tv .tv-papan .sb-row.lead[data-rank="1"] { box-shadow: 0 0 0 2px rgba(255,236,160,.8), 0 18px 50px -16px var(--rk-glow); }
+/* TV: 4 baris + kad "Keputusan rasmi" muat dalam satu skrin 1080p (ikut tinggi skrin) */
+body.mod-tv .tv-papan .sb-row { padding: 1.1vh 1.4vw; gap: .5vh 1.2vw; }
+body.mod-tv .tv-papan .sb-logo { width: min(5.4vw, 8.4vh); height: min(5.4vw, 8.4vh); }
+body.mod-tv .tv-papan .sb-name strong { font-size: max(20px, min(2.4vw, 4.2vh)); }
+body.mod-tv .tv-papan .sb-pts strong { font-size: max(30px, min(4.4vw, 7.6vh)); line-height: 1; }
+body.mod-tv .tv-papan .sb-bar { height: .9vh; }
+body.mod-tv .tv-papan .scoreboard { gap: 1vh; }
+body.mod-tv .tv-umum-isi { padding: 1vh 1.2vw; }

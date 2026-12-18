@@ -319,7 +319,7 @@
       '<ol>' + k.map(function (r) { var h = S.rumah(r.rumah); return '<li style="' + S.hv(r.rumah) + '"><img src="' + h.logo + '" alt=""><span>' + esc(h.permata) + '</span><b>+' + r.mata + '</b></li>'; }).join('') + '</ol></div>';
     el.classList.toggle('buka', false); void el.offsetWidth; el.classList.add('buka');
     clearTimeout(tvUmumT);
-    tvUmumT = setTimeout(function () { el.classList.toggle('buka', false); }, 9000);
+    tvUmumT = setTimeout(function () { el.classList.toggle('buka', false); }, 20000);   // 20 saat, permintaan Sir Akmal
   }
   function jamDetik(iso) {
     var s = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 1000));

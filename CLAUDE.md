@@ -87,7 +87,9 @@ token Telegram. Semua dalam Apps Script Script Properties. Data contoh mesti nam
   Butang admin › Ringkasan › "Buka paparan TV" kekal; tiada butang TV dalam menu ibu bapa. TV gelap premium + butang "Skrin penuh" jelas.
   Acara berlangsung → panggung besar + jam detik (MULA_<no> dalam Script Properties, a.mulaPada), papan markah kecil.
   Tamat & belum RASMI → "Menunggu pengesahan keputusan". RASMI → papan markah besar semula, mata naik lembut,
-  "+mata" terapung, baris bertukar tempat perlahan, kad "Keputusan rasmi". Galeri selingan tidak muncul semasa live.
+  "+mata" terapung, baris bertukar tempat perlahan, kad "Keputusan rasmi" (dipapar 20 saat). Galeri selingan tidak muncul semasa live.
+  Baris papan markah TV berwarna ikut KEDUDUKAN (1 emas, 2 perak, 3 gangsa; ke-4 ikut warna rumah; sebelum keputusan pertama
+  warna rumah) dan warna bertukar lembut bila kedudukan berubah (permintaan Sir Akmal, rujukan mockup).
 - Undian bracket mesyuarat (permintaan Sir Akmal): web admin › tab Undian, PENYELARAS SUKAN sahaja (password undian
   dalam Script Properties KOD_UNDIAN, ditetapkan melalui menu Sheet › "Tetapkan password undian bracket"; JANGAN tulis
   dalam repo). Cabutan fizikal → penyelaras tekan rumah → TV dedah nama besar → slot terbalik; slot ke-3 → ke-4 automatik
