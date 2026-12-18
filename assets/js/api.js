@@ -442,6 +442,19 @@
       DEMO.tetapanMata = t; simpan();
       return Promise.resolve({ ok: true, mesej: 'Nilai mata dikemas kini. Semua markah dikira semula.' });
     },
+    kodStatus: function (kod) {
+      if (!semakAdmin(kod)) return gagal('Kod admin tidak sah.');
+      var k = DEMO.kodSet || { BIRU: true, KUNING: true, MERAH: true, HIJAU: true, UNDIAN: true };
+      return Promise.resolve({ ok: true, kod: k });
+    },
+    tetapKod: function (kod, godMaster, baru) {
+      if (!semakAdmin(kod)) return gagal('Kod admin tidak sah.');
+      if (!semakGod(godMaster)) return gagal('Password God Master salah.');
+      var k = DEMO.kodSet || (DEMO.kodSet = { BIRU: true, KUNING: true, MERAH: true, HIJAU: true, UNDIAN: true }), ada = false;
+      Object.keys(baru).forEach(function (r) { if (String(baru[r] || '').trim()) { k[r] = true; ada = true; } });
+      if (!ada) return gagal('Tiada password baharu diisi.');
+      return Promise.resolve({ ok: true, kod: k, mesej: 'Password disimpan (mod contoh: tidak benar-benar ditukar).' });
+    },
     // Hanya untuk mod contoh: meniru butang Lulus/Gagal di Telegram Sir Akmal
     simulasiTelegram: function (no, tindakan) {
       var a = cariDemo(no); if (!a) return gagal('Acara tiada.');
@@ -491,6 +504,8 @@
     keputusan: function (kod, no, baris, godMaster) { return post({ action: 'keputusan', kod: kod, no: no, keputusan: baris, godMaster: godMaster || '' }); },
     padamKeputusan: function (kod, no, godMaster) { return post({ action: 'padamKeputusan', kod: kod, no: no, godMaster: godMaster || '' }); },
     perbarisan: function (kod, godMaster, markah) { return post({ action: 'perbarisan', kod: kod, godMaster: godMaster, markah: markah }); },
+    kodStatus: function (kod) { return post({ action: 'kodStatus', kod: kod }); },
+    tetapKod: function (kod, godMaster, baru) { return post({ action: 'tetapKod', kod: kod, godMaster: godMaster, kodBaru: baru }); },
     tetapanMata: function (kod, godMaster, t) { return post({ action: 'tetapanMata', kod: kod, godMaster: godMaster, tetapan: t }); },
     langgan: function (sub, anak) { return post({ action: 'langgan', sub: { endpoint: sub.endpoint }, anak: anak }); },
     hentiLanggan: function (endpoint, jenis) { return post({ action: 'hentiLanggan', endpoint: endpoint, jenis: jenis || '' }); },

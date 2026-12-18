@@ -76,6 +76,7 @@ token Telegram. Semua dalam Apps Script Script Properties. Data contoh mesti nam
 - Rupa "liquid glass" ala Apple (permintaan Sir Akmal): latar aurora, kad kaca kabur, menu kapsul terapung,
   semua perubahan beralih lembut (S.lembut, View Transitions). Hormati "kurangkan gerakan/ketelusan".
 
+- Password rumah & undian boleh ditetapkan dari web admin › Tetapan › "Password rumah sukan" (permintaan Sir Akmal): perlu kod admin + God Master; simpan dalam Script Properties (KOD_BIRU dll., KOD_UNDIAN) sahaja; web tak pernah papar nilai (hanya "sudah/belum ditetapkan"); kosong = tidak tukar; mesti berlainan antara rumah dan bukan kod admin/God Master.
 - Kedudukan sejak lawatan terakhir (permintaan Sir Akmal): web ibu bapa simpan petikan kedudukan dalam localStorage `sukan_lawatan_v1`; bila dibuka semula papan markah mula dari kedudukan LAMA lalu meluncur ke TERKINI (FLIP) dengan lencana ▲▼ "dulu #n" + "+mata" dan nota "Sejak lawatan anda" (boleh Tutup). Lawatan pertama: tiada animasi. Reka bentuk gelap v3 dibatalkan; kekal laman rata terang.
 - Laman RATA (permintaan Sir Akmal: "tak nak kotak-kotak, terus dengan background macam web profesional"):
   ibu bapa & guru body.laman-rata. Kepala + banner + status acara = satu jalur biru penuh lebar (.pentas);

@@ -795,6 +795,28 @@
   }
 
   // ---------- TETAPAN ----------
+  var KOD_STATUS = null, kodMuat = false;
+  function muatKodStatus() {
+    if (kodMuat) return; kodMuat = true;
+    API.kodStatus(kod).then(function (r) { KOD_STATUS = r.kod || {}; })
+      .catch(function () { KOD_STATUS = {}; })
+      .then(function () { kodMuat = false; if (tab === 'tetapan') render(); });
+  }
+  function kadKod() {
+    if (!KOD_STATUS) { muatKodStatus(); return '<div class="card"><h2 class="mb-s">Password rumah sukan</h2><p class="empty">Memuatkan…</p></div>'; }
+    var baris = S.URUTAN_RUMAH.map(function (r) {
+      var h = S.rumah(r), id = r.toUpperCase();
+      return '<label class="kod-row"><span><strong>' + esc(h.permata) + '</strong><small>Rumah ' + esc(h.warna) + ' · ' + (KOD_STATUS[id] ? '✅ sudah ditetapkan' : '⚠️ belum ditetapkan') + '</small></span>' +
+        '<input class="fld" type="text" name="' + id + '" autocomplete="off" placeholder="Password baharu (kosong = tidak tukar)"></label>';
+    }).join('');
+    return '<div class="card"><h2 class="mb-s">Password rumah sukan</h2>' +
+      '<p class="note mb">Guru taip password rumah sahaja; password menentukan rumah. Kosongkan kotak yang tidak mahu ditukar. Password tidak dipaparkan semula di sini; disimpan selamat di Apps Script sahaja.</p>' +
+      '<form id="kod-form">' + baris +
+      '<label class="kod-row"><span><strong>Penyelaras undian</strong><small>Mod Undian Mesyuarat · ' + (KOD_STATUS.UNDIAN ? '✅ sudah ditetapkan' : '⚠️ belum ditetapkan') + '</small></span>' +
+      '<input class="fld" type="text" name="UNDIAN" autocomplete="off" placeholder="Password undian baharu (min 6)"></label>' +
+      '<label for="god-kod" class="lbl">Password God Master</label><input id="god-kod" class="fld" type="password" autocomplete="off" required>' +
+      '<button type="submit" class="btn btn-dark mt">Simpan password</button></form></div>';
+  }
   function viewTetapan() {
     var t = DATA.tetapanMata || {};
     function inputs(nama, arr) {
@@ -810,6 +832,8 @@
       '<label><span>Had acara setiap murid (0 = tiada had)</span><input type="number" min="0" name="had" value="' + esc(t.hadAcara || 0) + '" required></label></div>' +
       '<label for="god-tetapan" class="lbl">Password God Master</label><input id="god-tetapan" class="fld" type="password" autocomplete="off" value="' + esc(godTetapan) + '" required>' +
       '<button type="submit" class="btn btn-dark mt">Simpan & kira semula</button></form></div>';
+
+    html += kadKod();
 
     html += '<div class="card"><h2 class="mb-s">Pautan untuk diedarkan</h2><ul class="links">' +
       '<li><span><strong>Ibu bapa</strong><small>' + esc(asas) + '</small></span><button type="button" class="btn btn-ghost btn-sm" data-salin="' + esc(asas) + '">Salin</button></li>' +
@@ -946,6 +970,13 @@
       S.URUTAN_RUMAH.forEach(function (r) { markah[r] = Number(f.elements[r].value); });
       API.perbarisan(kod, godPerb, markah).then(function (r) {
         godPerb = ''; setFlash('ok', r.mesej || 'Disimpan.'); return muat().then(render);
+      }).catch(function (er) { setFlash('bad', er.message); render(); });
+    } else if (f.id === 'kod-form') {
+      var baru = {};
+      ['BIRU', 'KUNING', 'MERAH', 'HIJAU', 'UNDIAN'].forEach(function (r) { var v = f.elements[r].value.trim(); if (v) baru[r] = v; });
+      var gm = f.elements['god-kod'] ? f.elements['god-kod'].value : $('#god-kod').value;
+      API.tetapKod(kod, gm, baru).then(function (r) {
+        KOD_STATUS = r.kod || KOD_STATUS; setFlash('ok', r.mesej || 'Disimpan.'); render();
       }).catch(function (er) { setFlash('bad', er.message); render(); });
     } else if (f.id === 'tetapan-form') {
       var n = function (x) { return Number(f.elements[x].value); };

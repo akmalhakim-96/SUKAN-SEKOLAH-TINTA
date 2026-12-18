@@ -875,6 +875,8 @@ function doPost(e) {
       case 'padamKeputusan': semakAdmin_(b); return json_(padamKeputusan_(b));
       case 'perbarisan': semakAdmin_(b); return json_(perbarisan_(b));
       case 'tetapanMata': semakAdmin_(b); return json_(ubahTetapan_(b));
+      case 'kodStatus': semakAdmin_(b); return json_(kodStatus_());
+      case 'tetapKod': semakAdmin_(b); return json_(tetapKod_(b));
       default: return json_({ ralat: 'Tindakan tidak dikenali.' });
     }
   } catch (err) {
@@ -1757,6 +1759,37 @@ function perbarisan_(b) {
   } finally {
     lock.releaseLock();
   }
+}
+
+// Password rumah (guru) & password undian: ditetapkan dari web admin › Tetapan (perlu kod admin + God Master).
+// Disimpan HANYA dalam Script Properties; web hanya tahu sama ada sudah ditetapkan atau belum (nilai tidak pernah dihantar).
+function kodStatus_() {
+  const o = { ok: true, kod: {} };
+  RUMAH.forEach(r => { o.kod[r] = !!prop_('KOD_' + r); });
+  o.kod.UNDIAN = !!prop_('KOD_UNDIAN');
+  return o;
+}
+function tetapKod_(b) {
+  semakGod_(b.godMaster);
+  const x = b.kodBaru || {};
+  const baru = {};
+  RUMAH.forEach(r => { const v = String(x[r] == null ? '' : x[r]).trim(); if (v) baru[r] = v; });
+  const undi = String(x.UNDIAN == null ? '' : x.UNDIAN).trim();
+  if (!Object.keys(baru).length && !undi) throw ralat_('Tiada password baharu diisi.');
+  Object.keys(baru).forEach(r => { if (baru[r].length < 4) throw ralat_('Password rumah ' + r + ' terlalu pendek (minimum 4 aksara).'); });
+  if (undi && undi.length < 6) throw ralat_('Password undian terlalu pendek (minimum 6 aksara).');
+  // Selepas perubahan, setiap rumah mesti ada password berlainan (password menentukan rumah) dan bukan kod admin/God Master
+  const akhir = {};
+  RUMAH.forEach(r => { akhir[r] = baru[r] || prop_('KOD_' + r); });
+  const senarai = RUMAH.filter(r => akhir[r]).map(r => String(akhir[r]).toUpperCase());
+  if (new Set(senarai).size !== senarai.length) throw ralat_('Setiap rumah mesti ada password yang berlainan.');
+  const terlarang = [prop_('KOD_ADMIN'), prop_('GOD_MASTER')].filter(Boolean).map(v => String(v).toUpperCase());
+  if (senarai.some(v => terlarang.indexOf(v) >= 0) || (undi && terlarang.indexOf(undi.toUpperCase()) >= 0)) throw ralat_('Password tidak boleh sama dengan kod admin atau God Master.');
+  Object.keys(baru).forEach(r => setProp_('KOD_' + r, baru[r]));
+  if (undi) setProp_('KOD_UNDIAN', undi);
+  log_('ADMIN (web)', 'Tetapkan password (God Master)', Object.keys(baru).concat(undi ? ['UNDIAN'] : []).join(', '));
+  const o = kodStatus_(); o.mesej = 'Password disimpan. Guru perlu log masuk semula dengan password baharu.';
+  return o;
 }
 
 function ubahTetapan_(b) {
