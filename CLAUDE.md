@@ -107,6 +107,10 @@ token Telegram. Semua dalam Apps Script Script Properties. Data contoh mesti nam
   sama: lorong n+4 = rumah lorong n). Susunan: semua bracket dahulu, tapak khemah kedua terakhir, lorong balapan
   paling akhir. Cara sama (tekan 3 rumah, ke-4 automatik, "Simpan & papar di TV"); disimpan dalam UNDIAN.khas;
   dipapar di TV, Info ibu bapa, web guru (info.undian) dan halaman 1 PDF. Jumlah cabutan = bilangan acara bracket + 2.
+  Paparan TV mod undian = 3 LAPISAN (permintaan Sir Akmal, jangan kecilkan semua kad dalam satu skrin): 1 menunggu cabut undi
+  (yang sedang diundi dahulu, lebihan "+N lagi menunggu"), 2 baru dicabut (4 terkini), 3 sudah dicabut lebih awal bergerak
+  perlahan kanan → kiri. Kad Tapak khemah sebelum cabutan papar notis: kedudukan khemah mempengaruhi kedudukan perbarisan
+  dan tempat duduk rumah sukan.
 
 ## Belum diputuskan
 Lihat senarai terkini dalam perbualan / README. Senarai acara 2027, peraturan, rekod sekolah,
