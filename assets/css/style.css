@@ -821,7 +821,8 @@ details[open] > .ev-body, details[open] > ul { animation: view-masuk .25s ease-o
 @media (min-width: 760px) {
   .wrap { max-width: 760px; padding: 0 24px; }
   .hero-tajuk { font-size: 42px; }
-  #jadual-list .ev-list, #cari-hasil { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; align-items: start; }
+  #cari-hasil { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; align-items: start; }
+  #jadual-list .ev-list { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 16px; align-items: stretch; }
   #info-full { columns: 2; column-gap: 18px; }
   #info-full > .card { break-inside: avoid; display: inline-block; width: 100%; margin: 0 0 18px; }
   .tabbar { max-width: 560px; }
@@ -1387,7 +1388,11 @@ body.mod-tv .tv-br .br-m-k { font-size: .8rem; }
 
 /* ===== Jadual: tajuk hari (pra-acara / hari sukan) ===== */
 .ev-hari { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 18px 4px 6px; font-size: 15px; font-weight: 800; color: var(--ink, #1a1a2e); }
-.ev-hari:first-child { margin-top: 4px; }
+.ev-hari-blok:first-child .ev-hari { margin-top: 4px; }
+#jadual-list .ev-hari { margin: 26px 0 12px; padding: 0 2px 8px; border-bottom: 2px solid rgba(15,40,90,.12); font-size: 17px; }
+.ev-hari small { margin-left: auto; font-size: 12.5px; font-weight: 600; color: var(--muted); }
+#jadual-list .ev { display: flex; flex-direction: column; min-width: 0; }
+#jadual-list .ev-title { min-width: 0; }
 .ev-hari span { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: rgba(0,0,0,.06); text-transform: uppercase; letter-spacing: .03em; }
 .ev-hari em { font-style: normal; font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 999px; background: #FF4D6A; color: #fff; }
 
@@ -1401,7 +1406,8 @@ body.mod-tv .tv-br .br-m-k { font-size: .8rem; }
 .rek-nota span { display: inline-block; margin-left: 2px; }
 .rek-nota.pecah { color: #7A4800; font-weight: 600; }
 .ev-rekod { padding: 0 14px 10px; }
-.ev-rekod .rek-nota { margin-top: 0; }
+.ev-rekod .rek-nota { margin-top: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ev-rekod .rek-nota span { display: inline; margin-left: 4px; }
 .pd-nama small.pd-rekod { color: #7A4800; font-weight: 700; }
 .tk-rekod-teks { margin: 4px 0 2px; font-size: 12.5px; font-weight: 700; color: #7A4800; }
 .tk-rekod-teks s { font-weight: 400; color: var(--muted); }

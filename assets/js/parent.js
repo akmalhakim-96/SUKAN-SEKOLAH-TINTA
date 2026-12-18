@@ -762,18 +762,19 @@
     }).sort(S.ikutMasa);
     if (!list.length) { S.lembut($('#jadual-list'), '<p class="empty">' + (hanyaKeputusan ? 'Belum ada keputusan untuk pilihan ini.' : 'Tiada acara.') + '</p>'); return; }
     var hariSemua = list.map(S.hariAcara).filter(function (h, i, arr) { return arr.indexOf(h) === i; });
-    var kumpul = hariSemua.length > 1 || (hariSemua[0] && hariSemua[0] !== (DATA.info || {}).tarikhISO), hariLepas = null;
-    S.lembut($('#jadual-list'), '<div class="ev-list">' + list.map(function (a) {
-      var h = S.hariAcara(a), tajukHari = '';
-      if (kumpul && h !== hariLepas) {
-        hariLepas = h;
-        var sesi = list.filter(function (x) { return S.hariAcara(x) === h; }).map(function (x) { return x.sesi; }).filter(Boolean);
-        tajukHari = '<h3 class="ev-hari">' + (h ? esc(S.tarikhPapar(h)) : 'Hari Sukan · tarikh akan dimaklumkan') +
+    var kumpul = hariSemua.length > 1 || (hariSemua[0] && hariSemua[0] !== (DATA.info || {}).tarikhISO);
+    // Satu bahagian setiap hari: tajuk penuh lebar, kemudian grid kad ikut masa
+    S.lembut($('#jadual-list'), hariSemua.map(function (h) {
+      var hari = list.filter(function (x) { return S.hariAcara(x) === h; });
+      var tajuk = '';
+      if (kumpul) {
+        var sesi = hari.map(function (x) { return x.sesi; }).filter(Boolean);
+        tajuk = '<h3 class="ev-hari">' + (h ? esc(S.tarikhPapar(h)) : 'Hari Sukan · tarikh akan dimaklumkan') +
           (sesi.length && sesi.every(function (x) { return x === sesi[0]; }) ? '<span>' + esc(sesi[0]) + '</span>' : '') +
-          (h === S.hariIni() ? '<em>Hari ini</em>' : '') + '</h3>';
+          (h === S.hariIni() ? '<em>Hari ini</em>' : '') + '<small>' + hari.length + ' acara</small></h3>';
       }
-      return tajukHari + kad(a);
-    }).join('') + '</div>');
+      return '<section class="ev-hari-blok">' + tajuk + '<div class="ev-list">' + hari.map(kad).join('') + '</div></section>';
+    }).join(''));
     function kad(a) {
       var kepala = S.masaHTML(a.masa) +
         '<div class="ev-title"><strong>' + esc(S.tajukAcara(a)) + '</strong><span>' + esc(S.subAcara(a)) + '</span></div>';
