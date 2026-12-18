@@ -27,10 +27,7 @@
   }
 
   // ---------- UTAMA ----------
-  function renderLive() {
-    S.lembut($('#live'), liveHTML());
-    document.body.classList.toggle('ada-live', !!(DATA && DATA.acara.some(function (a) { return a.status === 'berlangsung'; })));
-  }
+  function renderLive() { S.lembut($('#live'), liveHTML()); }
   // ---------- Bracket pra-acara (kalah mati) ----------
   function bracketAktif() {
     // Sedang berlangsung dahulu; kemudian yang sudah bermula tetapi belum ada juara
@@ -111,8 +108,72 @@
       '<span>Mahu telefon berbunyi bila anak anda dipanggil?</span><b>Pasang notifikasi</b></button>';
   }
 
+  /* Kedudukan sejak lawatan terakhir: papan markah mula dari kedudukan LAMA (yang ibu bapa lihat kali lepas)
+     lalu meluncur ke TERKINI; setiap rumah ada lencana ▲▼ + "dulu #n" dan "+mata". */
+  var KUNCI_LAWAT = 'sukan_lawatan_v1', lawatMula = false, lawatBeza = null;
+  function bacaLawat() { try { var s = JSON.parse(localStorage.getItem(KUNCI_LAWAT)); return s && s.rumah && s.rumah.length ? s : null; } catch (e) { return null; } }
+  function simpanLawat() {
+    try { localStorage.setItem(KUNCI_LAWAT, JSON.stringify({ t: Date.now(), rumah: DATA.rumah.map(function (r) { return { id: r.id, mata: r.mata, kedudukan: r.kedudukan }; }) })); } catch (e) { /* abaikan */ }
+  }
+  function sudahLama(t) {
+    var m = Math.max(1, Math.round((Date.now() - t) / 60000));
+    return m < 60 ? m + ' minit' : m < 1440 ? Math.round(m / 60) + ' jam' : Math.round(m / 1440) + ' hari';
+  }
+  function bezaLawat(lama) {
+    var peta = {}, ada = false, rows = DATA.rumah.map(function (r) {
+      var l = lama.rumah.filter(function (x) { return x.id === r.id; })[0];
+      if (!l) return { id: r.id, mata: r.mata, kedudukan: r.kedudukan };
+      if (l.mata !== r.mata || l.kedudukan !== r.kedudukan) ada = true;
+      peta[r.id] = { dulu: l.kedudukan, kini: r.kedudukan, mata: r.mata - l.mata };
+      return { id: r.id, mata: l.mata, kedudukan: l.kedudukan };
+    });
+    return ada ? { t: lama.t, rows: rows, rumah: peta } : null;
+  }
+  function lencanaLawat() {
+    var sb = $('#scoreboard'), nota = $('#sb-lawat');
+    if (!lawatBeza) { nota.hidden = true; return; }
+    Object.keys(lawatBeza.rumah).forEach(function (id) {
+      var b = lawatBeza.rumah[id], nm = sb.querySelector('[data-id="' + id + '"] .sb-name');
+      if (!nm || nm.querySelector('.sb-ubah')) return;
+      var naik = b.dulu - b.kini, teks = [];
+      if (naik > 0) teks.push('▲ ' + naik); else if (naik < 0) teks.push('▼ ' + Math.abs(naik));
+      if (b.mata) teks.push('+' + b.mata);
+      if (!teks.length) return;
+      var e = document.createElement('em');
+      e.className = 'sb-ubah ' + (naik > 0 ? 'naik' : naik < 0 ? 'turun' : 'sama');
+      e.textContent = teks.join(' · ') + (naik ? ' · dulu #' + b.dulu : '');
+      nm.appendChild(e);
+    });
+    nota.hidden = false;
+    nota.innerHTML = 'Perubahan sejak anda lawat <b>' + esc(sudahLama(lawatBeza.t)) + ' lalu</b> <button type="button" class="sb-lawat-tutup" data-lawat-tutup>Tutup</button>';
+  }
+  document.addEventListener('click', function (e) {
+    if (e.target.closest && e.target.closest('[data-lawat-tutup]')) {
+      lawatBeza = null; $('#sb-lawat').hidden = true;
+      S.$$('#scoreboard .sb-ubah').forEach(function (x) { x.style.display = 'none'; });
+    }
+  });
+  function papanLawat() {
+    var sb = $('#scoreboard');
+    if (!lawatMula) {
+      lawatMula = true;
+      var lama = bacaLawat(); lawatBeza = lama ? bezaLawat(lama) : null;
+      if (lawatBeza && S.GERAK) {
+        var html = S.papanMarkahHTML(lawatBeza.rows);
+        sb.innerHTML = html; sb.__sb = html;
+        var nota = $('#sb-lawat'); nota.hidden = false; nota.textContent = 'Kedudukan terakhir anda lihat… bergerak ke kedudukan terkini';
+        setTimeout(function () { S.tukarAnimasi(sb, S.papanMarkahHTML(DATA.rumah)); setTimeout(lencanaLawat, 1700); }, 1100);
+        simpanLawat();
+        return;
+      }
+    }
+    S.tukarAnimasi(sb, S.papanMarkahHTML(DATA.rumah));
+    lencanaLawat();
+    simpanLawat();
+  }
+
   function renderPapanMarkah() {
-    S.tukarAnimasi($('#scoreboard'), S.papanMarkahHTML(DATA.rumah));
+    papanLawat();
     S.$$('#scoreboard .sb-row').forEach(function (li) {
       li.setAttribute('tabindex', '0'); li.setAttribute('role', 'button');
       li.setAttribute('aria-label', 'Butiran ' + S.namaRumah(li.getAttribute('data-id')));
@@ -144,6 +205,14 @@
   var IKON_PETA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="9.5" r="2.5" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
   function renderHero() {
     var i = DATA.info || {}, n = hariLagi(i.tarikhISO);
+    if (sudahMula()) {   // hari sukan: banner besar diganti kad ringkas di bawah
+      S.lembut($('#hero'), '');
+      S.lembut($('#info-mini'), '<div class="card"><div class="card-head"><h2>Info ringkas</h2><a href="#info" class="updated">Info lanjut</a></div>' +
+        '<dl class="facts"><div><dt>Tarikh</dt><dd>' + (i.tarikh ? esc(i.tarikh) : BELUM) + '</dd></div>' +
+        '<div><dt>Lokasi</dt><dd>' + (i.lokasi ? esc(i.lokasi) : BELUM) + '</dd></div></dl>' +
+        (butangPeta(i) ? '<div class="mt">' + butangPeta(i) + '</div>' : '') + '</div>');
+      return;
+    }
     S.lembut($('#info-mini'), '');
     var detik = n == null ? '' : (n > 0 ? '<div class="hero-detik"><strong data-kira="' + n + '">' + n + '</strong><span>hari lagi</span></div>'
       : (n === 0 ? '<div class="hero-detik hari-ini"><strong>Hari ini!</strong></div>' : ''));
