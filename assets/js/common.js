@@ -72,9 +72,11 @@
   var tarikhUtama = '';
   function setTarikhUtama(iso) { tarikhUtama = iso || ''; }
   function hariAcara(a) { return (a && a.tarikhISO) || tarikhUtama || ''; }
+  /* '8:30' / '14:00' → minit (banding nombor, bukan teks: '11:30' selepas '8:30') */
+  function minit(t) { var m = String(t || '').match(/(\d{1,2}):(\d{2})/); return m ? (+m[1]) * 60 + (+m[2]) : 9999; }
   function ikutMasa(a, b) {
     return String(hariAcara(a) || '9999').localeCompare(String(hariAcara(b) || '9999')) ||
-      String(a.masa || '99').localeCompare(String(b.masa || '99')) || (a.no - b.no);
+      minit(a.masa) - minit(b.masa) || (a.no - b.no);
   }
   var HARI_MS = ['Ahad', 'Isnin', 'Selasa', 'Rabu', 'Khamis', 'Jumaat', 'Sabtu'];
   var BULAN_MS = ['Januari', 'Februari', 'Mac', 'April', 'Mei', 'Jun', 'Julai', 'Ogos', 'September', 'Oktober', 'November', 'Disember'];
