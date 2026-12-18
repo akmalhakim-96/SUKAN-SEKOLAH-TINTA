@@ -79,6 +79,10 @@ token Telegram. Semua dalam Apps Script Script Properties. Data contoh mesti nam
 - Laman RATA (permintaan Sir Akmal: "tak nak kotak-kotak, terus dengan background macam web profesional"):
   ibu bapa & guru body.laman-rata. Kepala + banner + status acara = satu jalur biru penuh lebar (.pentas);
   bahagian lain tanpa kad, dipisah garis halus. Kotak kekal hanya untuk Sila bersedia, kad anak, butang. Admin kekal kad.
+- Laman Utama ibu bapa v3 (permintaan Sir Akmal, ikut mockup): GELAP moden + kaca (hanya tab Utama; tab lain kekal cerah).
+  Hero "The 4 Jewels" sentiasa dipapar (tarikh/masa/lokasi). Tiada acara berlangsung: kad status ringkas, papan markah besar.
+  Acara berlangsung (body.ada-live): kad "Sedang berlangsung" besar, papan markah | pingat | galeri 3 lajur di komputer.
+  Telefon menegak, tab 2 lajur, komputer 2-3 lajur. Baris papan markah warna ikut kedudukan (sama seperti TV).
 - Rekod sekolah (permintaan Sir Akmal): diambil dari PDF keputusan 2026 (yang bertanda NEW SR) ke tab REKOD
   Sheet Admin (nama sebenar dalam Sheet sahaja, BUKAN dalam repo). Info papar rekod sahaja. Keputusan yang pecah
   rekod lama ditanda "🏅 Rekod baharu sekolah" + rekod lama dicoret + baris Telegram. Padanan ikut nama acara +

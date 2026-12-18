@@ -27,7 +27,10 @@
   }
 
   // ---------- UTAMA ----------
-  function renderLive() { S.lembut($('#live'), liveHTML()); }
+  function renderLive() {
+    S.lembut($('#live'), liveHTML());
+    document.body.classList.toggle('ada-live', !!(DATA && DATA.acara.some(function (a) { return a.status === 'berlangsung'; })));
+  }
   // ---------- Bracket pra-acara (kalah mati) ----------
   function bracketAktif() {
     // Sedang berlangsung dahulu; kemudian yang sudah bermula tetapi belum ada juara
@@ -141,14 +144,6 @@
   var IKON_PETA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="9.5" r="2.5" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
   function renderHero() {
     var i = DATA.info || {}, n = hariLagi(i.tarikhISO);
-    if (sudahMula()) {   // hari sukan: banner besar diganti kad ringkas di bawah
-      S.lembut($('#hero'), '');
-      S.lembut($('#info-mini'), '<div class="card"><div class="card-head"><h2>Info ringkas</h2><a href="#info" class="updated">Info lanjut</a></div>' +
-        '<dl class="facts"><div><dt>Tarikh</dt><dd>' + (i.tarikh ? esc(i.tarikh) : BELUM) + '</dd></div>' +
-        '<div><dt>Lokasi</dt><dd>' + (i.lokasi ? esc(i.lokasi) : BELUM) + '</dd></div></dl>' +
-        (butangPeta(i) ? '<div class="mt">' + butangPeta(i) + '</div>' : '') + '</div>');
-      return;
-    }
     S.lembut($('#info-mini'), '');
     var detik = n == null ? '' : (n > 0 ? '<div class="hero-detik"><strong data-kira="' + n + '">' + n + '</strong><span>hari lagi</span></div>'
       : (n === 0 ? '<div class="hero-detik hari-ini"><strong>Hari ini!</strong></div>' : ''));
