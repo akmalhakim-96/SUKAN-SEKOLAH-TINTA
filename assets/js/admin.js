@@ -544,7 +544,8 @@
     var html = '<div class="card adm-tv"><div><h2>Paparan TV / projektor</h2><p class="note">Papan markah besar untuk skrin di padang. Dikemas kini sendiri, mata naik turun beranimasi.</p></div>' +
       '<button type="button" class="btn btn-dark" data-buka-tv><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 21h8M12 17v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Buka paparan TV</button></div>';
     html += '<div class="card"><div class="card-head"><h2>Papan Markah</h2><span class="updated">' + esc(S.jamKemaskini(DATA.dikemaskini)) + '</span></div>' +
-      '<ol class="scoreboard">' + S.papanMarkahHTML(DATA.rumah) + '</ol>' +
+      '<div class="sb-kepala" aria-hidden="true"><span>Rumah</span><span class="sb-pg"><i title="Emas">🥇</i><i title="Perak">🥈</i><i title="Gangsa">🥉</i></span><span>Mata</span></div><ol class="scoreboard sb-pingat">' + S.papanMarkahHTML(DATA.rumah, DATA.acara) + '</ol>' +
+      '<p class="note sb-notis">ℹ Kedudukan rumah sukan ditentukan oleh jumlah mata terkumpul, bukan bilangan pingat.</p>' +
       '<p class="note">Mata RASMI sahaja (sama seperti paparan ibu bapa)' +
       (DATA.sementara ? '. ' + DATA.sementara + ' keputusan menunggu kelulusan belum dikira.' : '.') + '</p></div>';
 

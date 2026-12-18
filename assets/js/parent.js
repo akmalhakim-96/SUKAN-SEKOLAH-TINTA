@@ -312,7 +312,7 @@
         '<div class="tv-alat"><button type="button" class="btn btn-ghost btn-sm" data-tv-galeri>Galeri</button>' +
         '<button type="button" class="btn btn-sm tv-penuh" data-skrin-penuh><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Skrin penuh</span></button>' +
         '<a class="btn btn-ghost btn-sm" href="admin.html">Keluar</a></div></div>' +
-        '<div class="tv-grid"><section class="tv-kad tv-papan"><h2>Papan Markah</h2><div class="tv-umum" id="tv-umum" aria-live="polite"></div><ol class="scoreboard" id="tv-sb"></ol></section>' +
+        '<div class="tv-grid"><section class="tv-kad tv-papan"><h2>Papan Markah</h2><div class="tv-umum" id="tv-umum" aria-live="polite"></div><div class="sb-kepala tv-kepala" aria-hidden="true"><span>Rumah</span><span class="sb-pg"><i title="Emas">🥇</i><i title="Perak">🥈</i><i title="Gangsa">🥉</i></span><span>Mata</span></div><ol class="scoreboard" id="tv-sb"></ol></section>' +
         '<section class="tv-panggung" id="tv-panggung" aria-live="polite"></section>' +
         '<div class="tv-sisi"><div id="tv-bracket"></div><div id="tv-live"></div><section class="tv-kad"><h2>Kedudukan Pingat</h2><div id="tv-pingat"></div></section>' +
         '<section class="tv-kad"><h2>Keputusan Terkini</h2><div id="tv-terkini"></div></section></div></div>' +
@@ -376,7 +376,7 @@
     var lama = tvMata;
     tvMata = {};
     DATA.rumah.forEach(function (r) { tvMata[r.id] = r.mata; });
-    S.tukarAnimasi(sb, S.papanMarkahHTML(DATA.rumah));
+    S.tukarAnimasi(sb, S.papanMarkahHTML(DATA.rumah, DATA.acara));
     if (lama) DATA.rumah.forEach(function (r) {
       var beza = r.mata - (lama[r.id] || 0), li = sb.querySelector('[data-id="' + r.id + '"] .sb-pts');
       if (!beza || !li) return;
