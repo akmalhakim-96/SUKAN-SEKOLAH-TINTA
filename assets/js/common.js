@@ -94,7 +94,10 @@
       ? '<span class="pill pill-sementara">Sementara</span>'
       : '<span class="pill pill-rasmi">Rasmi</span>';
   }
-  function papanMarkahHTML(rows) {
+  // acara (pilihan): tambah lajur kiraan pingat Emas/Perak/Gangsa (web ibu bapa)
+  function papanMarkahHTML(rows, acara) {
+    var pg = null;
+    if (acara) { pg = {}; kiraPingat(acara).forEach(function (x) { pg[x.id] = x; }); }
     rows = (rows || []).slice().sort(function (a, b) { return a.kedudukan - b.kedudukan; });
     var max = Math.max.apply(null, rows.map(function (r) { return r.mata; }).concat([1]));
     var belum = rows.every(function (r) { return !r.mata; });   // sebelum keputusan pertama: tiada "1,1,1,1"
@@ -105,6 +108,10 @@
           : '<span class="sb-pos" data-pos="' + esc(r.kedudukan) + '" aria-label="Kedudukan ' + r.kedudukan + '">' + r.kedudukan + '</span>') +
         '<img class="sb-logo" src="' + h.logo + '" alt="">' +
         '<div class="sb-name"><strong>' + h.permata + '</strong><span>Rumah ' + h.warna + '</span></div>' +
+        (pg ? '<div class="sb-pg">' + PINGAT.map(function (g) {
+          var n = (pg[r.id] || {})[g[0]] || 0;
+          return '<span class="sb-pg-' + g[0] + '" aria-label="' + g[1] + ' ' + n + '">' + n + '</span>';
+        }).join('') + '</div>' : '') +
         '<div class="sb-pts"><strong data-kira="' + esc(r.mata) + '">' + esc(r.mata) + '</strong><span>mata</span></div>' +
         '<div class="sb-bar" aria-hidden="true"><i style="width:' + Math.round(Math.max(0, r.mata) / max * 100) + '%"></i></div></li>';
     }).join('');

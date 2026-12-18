@@ -2162,3 +2162,34 @@ body.mod-tv .tv-umum-isi { padding: 1vh 1.2vw; }
   font-size: max(13px, min(1vw, 1.9vh)); line-height: 1.35; }
 .ud-khemah-b .ud-notis b { font-size: .8em; letter-spacing: .14em; text-transform: uppercase; color: #FFD83D; }
 .ud-khemah-b .ud-khas { margin: 0; }
+
+/* ---------- Papan markah ibu bapa: lajur pingat + warna ikut kedudukan (permintaan Sir Akmal) ---------- */
+.sb-pingat .sb-row, .sb-kepala { grid-template-columns: 28px 38px minmax(0, 1fr) 84px 60px; gap: 6px 8px; }
+.sb-pingat .sb-row { padding: 10px 12px; }
+.sb-pingat .sb-logo { width: 38px; height: 38px; }
+.sb-pingat .sb-pos { width: 28px; height: 28px; font-size: 14px; }
+.sb-pingat .sb-name strong { font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sb-pingat .sb-name span { font-size: 12px; }
+.sb-pingat .sb-pts strong { font-size: 26px; }
+.sb-pg { display: grid; grid-template-columns: repeat(3, 1fr); text-align: center; font-family: var(--font-head);
+  font-weight: 800; font-size: 17px; font-variant-numeric: tabular-nums; color: var(--brand-ink); }
+.sb-kepala { display: grid; padding: 0 12px 4px; font-size: 10.5px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .03em; }
+.sb-kepala span:first-child { grid-column: 1 / 4; }
+.sb-kepala .sb-pg { grid-column: 4; font-size: 17px; } .sb-kepala i { font-style: normal; }
+.sb-kepala span:last-child { grid-column: 5; text-align: right; }
+body .sb-pingat .sb-row[data-rank] { transition: background .8s ease, box-shadow .8s ease; }
+body .sb-pingat .sb-row[data-rank="1"] { background: linear-gradient(120deg, #FFF6D2, #F5D66E 55%, #E2B43A); box-shadow: inset 0 0 0 1.5px #E7C255, 0 10px 22px -16px #B88A10; }
+body .sb-pingat .sb-row[data-rank="2"] { background: linear-gradient(120deg, #FAFBFD, #DDE2EA 55%, #BCC4D0); box-shadow: inset 0 0 0 1.5px #C9D0DB; }
+body .sb-pingat .sb-row[data-rank="3"] { background: linear-gradient(120deg, #FDEBDB, #EBBE96 55%, #D29A69); box-shadow: inset 0 0 0 1.5px #D9A77C; }
+body .sb-pingat .sb-row[data-rank="1"] .sb-bar, body .sb-pingat .sb-row[data-rank="2"] .sb-bar, body .sb-pingat .sb-row[data-rank="3"] .sb-bar { background: rgba(255,255,255,.55); }
+.sb-notis { margin-top: 10px; }
+@media (min-width: 1024px) {
+  .sb-pingat .sb-row, .sb-kepala { grid-template-columns: 36px 52px minmax(0, 1fr) 132px 80px; gap: 6px 12px; }
+  .sb-pingat .sb-row { padding: 14px 18px; } .sb-kepala { padding: 0 18px 4px; }
+  .sb-pingat .sb-logo { width: 52px; height: 52px; }
+  .sb-pingat .sb-pos { width: 34px; height: 34px; font-size: 16px; }
+  .sb-pingat .sb-name strong { font-size: 21px; }
+  .sb-pingat .sb-pts strong { font-size: 34px; }
+  .sb-pg { font-size: 21px; }
+}
+@media (prefers-reduced-motion: reduce) { body .sb-pingat .sb-row[data-rank] { transition: none; } }

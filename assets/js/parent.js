@@ -168,20 +168,20 @@
   function papanLawat() {
     var sb = $('#scoreboard');
     if (!sb.__awal) { sb.__awal = true; sb.classList.add('sb-awal'); setTimeout(function () { sb.classList.remove('sb-awal'); }, 1800); }
-    if (DATA.__cache) { S.tukarAnimasi(sb, S.papanMarkahHTML(DATA.rumah)); return; }   // data simpanan: paparan segera, bukan "lawatan"
+    if (DATA.__cache) { S.tukarAnimasi(sb, S.papanMarkahHTML(DATA.rumah, DATA.acara)); return; }   // data simpanan: paparan segera, bukan "lawatan"
     if (!lawatMula) {
       lawatMula = true;
       var lama = bacaLawat(); lawatBeza = lama ? bezaLawat(lama) : null;
       if (lawatBeza && S.GERAK) {
-        var html = S.papanMarkahHTML(lawatBeza.rows);
+        var html = S.papanMarkahHTML(lawatBeza.rows, DATA.acara);
         sb.innerHTML = html; sb.__sb = html;
         var nota = $('#sb-lawat'); nota.hidden = false; nota.textContent = 'Kedudukan terakhir anda lihat… bergerak ke kedudukan terkini';
-        setTimeout(function () { S.tukarAnimasi(sb, S.papanMarkahHTML(DATA.rumah)); setTimeout(lencanaLawat, 1700); }, 1100);
+        setTimeout(function () { S.tukarAnimasi(sb, S.papanMarkahHTML(DATA.rumah, DATA.acara)); setTimeout(lencanaLawat, 1700); }, 1100);
         simpanLawat();
         return;
       }
     }
-    S.tukarAnimasi(sb, S.papanMarkahHTML(DATA.rumah));
+    S.tukarAnimasi(sb, S.papanMarkahHTML(DATA.rumah, DATA.acara));
     lencanaLawat();
     simpanLawat();
   }
