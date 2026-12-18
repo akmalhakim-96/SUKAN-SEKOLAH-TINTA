@@ -1924,8 +1924,50 @@ body.mod-tv:fullscreen .tv-undi .tv-penuh, :fullscreen .tv-undi .tv-penuh { disp
 .ud-p { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
 .ud-s { min-width: 0; }
 .ud-s b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#ud-grid[style*="--kol: 4"] .ud-s, #ud-grid[style*="--kol:4"] .ud-s { font-size: max(12px, min(.9vw, 2vh)); padding: 0 .5vw; gap: .4vw; letter-spacing: 0; }
-#ud-grid[style*="--kol: 4"] .ud-s img, #ud-grid[style*="--kol:4"] .ud-s img { width: min(1.7vw, 3.4vh); height: min(1.7vw, 3.4vh); min-width: 18px; min-height: 18px; }
+
+/* TV undian: susun atur kad kemas (tiada isi terpotong/bertindih).
+   Baris 1: kategori + status · baris 2: nama acara · kemudian slot ikut tinggi yang tinggal. */
+.tv-undi .ud-grid { gap: 1.8vh 1.2vw; }
+.tv-undi .ud-kad { display: flex; flex-direction: column; gap: 0; padding: 1.7vh 1.1vw 1.8vh; border-radius: 22px; }
+.tv-undi .ud-kad.aktif { transform: none; }
+.tv-undi .ud-kad-k { display: flex; align-items: center; justify-content: space-between; gap: .6vw; min-height: max(22px, 2.6vh); }
+.tv-undi .ud-kad-k small { margin: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: max(11px, min(.8vw, 1.5vh)); font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #A9B6DA; }
+.tv-undi .ud-tag { padding: .45vh .6vw; }
+.tv-undi .ud-kad-t { display: block; flex: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  margin: .4vh 0 .6vh; font-family: var(--font-head); font-size: max(16px, min(1.3vw, 2.4vh)); line-height: 1.15; color: #fff; }
+.tv-undi .ud-kad-t.panjang { font-size: max(14px, min(1.08vw, 2vh)); }
+.tv-undi .ud-sa-b { flex: 1 0 auto; min-height: 0; display: flex; flex-direction: column; justify-content: flex-end; gap: .45vh; }
+.tv-undi .ud-sa-b + .ud-sa-b { margin-top: .7vh; }
+.tv-undi .ud-sa { margin: 0; font-size: max(10px, min(.68vw, 1.25vh)); letter-spacing: .14em; color: #A9B6DA; line-height: 1.2; }
+.tv-undi .ud-p { flex: none; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: .5vw; }
+.tv-undi .ud-s { box-sizing: border-box; height: clamp(28px, 3.8vh, 60px); min-height: 0; max-height: none; border-radius: 14px; overflow: hidden; white-space: nowrap; }
+.tv-undi .ud-s.tunggu { font-size: max(11px, min(.75vw, 1.4vh)); letter-spacing: .06em; padding: 0 .4vw; }
+.tv-undi .ud-khas { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: space-evenly; gap: .5vh; margin-top: .3vh; }
+.tv-undi .ud-kb { grid-template-columns: max-content minmax(0, 1fr); gap: .7vw; }
+.tv-undi .ud-kb > span { line-height: 1.2; white-space: nowrap; font-size: max(11px, min(.85vw, 1.6vh)); }
+.tv-undi .ud-kb .ud-s { height: clamp(26px, 3.4vh, 48px); max-height: none; }
+/* Grid padat (4 lajur ke atas): nama rumah mengecil, tidak terpotong */
+.ud-grid.padat .ud-p { gap: .35vw; }
+.ud-grid.padat .ud-s { font-size: max(12px, min(.78vw, 1.5vh)); padding: 0 .4vw; gap: .35vw; letter-spacing: 0; border-radius: 12px; }
+.ud-grid.padat .ud-s img { width: min(1.15vw, 2.2vh); height: min(1.15vw, 2.2vh); min-width: 16px; min-height: 16px; }
+.ud-grid.padat .ud-s.tunggu { font-size: max(10px, min(.58vw, 1.1vh)); letter-spacing: .02em; padding: 0 .25vw; }
+.ud-grid.padat .ud-s.kosong { font-size: max(15px, min(1.2vw, 2.2vh)); }
+.ud-grid.padat .ud-p > span { font-size: max(11px, min(.75vw, 1.35vh)); }
+/* Grid lapang (3 lajur ke bawah): kad besar, slot & tajuk ikut besar */
+.ud-grid:not(.padat) .ud-kad-t, .ud-grid:not(.padat) .ud-kad-t.panjang { font-size: max(20px, min(1.9vw, 3.4vh)); }
+.ud-grid:not(.padat) .ud-sa-b { justify-content: center; }
+.ud-grid:not(.padat) .ud-sa { font-size: max(11px, min(.8vw, 1.5vh)); }
+.ud-grid:not(.padat) .ud-s { height: clamp(40px, 7vh, 96px); font-size: max(16px, min(1.6vw, 3vh)); }
+.ud-grid:not(.padat) .ud-s.tunggu { font-size: max(12px, min(1vw, 1.8vh)); }
+.ud-grid:not(.padat) .ud-kb .ud-s { height: clamp(32px, 5.5vh, 80px); }
+@media (max-width: 1500px), (max-height: 860px) {
+  .tv-undi .ud-kad { padding: 1.3vh .9vw 1.4vh; }
+  .tv-undi .ud-s { height: clamp(24px, 3.6vh, 60px); }
+  .ud-grid.padat .ud-s { font-size: 11px; padding: 0 .3vw; gap: 4px; }
+  .ud-grid.padat .ud-s img { width: 14px; height: 14px; min-width: 14px; min-height: 14px; }
+  .ud-grid.padat .ud-p > span { font-size: 10px; }
+}
 
 /* Laman /pilih: popup pilih Web rasmi / Guru / Admin (untuk guru & urus setia) */
 .laman-pilih .pilih-latar { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; align-items: center; justify-content: center;

@@ -500,11 +500,13 @@
     var list = udSenaraiTV(st), grid = $('#ud-grid');
     if (!grid) return;
     var kunci = list.map(function (a) { return a.no; }).join(',');
-    var n = list.length, kol = n <= 2 ? n || 1 : n <= 4 ? 2 : n <= 6 ? 3 : 4;
+    // Kad muat satu skrin TV tanpa terpotong: maksimum 3 baris sehingga 15 kad
+    var n = list.length, kol = n <= 2 ? n || 1 : n <= 4 ? 2 : n <= 6 ? 3 : n <= 8 ? 4 : n <= 15 ? 5 : 6;
     if (kunci !== udSenaraiKunci) {
       udSenaraiKunci = kunci; udKad = {};
       grid.style.setProperty('--kol', kol);
       grid.style.setProperty('--baris', Math.max(1, Math.ceil(n / kol)));
+      grid.classList.toggle('padat', kol >= 4);
       grid.innerHTML = list.map(function (a, i) { return '<section class="ud-kad" id="ud-kad-' + esc(a.no) + '" style="--i:' + i + '"></section>'; }).join('') ||
         '<p class="ud-kosong">Tiada acara untuk diundi.</p>';
     }
@@ -515,8 +517,9 @@
       jum += 4; isi += Math.min(4, sl.length);
       if (a.khas) {
         var kb = baru && baru.khas === a.no;
-        var hk = '<div class="ud-kad-k"><div><strong>' + a.khas.ikon + ' ' + esc(a.khas.nama) + '</strong><small>' + (a.no === 'LORONG' ? 'Lorong 5–8 ikut 1–4' : 'Cabutan umum') + '</small></div>' +
-          '<span class="ud-tag ' + (penuh ? 'siap">✓ Siap' : aktif ? 'kini"><i></i>Sedang diundi' : 'belum">Belum') + '</span></div><div class="ud-khas">' +
+        var hk = '<div class="ud-kad-k"><small>' + (a.no === 'LORONG' ? 'Lorong 5–8 ikut 1–4' : 'Cabutan umum') + '</small>' +
+          '<span class="ud-tag ' + (penuh ? 'siap">✓ Siap' : aktif ? 'kini"><i></i>Sedang diundi' : 'belum">Belum') + '</span></div>' +
+          '<strong class="ud-kad-t">' + a.khas.ikon + ' ' + esc(a.khas.nama) + '</strong><div class="ud-khas">' +
           [0, 1, 2, 3].map(function (i) {
             var r = sl[i], lab = '<span>' + esc(a.khas.label(i)) + '</span>';
             if (!r) return '<div class="ud-kb">' + lab + '<div class="ud-s' + (aktif ? ' tunggu' : ' kosong') + '">' + (aktif ? 'Cabut undi…' : '?') + '</div></div>';
@@ -535,10 +538,12 @@
         var h = S.rumah(r), anim = baru && baru.no === a.no && (baru.serentak || i === baru.i || (baru.auto && i === 3));
         return '<div class="ud-s isi' + (anim ? ' ud-baru' + (baru.auto && i === 3 ? ' ud-auto' : '') : '') + '" style="' + S.hv(r) + (anim && baru.serentak ? ';animation-delay:' + (i * 0.18) + 's' : '') + '"><img src="' + h.logo + '" alt=""><b>' + esc(h.permata) + '</b></div>';
       };
-      var html = '<div class="ud-kad-k"><div><strong>' + esc(a.nama + (a.jantina === 'L' ? ' Lelaki' : a.jantina === 'P' ? ' Perempuan' : '')) + '</strong><small>' + esc(S.katPendek(a.kategori)) + '</small></div>' +
+      var tajukUd = a.nama + (a.jantina === 'L' ? ' Lelaki' : a.jantina === 'P' ? ' Perempuan' : '');
+      var html = '<div class="ud-kad-k"><small>' + esc(S.katPendek(a.kategori)) + '</small>' +
         '<span class="ud-tag ' + (penuh ? 'siap">✓ Siap' : aktif ? 'kini"><i></i>Sedang diundi' : 'belum">Belum') + '</span></div>' +
-        '<p class="ud-sa">Separuh akhir 1</p><div class="ud-p">' + slot(0) + '<span>lwn</span>' + slot(1) + '</div>' +
-        '<p class="ud-sa">Separuh akhir 2</p><div class="ud-p">' + slot(2) + '<span>lwn</span>' + slot(3) + '</div>';
+        '<strong class="ud-kad-t' + (tajukUd.length > 18 ? ' panjang' : '') + '" title="' + esc(tajukUd) + '">' + esc(tajukUd) + '</strong>' +
+        '<div class="ud-sa-b"><p class="ud-sa">Separuh akhir 1</p><div class="ud-p">' + slot(0) + '<span>lwn</span>' + slot(1) + '</div></div>' +
+        '<div class="ud-sa-b"><p class="ud-sa">Separuh akhir 2</p><div class="ud-p">' + slot(2) + '<span>lwn</span>' + slot(3) + '</div></div>';
       var kad = $('#ud-kad-' + a.no);
       if (!kad) return;
       kad.className = 'ud-kad' + (aktif ? ' aktif' : '') + (penuh ? ' siap' : '') + (penuh && baru && baru.no === a.no ? ' ud-lengkap' : '');
