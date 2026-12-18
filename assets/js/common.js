@@ -10,7 +10,8 @@
   };
   var URUTAN_RUMAH = ['BIRU', 'KUNING', 'MERAH', 'HIJAU'];
   var KAT = { LT: 'LT', A: 'Kategori A · Tahun 1–2', B: 'Kategori B · Tahun 3–4', C: 'Kategori C · Tahun 5–6', D: 'Kategori D · Menengah', TERBUKA: 'Semua rumah' };
-  var KAT_PENDEK = { LT: 'LT', A: 'Kat. A', B: 'Kat. B', C: 'Kat. C', D: 'Kat. D', TERBUKA: 'Terbuka' };
+  var KAT_PENDEK = { LT: 'LT', A: 'Kategori A', B: 'Kategori B', C: 'Kategori C', D: 'Kategori D', TERBUKA: 'Terbuka' };
+  var JAN_PENDEK = { L: '(L)', P: '(P)', C: '(C)' };
   var JAN = { L: 'Lelaki', P: 'Perempuan', C: 'Campuran' };
 
   function $(s, el) { return (el || document).querySelector(s); }
@@ -63,7 +64,7 @@
     return l.length === 1 ? (KAT[l[0]] || l[0]) : katPendek(k);
   }
   function katAda(k, x) { return katSenarai(k).indexOf(x) >= 0; }
-  function tajukAcara(a) { return a.jenis === 'perbarisan' ? a.nama : (a.nama + ' ' + (JAN[a.jantina] || '')).trim(); }
+  function tajukAcara(a) { return a.jenis === 'perbarisan' ? a.nama : (a.nama + ' ' + (JAN_PENDEK[a.jantina] || '')).trim(); }
   function subAcara(a) {
     return [katNama(a.kategori), a.jenis !== 'perbarisan' && a.no != null ? 'Acara ' + a.no : ''].filter(Boolean).join(' · ');
   }
