@@ -1947,26 +1947,66 @@ body.mod-tv:fullscreen .tv-undi .tv-penuh, :fullscreen .tv-undi .tv-penuh { disp
 .tv-undi .ud-kb { grid-template-columns: max-content minmax(0, 1fr); gap: .7vw; }
 .tv-undi .ud-kb > span { line-height: 1.2; white-space: nowrap; font-size: max(11px, min(.85vw, 1.6vh)); }
 .tv-undi .ud-kb .ud-s { height: clamp(26px, 3.4vh, 48px); max-height: none; }
-/* Grid padat (4 lajur ke atas): nama rumah mengecil, tidak terpotong */
-.ud-grid.padat .ud-p { gap: .35vw; }
-.ud-grid.padat .ud-s { font-size: max(12px, min(.78vw, 1.5vh)); padding: 0 .4vw; gap: .35vw; letter-spacing: 0; border-radius: 12px; }
-.ud-grid.padat .ud-s img { width: min(1.15vw, 2.2vh); height: min(1.15vw, 2.2vh); min-width: 16px; min-height: 16px; }
-.ud-grid.padat .ud-s.tunggu { font-size: max(10px, min(.58vw, 1.1vh)); letter-spacing: .02em; padding: 0 .25vw; }
-.ud-grid.padat .ud-s.kosong { font-size: max(15px, min(1.2vw, 2.2vh)); }
-.ud-grid.padat .ud-p > span { font-size: max(11px, min(.75vw, 1.35vh)); }
-/* Grid lapang (3 lajur ke bawah): kad besar, slot & tajuk ikut besar */
-.ud-grid:not(.padat) .ud-kad-t, .ud-grid:not(.padat) .ud-kad-t.panjang { font-size: max(20px, min(1.9vw, 3.4vh)); }
-.ud-grid:not(.padat) .ud-sa-b { justify-content: center; }
-.ud-grid:not(.padat) .ud-sa { font-size: max(11px, min(.8vw, 1.5vh)); }
-.ud-grid:not(.padat) .ud-s { height: clamp(40px, 7vh, 96px); font-size: max(16px, min(1.6vw, 3vh)); }
-.ud-grid:not(.padat) .ud-s.tunggu { font-size: max(12px, min(1vw, 1.8vh)); }
-.ud-grid:not(.padat) .ud-kb .ud-s { height: clamp(32px, 5.5vh, 80px); }
+/* TV undian 3 lapisan: 1 menunggu cabut undi · 2 baru dicabut · 3 sudah dicabut (bergerak kanan → kiri) */
+.ud-lapis { flex: 1; min-height: 0; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1.2fr) minmax(0, 1fr) auto; gap: 1.4vh; }
+.ud-lap { min-height: 0; min-width: 0; display: flex; flex-direction: column; gap: .7vh; }
+.ud-lap-t { display: flex; align-items: center; gap: .6vw; margin: 0; font-family: inherit; font-size: max(12px, min(.85vw, 1.6vh)); font-weight: 800;
+  letter-spacing: .16em; text-transform: uppercase; color: #DDE5FF; }
+.ud-lap-t i { width: 10px; height: 10px; border-radius: 50%; background: #FFD83D; box-shadow: 0 0 12px #FFD83D; }
+.ud-lap-2 .ud-lap-t i { background: #7CFFB2; box-shadow: 0 0 12px #7CFFB2; }
+.ud-lap-3 .ud-lap-t i { background: #7FB2FF; box-shadow: 0 0 12px #7FB2FF; }
+.ud-lap-t small { margin-left: .4vw; padding: .3vh .6vw; border-radius: 999px; background: rgba(255,255,255,.1); color: #A9B6DA; letter-spacing: .08em; font-size: .9em; }
+.ud-lap-t small:empty { display: none; }
+.ud-baris { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.2vw; }
+.ud-baris > .ud-kad { min-height: 0; animation: udMasuk .8s cubic-bezier(.22,1,.36,1) backwards; }
+.ud-lap-kosong { grid-column: 1 / -1; margin: 0; display: grid; place-items: center; height: 100%; min-height: 8vh; border-radius: 22px; border: 2px dashed rgba(255,255,255,.12);
+  color: #8C9AC4; font-size: max(14px, min(1.1vw, 2vh)); font-weight: 700; }
+.tv-undi .ud-lapis .ud-s { height: clamp(28px, 4.4vh, 64px); font-size: max(13px, min(1.05vw, 2vh)); padding: 0 .6vw; gap: .5vw; letter-spacing: 0; border-radius: 12px; }
+.tv-undi .ud-lapis .ud-s img { width: min(1.5vw, 2.8vh); height: min(1.5vw, 2.8vh); min-width: 16px; min-height: 16px; }
+.tv-undi .ud-lapis .ud-s.kosong { font-size: max(16px, min(1.3vw, 2.4vh)); }
+.tv-undi .ud-lapis .ud-s.tunggu { font-size: max(11px, min(.78vw, 1.45vh)); letter-spacing: .06em; }
+.tv-undi .ud-lapis .ud-p > span { font-size: max(11px, min(.8vw, 1.45vh)); }
+.tv-undi .ud-lapis .ud-kb .ud-s { height: auto; min-height: 0; flex: 1; align-self: stretch; }
+.tv-undi .ud-lapis .ud-khas { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: .6vh .6vw; }
+.tv-undi .ud-lapis .ud-kb { display: flex; flex-direction: column; align-items: stretch; gap: .3vh; min-height: 0; }
+.tv-undi .ud-lapis .ud-kb > span { font-size: max(10px, min(.7vw, 1.3vh)); letter-spacing: .08em; text-transform: uppercase; }
+.ud-lap-2 .ud-s { height: clamp(26px, 3.8vh, 56px) !important; }
+.ud-notis { margin: .2vh 0 .6vh; padding: .6vh .7vw; border-radius: 12px; background: rgba(255,216,61,.14); border: 1px solid rgba(255,216,61,.45);
+  color: #FFE680; font-weight: 700; font-size: max(11px, min(.8vw, 1.5vh)); line-height: 1.3; }
+.ud-kad.aktif .ud-notis { animation: udNafas 2s ease-in-out infinite; }
+/* Kad "+N lagi menunggu" */
+.ud-lagi { min-height: 0; overflow: hidden; display: flex; flex-direction: column; gap: .5vh; padding: 1.7vh 1.1vw; border-radius: 22px;
+  border: 2px dashed rgba(255,255,255,.16); background: rgba(255,255,255,.03); color: #A9B6DA; }
+.ud-lagi > b { font-family: var(--font-head); font-size: max(28px, min(2.6vw, 4.6vh)); color: #fff; line-height: 1; }
+.ud-lagi > span { font-weight: 800; letter-spacing: .12em; text-transform: uppercase; font-size: max(11px, min(.75vw, 1.4vh)); }
+.ud-lagi ul { list-style: none; margin: .6vh 0 0; padding: 0; display: grid; gap: .45vh; font-size: max(12px, min(.85vw, 1.6vh)); font-weight: 700; color: #DDE5FF; }
+.ud-lagi li { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ud-lagi li small { color: #8C9AC4; font-weight: 600; }
+/* Lapisan 3: jalur bergerak perlahan */
+.ud-jalur { height: max(120px, 17vh); overflow: hidden; position: relative;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent); mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent); }
+.ud-jalur .ud-lap-kosong { min-height: 0; }
+.ud-trek { display: flex; width: max-content; height: 100%; animation: udJalan var(--saat, 60s) linear infinite; }
+@keyframes udJalan { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+.ud-mini { flex: none; width: max(260px, 21vw); height: 100%; margin-right: 1.2vw; box-sizing: border-box; display: flex; flex-direction: column; justify-content: space-between; gap: .6vh;
+  padding: 1.4vh 1vw; border-radius: 18px; background: linear-gradient(160deg, rgba(255,255,255,.08), rgba(255,255,255,.03)); border: 1px solid rgba(124,255,178,.22); }
+.ud-m-k { display: flex; align-items: baseline; justify-content: space-between; gap: .6vw; min-width: 0; }
+.ud-m-k strong { font-family: var(--font-head); font-size: max(15px, min(1.1vw, 2vh)); color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.ud-m-k small { flex: none; color: #A9B6DA; font-weight: 800; font-size: max(10px, min(.7vw, 1.3vh)); letter-spacing: .08em; text-transform: uppercase; }
+.ud-m-p { display: grid; grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: .4vw; }
+.ud-m-p > span, .ud-m-khas span { color: #8C9AC4; font-weight: 800; font-size: max(10px, min(.68vw, 1.25vh)); letter-spacing: .06em; }
+.ud-m-p > i { font-style: normal; color: #8C9AC4; font-weight: 700; font-size: max(10px, min(.7vw, 1.3vh)); }
+.ud-m-r { display: flex; align-items: center; gap: .35vw; min-width: 0; padding: .55vh .45vw; border-radius: 9px; color: #fff; font-family: var(--font-head); font-weight: 900;
+  font-size: max(11px, min(.82vw, 1.55vh)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  background: linear-gradient(100deg, color-mix(in srgb, var(--h-main) 60%, transparent), color-mix(in srgb, var(--h-main) 20%, transparent)); }
+.ud-m-r img { width: max(14px, min(1vw, 1.9vh)); height: max(14px, min(1vw, 1.9vh)); flex: none; }
+.ud-m-khas { display: grid; grid-template-columns: 1fr 1fr; gap: .4vh .5vw; }
+.ud-m-khas > div { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: .35vw; }
+@media (prefers-reduced-motion: reduce) { .ud-trek { animation: none; } .ud-jalur { overflow-x: auto; } .ud-baris > .ud-kad { animation: none; } }
 @media (max-width: 1500px), (max-height: 860px) {
-  .tv-undi .ud-kad { padding: 1.3vh .9vw 1.4vh; }
-  .tv-undi .ud-s { height: clamp(24px, 3.6vh, 60px); }
-  .ud-grid.padat .ud-s { font-size: 11px; padding: 0 .3vw; gap: 4px; }
-  .ud-grid.padat .ud-s img { width: 14px; height: 14px; min-width: 14px; min-height: 14px; }
-  .ud-grid.padat .ud-p > span { font-size: 10px; }
+  .tv-undi .ud-kad { padding: 1.2vh .9vw 1.3vh; }
+  .tv-undi .ud-lapis .ud-s { font-size: 12px; padding: 0 .4vw; gap: 4px; }
+  .tv-undi .ud-lapis .ud-s img { width: 15px; height: 15px; min-width: 15px; min-height: 15px; }
 }
 
 /* Laman /pilih: popup pilih Web rasmi / Guru / Admin (untuk guru & urus setia) */
@@ -2107,3 +2147,16 @@ body.mod-tv .tv-umum-isi { padding: 1vh 1.2vw; }
 }
 .pentas-isi > .aksi-utama { padding-top: 4px; }
 .pentas-isi:has(> #hero:empty) > .aksi-utama { margin-top: 18px; }
+/* TV undian 3 lapisan: langkah di kaki lebih nipis supaya kad lebih besar */
+.tv-undi .ud-kaki div { padding: .7vh .9vw; font-size: max(12px, min(.8vw, 1.5vh)); border-radius: 14px; }
+.tv-undi .ud-kaki b { width: max(22px, 1.5vw); height: max(22px, 1.5vw); font-size: max(11px, .8vw); }
+.ud-lap-2 .ud-sa-b { gap: .3vh; }
+.ud-lap-2 .ud-sa-b + .ud-sa-b { margin-top: .4vh; }
+.ud-lap-2 .ud-kad-t { margin: .2vh 0 .3vh; }
+/* Kad tapak khemah sebelum cabutan: 2 lajur, notis di kiri (permintaan Sir Akmal) */
+.ud-baris > .ud-kad.ud-luas { grid-column: span 2; }
+.ud-khemah-b { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 1vw; margin-top: .4vh; }
+.ud-khemah-b .ud-notis { margin: 0; display: flex; flex-direction: column; justify-content: center; gap: .6vh; padding: 1vh 1vw;
+  font-size: max(13px, min(1vw, 1.9vh)); line-height: 1.35; }
+.ud-khemah-b .ud-notis b { font-size: .8em; letter-spacing: .14em; text-transform: uppercase; color: #FFD83D; }
+.ud-khemah-b .ud-khas { margin: 0; }
