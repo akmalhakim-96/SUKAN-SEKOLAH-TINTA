@@ -50,6 +50,15 @@
     if (!h || h === S.hariIni()) return m;
     return S.tarikhPapar(h, true) + (m ? ' · ' + m : '');
   }
+  // "DODGEBALL (P)" — jantina ringkas (L)/(P)/(C); kategori pada baris bawah ("Kategori B")
+  function namaPendek(a) {
+    if (a.jenis === 'perbarisan') return a.nama;
+    return a.nama + ({ L: ' (L)', P: ' (P)', C: ' (C)' }[a.jantina] || '');
+  }
+  function katPenuh(a) {
+    if (a.jenis === 'perbarisan') return '';
+    return S.katPendek(a.kategori).replace(/Kat\. /g, 'Kategori ');
+  }
   function liveHTML() {
     var list = DATA.acara.slice().sort(S.ikutMasa);
     var now = list.filter(function (a) { return a.status === 'berlangsung'; });
@@ -58,26 +67,29 @@
     var akhir = -1;
     list.forEach(function (a, i) { if (a.status !== 'akan' || (a.keputusan && a.keputusan.length)) akhir = i; });
     var next = list.filter(function (a, i) { return i > akhir && a.status === 'akan'; }).slice(0, 3);
-    var html;
+    var html, hari0;
     if (now.length) {
       html = '<div class="card live"><span class="live-label"><span class="dot" aria-hidden="true"></span>Sedang berlangsung</span>' +
         now.map(function (a) {
           return '<p class="live-now">' + esc(S.tajukAcara(a)) + '</p><p class="live-sub">' + esc(S.subAcara(a)) + '</p>';
         }).join('');
-    } else if (next.length && !list.some(function (a) { return a.status === 'selesai'; })) {
-      html = '<div class="card live"><span class="live-label">Belum bermula</span>' +
-        '<p class="live-now">Acara pertama' + (bilaAcara(next[0]) ? ' ' + esc(bilaAcara(next[0])) : '') + '</p><p class="live-sub">' + esc(S.tajukAcara(next[0])) + '</p>';
-      next = next.slice(1);
     } else if (!next.length) {
       html = '<div class="card live done"><span class="live-label">Tamat</span><p class="live-now">Semua acara telah selesai</p><p class="live-sub">Terima kasih kerana bersama kami.</p>';
     } else {
-      html = '<div class="card live"><span class="live-label">Rehat seketika</span><p class="live-now">Acara seterusnya' + (bilaAcara(next[0]) ? ' ' + esc(bilaAcara(next[0])) : '') + '</p>' +
-        '<p class="live-sub">' + esc(S.tajukAcara(next[0])) + ' · ' + esc(S.katPendek(next[0].kategori)) + '</p>';
+      // Kad ringkas: label kecil, nama acara besar, tarikh+masa dalam pil kuning.
+      var pertama = !list.some(function (a) { return a.status === 'selesai'; });
+      var bila0 = bilaAcara(next[0]);
+      hari0 = S.hariAcara(next[0]);
+      html = '<div class="card live"><span class="live-label">' + (pertama ? 'Belum bermula · Acara pertama' : 'Rehat · Acara seterusnya') + '</span>' +
+        '<p class="live-now">' + esc(namaPendek(next[0])) + '</p>' +
+        (katPenuh(next[0]) ? '<p class="live-sub">' + esc(katPenuh(next[0])) + '</p>' : '') +
+        (bila0 ? '<span class="live-bila">' + esc(bila0) + '</span>' : '');
       next = next.slice(1);
     }
     if (next.length) {
       html += '<div class="live-next"><span class="live-next-label">Seterusnya</span><ul>' + next.map(function (a) {
-        return '<li><time>' + (bilaAcara(a) ? esc(bilaAcara(a)) : 'Acara ' + a.no) + '</time><span>' + esc(S.tajukAcara(a)) + ' · ' + esc(S.katPendek(a.kategori)) + '</span></li>';
+        var t = (hari0 !== undefined && S.hariAcara(a) === hari0 && a.masa) ? S.masaPapar(a.masa) : bilaAcara(a);
+        return '<li><time>' + (t ? esc(t) : 'Acara ' + a.no) + '</time><span>' + esc(namaPendek(a)) + (katPenuh(a) ? '<small>' + esc(katPenuh(a)) + '</small>' : '') + '</span></li>';
       }).join('') + '</ul></div>';
     }
     return html + '</div>' + kadSedia(list);
