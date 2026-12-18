@@ -2202,3 +2202,21 @@ body.mod-tv .tv-papan .sb-row .sb-pg { color: #fff; font-size: max(20px, min(2.6
 body.mod-tv.tv-fokus .tv-papan .sb-row, body.mod-tv.tv-fokus .tv-kepala { grid-template-columns: 2.2vw 3.6vw minmax(0, 1fr) 9vw 6vw; }
 body.mod-tv.tv-fokus .tv-kepala { padding: 0 1vw .3vh; }
 body.mod-tv.tv-fokus .tv-papan .sb-row .sb-pg { font-size: max(15px, 1.6vw); }
+
+/* ---------- Info penting (halaman guru) ---------- */
+.gi-senarai { list-style: none; margin: 0; padding: 0; }
+.gi-senarai > li { display: grid; grid-template-columns: 28px 1fr; gap: 10px; padding: 12px 0; border-top: 1px solid var(--line); }
+.gi-senarai > li:first-child { border-top: 0; padding-top: 4px; }
+.gi-ikon { font-size: 20px; line-height: 1.2; }
+.gi-senarai strong { display: block; font-size: 15px; }
+.gi-senarai .sub { display: block; font-size: 13px; color: var(--muted); margin-top: 2px; }
+.gi-besar { color: var(--bad-ink); }
+.gi-kurang { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.gi-kurang li { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 14px; }
+.gi-pingat { display: block; font-size: 15px; margin-top: 4px; font-weight: 600; }
+.gi-ingat { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 6px 0 0; font-size: 14px; }
+.gi-ingat dt { color: var(--muted); }
+.gi-ingat dd { margin: 0; font-weight: 600; }
+.gi-ingat em { font-weight: 400; color: var(--muted); }
+.btn-wa { display: flex; justify-content: center; margin-top: 12px; background: #25D366; color: #fff; box-shadow: 0 6px 16px -10px #128C7E; }
+.btn-wa:hover, .btn-wa:active { background: #1EBE5A; color: #fff; }

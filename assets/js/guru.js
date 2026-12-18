@@ -161,6 +161,46 @@
     }).catch(function () { /* cuba lagi kemudian */ });
   }
 
+  // ---------- Info penting untuk guru (tetapan admin › Tetapan › Info untuk guru) ----------
+  var WA_URUS_SETIA = 'https://wa.link/u0ponx';
+  function kadInfoGuru(id, ahli, acaraKuota) {
+    var info = DATA.info || {}, h = S.rumah(id), bar = [];
+    function baris(ikon, tajuk, isi) {
+      return '<li><span class="gi-ikon" aria-hidden="true">' + ikon + '</span><div><strong>' + tajuk + '</strong>' + isi + '</div></li>';
+    }
+    // 1. Pendaftaran ditutup
+    if (info.tutupDaftar) {
+      var m = info.tutupDaftar.split('-'), t = new Date(+m[0], +m[1] - 1, +m[2]), k = new Date();
+      var hari = Math.round((t - new Date(k.getFullYear(), k.getMonth(), k.getDate())) / 864e5);
+      var tajuk = hari > 0 ? 'Pendaftaran ditutup dalam <b class="gi-besar">' + hari + ' hari</b>'
+        : (hari === 0 ? 'Pendaftaran ditutup <b class="gi-besar">hari ini</b>' : 'Pendaftaran sudah ditutup');
+      bar.push(baris('⏳', tajuk, '<span class="sub">' + esc(S.tarikhPapar(info.tutupDaftar)) + '</span>'));
+    }
+    // 2. Acara belum cukup kuota
+    var kurang = acaraKuota.map(function (a) {
+      return { a: a, n: ahli.filter(function (x) { return x.acara.indexOf(a.no) >= 0; }).length };
+    }).filter(function (o) { return o.n < o.a.kuota; });
+    bar.push(baris('📋', kurang.length ? kurang.length + ' acara belum cukup kuota' : 'Semua acara cukup kuota',
+      kurang.length ? '<ul class="gi-kurang">' + kurang.slice(0, 3).map(function (o) {
+        return '<li><span>' + esc(S.tajukAcara(o.a)) + ' · ' + esc(S.katPendek(o.a.kategori)) + '</span><span class="pill pill-bad">' + o.n + '/' + o.a.kuota + '</span></li>';
+      }).join('') + '</ul>' + (kurang.length > 3 ? '<span class="sub">+' + (kurang.length - 3) + ' lagi dalam senarai "Acara & kuota" di bawah</span>' : '')
+        : '<span class="sub">Tiada acara yang kurang atlet.</span>'));
+    // 5. Markah rumah
+    var r = (DATA.rumah || []).filter(function (x) { return x.id === id; })[0];
+    var pg = S.kiraPingat(DATA.acara).filter(function (x) { return x.id === id; })[0] || { emas: 0, perak: 0, gangsa: 0 };
+    bar.push(baris('🏆', r ? 'Kedudukan ke-' + r.kedudukan + ' · ' + r.mata + ' mata' : 'Markah rumah',
+      '<span class="gi-pingat">🥇 ' + pg.emas + ' &nbsp; 🥈 ' + pg.perak + ' &nbsp; 🥉 ' + pg.gangsa + '</span>'));
+    // 6. Peringatan hari sukan
+    var kh = info.undian && info.undian.khemah, no = kh ? kh.indexOf(id) : -1;
+    var pakaian = (info.pakaian || {})[id];
+    bar.push(baris('📣', 'Peringatan hari sukan', '<dl class="gi-ingat">' +
+      '<dt>Masa berkumpul</dt><dd>' + (info.masaKumpul ? esc(info.masaKumpul) : '<em>Belum ditetapkan</em>') + '</dd>' +
+      '<dt>Tapak khemah</dt><dd>' + (no >= 0 ? 'Khemah ' + (no + 1) : '<em>Selepas cabutan</em>') + '</dd>' +
+      '<dt>Pakaian</dt><dd>' + (pakaian ? esc(pakaian) : '<em>Belum ditetapkan</em>') + '</dd></dl>'));
+    return '<div class="card g-info"><h2 class="mb-s">Info penting · Rumah ' + esc(h.warna) + '</h2><ul class="gi-senarai">' + bar.join('') + '</ul>' +
+      '<a class="btn btn-wa" href="' + WA_URUS_SETIA + '" target="_blank" rel="noopener">💬 Hubungi urus setia (WhatsApp)</a></div>';
+  }
+
   // ---------- Papan pemuka rumah ----------
   function renderGuru() {
     var id = guru.rumah, h = S.rumah(id), ahli = guru.ahli || [];
@@ -187,6 +227,7 @@
         ? '<a class="btn btn-dark g-sheet" href="' + esc(guru.sheetUrl) + '" target="_blank" rel="noopener">Buka Google Sheet rumah ' + h.warna + '</a>'
         : (API.demo ? '<button type="button" class="btn btn-dark g-sheet" disabled>Buka Google Sheet (mod contoh)</button>' : '')) +
       '<p class="note">Daftar atau tukar peserta dalam Google Sheet rumah ' + h.warna + '. Nama disemak secara automatik dan paparan ini dikemas kini.</p></div>';
+    html += kadInfoGuru(id, ahli, acaraKuota);
     html += '<div id="g-amaran"></div>';
 
     html += '<div class="card"><h2 class="mb-s">Ahli rumah</h2>' +
