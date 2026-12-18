@@ -28,7 +28,8 @@
 
   function simpan() {
     try {
-      var s = { tetapanMata: DEMO.tetapanMata, acara: {}, bracket: DEMO.bracket };
+      var s = { tetapanMata: DEMO.tetapanMata, acara: {}, bracket: DEMO.bracket,
+        infoGuru: { tutupDaftar: DEMO.info.tutupDaftar || null, masaKumpul: DEMO.info.masaKumpul || null, pakaian: DEMO.info.pakaian } };
       DEMO.acara.forEach(function (a) {
         s.acara[a.no] = { status: a.status, keputusan: a.keputusan, status_keputusan: a.status_keputusan, dikunci: !!a.dikunci, dihantar: a.dihantar || null, mulaPada: a.mulaPada || null };
       });
@@ -42,6 +43,7 @@
       if (!s) return;
       if (s.tetapanMata) DEMO.tetapanMata = s.tetapanMata;
       if (s.bracket) DEMO.bracket = s.bracket;
+      if (s.infoGuru) { DEMO.info.tutupDaftar = s.infoGuru.tutupDaftar; DEMO.info.masaKumpul = s.infoGuru.masaKumpul; if (s.infoGuru.pakaian) DEMO.info.pakaian = s.infoGuru.pakaian; }
       DEMO.acara.forEach(function (a) {
         var o = s.acara && s.acara[a.no];
         if (!o) return;
@@ -442,6 +444,14 @@
       DEMO.tetapanMata = t; simpan();
       return Promise.resolve({ ok: true, mesej: 'Nilai mata dikemas kini. Semua markah dikira semula.' });
     },
+    infoGuru: function (kod, o) {
+      if (!semakAdmin(kod)) return gagal('Kod admin tidak sah.');
+      if (o.tutupDaftar && !/^\d{4}-\d{2}-\d{2}$/.test(o.tutupDaftar)) return gagal('Tarikh tutup pendaftaran tidak sah.');
+      DEMO.info.tutupDaftar = o.tutupDaftar || null; DEMO.info.masaKumpul = o.masaKumpul || null;
+      DEMO.info.pakaian = { BIRU: o.pakaian.BIRU || null, KUNING: o.pakaian.KUNING || null, MERAH: o.pakaian.MERAH || null, HIJAU: o.pakaian.HIJAU || null };
+      simpan();
+      return Promise.resolve({ ok: true, mesej: 'Info untuk guru disimpan.' });
+    },
     kodStatus: function (kod) {
       if (!semakAdmin(kod)) return gagal('Kod admin tidak sah.');
       var k = DEMO.kodSet || { BIRU: true, KUNING: true, MERAH: true, HIJAU: true, UNDIAN: true };
@@ -504,6 +514,7 @@
     keputusan: function (kod, no, baris, godMaster) { return post({ action: 'keputusan', kod: kod, no: no, keputusan: baris, godMaster: godMaster || '' }); },
     padamKeputusan: function (kod, no, godMaster) { return post({ action: 'padamKeputusan', kod: kod, no: no, godMaster: godMaster || '' }); },
     perbarisan: function (kod, godMaster, markah) { return post({ action: 'perbarisan', kod: kod, godMaster: godMaster, markah: markah }); },
+    infoGuru: function (kod, o) { return post({ action: 'infoGuru', kod: kod, info: o }); },
     kodStatus: function (kod) { return post({ action: 'kodStatus', kod: kod }); },
     tetapKod: function (kod, godMaster, baru) { return post({ action: 'tetapKod', kod: kod, godMaster: godMaster, kodBaru: baru }); },
     tetapanMata: function (kod, godMaster, t) { return post({ action: 'tetapanMata', kod: kod, godMaster: godMaster, tetapan: t }); },

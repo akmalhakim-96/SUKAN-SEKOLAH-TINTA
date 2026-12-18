@@ -826,7 +826,15 @@
       }).join('') + '</div>';
     }
     var asas = location.href.replace(/[^/]*$/, '');
-    var html = '<div class="card"><h2 class="mb-s">Nilai mata</h2><p class="note mb">Bila diubah, semua markah dikira semula.</p><form id="tetapan-form">' +
+    var inf = DATA.info || {}, pk = inf.pakaian || {};
+    var html = '<div class="card"><h2 class="mb-s">Info untuk guru</h2><p class="note mb">Dipapar di halaman guru rumah. Kosongkan untuk sembunyi.</p><form id="info-guru-form">' +
+      '<div class="mata-row two"><label><span>Tarikh tutup pendaftaran</span><input type="date" name="tutup" value="' + esc(inf.tutupDaftar || '') + '"></label>' +
+      '<label><span>Masa berkumpul (hari sukan)</span><input type="text" name="kumpul" maxlength="200" placeholder="cth. 7:00 pagi" value="' + esc(inf.masaKumpul || '') + '"></label></div>' +
+      '<p class="lbl">Pakaian setiap rumah</p><div class="mata-row two">' + S.URUTAN_RUMAH.map(function (r) {
+        return '<label><span>Rumah ' + esc(S.rumah(r).warna) + '</span><input type="text" name="pk' + r + '" maxlength="200" value="' + esc(pk[r] || '') + '"></label>';
+      }).join('') + '</div>' +
+      '<button type="submit" class="btn btn-dark mt">Simpan info guru</button></form></div>';
+    html += '<div class="card"><h2 class="mb-s">Nilai mata</h2><p class="note mb">Bila diubah, semua markah dikira semula.</p><form id="tetapan-form">' +
       '<p class="lbl">Acara individu</p>' + inputs('ind', t.individu) +
       '<p class="lbl">Acara berpasukan</p>' + inputs('ber', t.berpasukan) +
       '<div class="mata-row two"><label><span>Markah penuh perbarisan</span><input type="number" min="1" name="penuh" value="' + esc(t.perbarisanPenuh || 200) + '" required></label>' +
@@ -978,6 +986,12 @@
       var gm = f.elements['god-kod'] ? f.elements['god-kod'].value : $('#god-kod').value;
       API.tetapKod(kod, gm, baru).then(function (r) {
         KOD_STATUS = r.kod || KOD_STATUS; setFlash('ok', r.mesej || 'Disimpan.'); render();
+      }).catch(function (er) { setFlash('bad', er.message); render(); });
+    } else if (f.id === 'info-guru-form') {
+      var pak = {};
+      S.URUTAN_RUMAH.forEach(function (r) { pak[r] = f.elements['pk' + r].value.trim(); });
+      API.infoGuru(kod, { tutupDaftar: f.elements.tutup.value, masaKumpul: f.elements.kumpul.value.trim(), pakaian: pak }).then(function (r) {
+        setFlash('ok', r.mesej || 'Disimpan.'); return muat().then(render);
       }).catch(function (er) { setFlash('bad', er.message); render(); });
     } else if (f.id === 'tetapan-form') {
       var n = function (x) { return Number(f.elements[x].value); };

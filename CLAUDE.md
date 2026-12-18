@@ -111,6 +111,10 @@ token Telegram. Semua dalam Apps Script Script Properties. Data contoh mesti nam
   (yang sedang diundi dahulu, lebihan "+N lagi menunggu"), 2 baru dicabut (4 terkini), 3 sudah dicabut lebih awal bergerak
   perlahan kanan → kiri. Kad Tapak khemah sebelum cabutan papar notis: kedudukan khemah mempengaruhi kedudukan perbarisan
   dan tempat duduk rumah sukan.
+- Info penting halaman guru (permintaan Sir Akmal): kad selepas kad rumah: kiraan hari tutup pendaftaran, acara belum cukup
+  kuota (3 dahulu, "+N lagi"), kedudukan/mata/pingat, peringatan hari sukan (masa berkumpul, tapak khemah dari cabutan,
+  pakaian rumah), butang WhatsApp urus setia (wa.link/u0ponx). Tarikh tutup, masa berkumpul & pakaian ditetapkan di
+  web admin › Tetapan › "Info untuk guru" (kod admin sahaja; disimpan tab INFO: TUTUP PENDAFTARAN, MASA BERKUMPUL, PAKAIAN <RUMAH>).
 
 ## Belum diputuskan
 Lihat senarai terkini dalam perbualan / README. Senarai acara 2027, peraturan, rekod sekolah,

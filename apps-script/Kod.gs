@@ -875,6 +875,7 @@ function doPost(e) {
       case 'padamKeputusan': semakAdmin_(b); return json_(padamKeputusan_(b));
       case 'perbarisan': semakAdmin_(b); return json_(perbarisan_(b));
       case 'tetapanMata': semakAdmin_(b); return json_(ubahTetapan_(b));
+      case 'infoGuru': semakAdmin_(b); return json_(ubahInfoGuru_(b));
       case 'kodStatus': semakAdmin_(b); return json_(kodStatus_());
       case 'tetapKod': semakAdmin_(b); return json_(tetapKod_(b));
       default: return json_({ ralat: 'Tindakan tidak dikenali.' });
@@ -1383,7 +1384,8 @@ function tarikhMelayu_(d) {
 function infoKosong_() {
   return { tarikh: null, tarikhISO: null, masa: null, lokasi: null, petaUrl: null, tema: null,
     pakaian: { BIRU: null, KUNING: null, MERAH: null, HIJAU: null }, ketua: { BIRU: null, KUNING: null, MERAH: null, HIJAU: null },
-    nota: [], penaja: [], sosial: {}, infopack: null, galeri: null, jawatankuasa: null };
+    nota: [], penaja: [], sosial: {}, infopack: null, galeri: null, jawatankuasa: null,
+    tutupDaftar: null, masaKumpul: null };
 }
 function info_() {
   const sh = tab_(TAB.INFO);
@@ -1407,6 +1409,12 @@ function info_() {
     else if (k.indexOf('PENAJA') === 0) info.penaja.push(val);
     else if (['FACEBOOK', 'INSTAGRAM', 'TIKTOK', 'YOUTUBE'].indexOf(k) >= 0) { if (pautan) info.sosial[k.toLowerCase()] = pautan; }
     else if (k.indexOf('KETUA ') === 0) { const h = k.slice(6).trim(); if (RUMAH.indexOf(h) >= 0) info.ketua[h] = val; }
+    else if (k === 'TUTUP PENDAFTARAN') {
+      // Tarikh tutup pendaftaran (web admin › Tetapan › Info untuk guru) → yyyy-MM-dd
+      if (r[1] instanceof Date) info.tutupDaftar = Utilities.formatDate(r[1], admin_().getSpreadsheetTimeZone(), 'yyyy-MM-dd');
+      else if (/^\d{4}-\d{2}-\d{2}$/.test(String(r[1]).trim())) info.tutupDaftar = String(r[1]).trim();
+    }
+    else if (k === 'MASA BERKUMPUL') info.masaKumpul = val;
     else if (k === 'MASA') info.masa = val;
     else if (k === 'LOKASI') info.lokasi = val;
     else if (k.indexOf('PETA') === 0) info.petaUrl = val;
@@ -1790,6 +1798,38 @@ function tetapKod_(b) {
   log_('ADMIN (web)', 'Tetapkan password (God Master)', Object.keys(baru).concat(undi ? ['UNDIAN'] : []).join(', '));
   const o = kodStatus_(); o.mesej = 'Password disimpan. Guru perlu log masuk semula dengan password baharu.';
   return o;
+}
+
+/**
+ * Web admin › Tetapan › "Info untuk guru": tarikh tutup pendaftaran, masa berkumpul dan pakaian
+ * setiap rumah. Disimpan dalam tab INFO (baris dicipta jika tiada). Kod admin sahaja (bukan God Master).
+ */
+function ubahInfoGuru_(b) {
+  const x = b.info || {};
+  const tarikh = String(x.tutupDaftar || '').trim();
+  if (tarikh && !/^\d{4}-\d{2}-\d{2}$/.test(tarikh)) throw ralat_('Tarikh tutup pendaftaran tidak sah.');
+  const teks = v => String(v == null ? '' : v).trim().slice(0, 200);
+  const nilai = { 'TUTUP PENDAFTARAN': tarikh, 'MASA BERKUMPUL': teks(x.masaKumpul) };
+  RUMAH.forEach(r => { nilai['PAKAIAN ' + r] = teks((x.pakaian || {})[r]); });
+  const lock = kunciKeputusan_();
+  if (!lock.tryLock(20000)) throw ralat_('Sistem sibuk. Cuba lagi.');
+  try {
+    const sh = tab_(TAB.INFO);
+    const v = sh.getLastRow() > 1 ? sh.getRange(2, 1, sh.getLastRow() - 1, 1).getValues() : [];
+    const baris = {};
+    v.forEach((r, i) => { if (r[0] !== '') baris[bersih_(r[0])] = i + 2; });
+    Object.keys(nilai).forEach(k => {
+      let val = nilai[k];
+      if (k === 'TUTUP PENDAFTARAN' && val) { const p = val.split('-').map(Number); val = new Date(p[0], p[1] - 1, p[2]); }
+      if (baris[k]) sh.getRange(baris[k], 2).setValue(val);
+      else if (val !== '') sh.appendRow([k, val]);
+    });
+    buangCache_();
+    log_('ADMIN (web)', 'Info untuk guru', 'Tutup pendaftaran ' + (tarikh || '-') + '; berkumpul ' + (nilai['MASA BERKUMPUL'] || '-'));
+    return { ok: true, mesej: 'Info untuk guru disimpan.' };
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 function ubahTetapan_(b) {
