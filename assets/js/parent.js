@@ -311,7 +311,6 @@
           '<section class="ud-lap ud-lap-1"><h3 class="ud-lap-t"><i></i>Menunggu cabut undi<small id="ud-l1-n"></small></h3><div class="ud-baris" id="ud-l1"></div></section>' +
           '<section class="ud-lap ud-lap-2"><h3 class="ud-lap-t"><i></i>Baru dicabut</h3><div class="ud-baris" id="ud-l2"></div></section>' +
           '<section class="ud-lap ud-lap-3"><h3 class="ud-lap-t"><i></i>Sudah dicabut</h3><div class="ud-jalur" id="ud-l3"></div></section></div>' +
-        '<div class="ud-kaki"><div><b>1</b>Wakil semua rumah cabut undi serentak di hadapan semua</div><div><b>2</b>Penyelaras masukkan keputusan cabutan di web admin</div><div><b>3</b>Keputusan didedahkan dan terus masuk ke slot di skrin ini</div><div><b>4</b>Slot penuh → bracket disimpan & keluar di web ibu bapa</div></div>' +
         '<div class="ud-dedah" id="ud-dedah" aria-live="assertive"></div></div>' +
         '<div class="tv-selang" id="tv-selang" hidden><div id="tv-slaid"></div><div class="tv-qr tv-qr-besar" id="tv-qr-selang" hidden></div></div>';
     }
