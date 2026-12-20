@@ -185,18 +185,23 @@
     simpanLawat();
   }
 
-  // Papan markah naik satu per satu (tempat 1 dahulu) bila mula dilihat, sekali setiap buka laman (permintaan Sir Akmal)
+  // Papan markah naik satu per satu (tempat 1 dahulu) setiap kali discroll masuk ke skrin (permintaan Sir Akmal)
   var naikDah = false;
   function naikSekali() {
     if (naikDah || !S.GERAK || !('IntersectionObserver' in window)) return;
     naikDah = true;
-    var sb = $('#scoreboard'); sb.classList.add('sb-tunggu');
-    var io = new IntersectionObserver(function (e) {
-      if (!e[0].isIntersecting) return;
-      io.disconnect(); sb.classList.remove('sb-tunggu'); sb.classList.add('sb-naik');
-      setTimeout(function () { sb.classList.remove('sb-naik'); }, 1800);
-    }, { threshold: 0.2 });
-    io.observe(sb);
+    var sb = $('#scoreboard'), mula = Date.now(), tm;
+    sb.classList.add('sb-tunggu');
+    new IntersectionObserver(function (e) {
+      var x = e[e.length - 1];
+      if (!x.isIntersecting) { clearTimeout(tm); sb.classList.remove('sb-naik'); sb.classList.add('sb-tunggu'); return; }
+      if (x.intersectionRatio < 0.3) return;
+      clearTimeout(tm);
+      tm = setTimeout(function () {   // baru buka laman: tunggu laman siap masuk supaya animasi jelas
+        sb.classList.remove('sb-tunggu'); sb.classList.add('sb-naik');
+        tm = setTimeout(function () { sb.classList.remove('sb-naik'); }, 2200);
+      }, Math.max(0, 900 - (Date.now() - mula)));
+    }, { threshold: [0, 0.3] }).observe(sb);
   }
 
   function renderPapanMarkah() {
