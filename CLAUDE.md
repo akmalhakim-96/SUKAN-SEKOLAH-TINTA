@@ -80,6 +80,7 @@ token Telegram. Semua dalam Apps Script Script Properties. Data contoh mesti nam
 - Laman utama ibu bapa terus papar (permintaan Sir Akmal: jangan keluar banner dahulu baru paparan utama): data kali lepas disimpan di localStorage `sukan_cache_v1` dan dipapar segera, rangka (skeleton) jika belum ada; banner ringkas (tanpa tajuk berulang); butang "Cari nama anak" (kuning berkilat/berdenyut) di sebelah "Info penting" di bawah banner (kad Cari anak asal dibuang); masuk berperingkat.
 - Kedudukan sejak lawatan terakhir (permintaan Sir Akmal): web ibu bapa simpan petikan kedudukan dalam localStorage `sukan_lawatan_v1`; bila dibuka semula papan markah mula dari kedudukan LAMA lalu meluncur ke TERKINI (FLIP) dengan lencana ▲▼ "dulu #n" + "+mata" dan nota "Sejak lawatan anda" (boleh Tutup). Lawatan pertama: tiada animasi. Reka bentuk gelap v3 dibatalkan; kekal laman rata terang.
 - Jalur atas ibu bapa (.pentas) bertukar warna lembut 4 rumah biru → merah → kuning → hijau (24 s, @property; permintaan Sir Akmal). Kepala .top ibu bapa biru gelap #0B1838.
+- Papan markah ibu bapa: bila mula dilihat (scroll), baris naik satu per satu, tempat 1 dahulu (sekali setiap buka laman; naikSekali parent.js).
 - Laman RATA (permintaan Sir Akmal: "tak nak kotak-kotak, terus dengan background macam web profesional"):
   ibu bapa & guru body.laman-rata. Kepala + banner + status acara = satu jalur biru penuh lebar (.pentas);
   bahagian lain tanpa kad, dipisah garis halus. Kotak kekal hanya untuk Sila bersedia, kad anak, butang. Admin kekal kad.

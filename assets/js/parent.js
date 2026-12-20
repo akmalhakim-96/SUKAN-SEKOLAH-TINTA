@@ -185,7 +185,22 @@
     simpanLawat();
   }
 
+  // Papan markah naik satu per satu (tempat 1 dahulu) bila mula dilihat, sekali setiap buka laman (permintaan Sir Akmal)
+  var naikDah = false;
+  function naikSekali() {
+    if (naikDah || !S.GERAK || !('IntersectionObserver' in window)) return;
+    naikDah = true;
+    var sb = $('#scoreboard'); sb.classList.add('sb-tunggu');
+    var io = new IntersectionObserver(function (e) {
+      if (!e[0].isIntersecting) return;
+      io.disconnect(); sb.classList.remove('sb-tunggu'); sb.classList.add('sb-naik');
+      setTimeout(function () { sb.classList.remove('sb-naik'); }, 1800);
+    }, { threshold: 0.2 });
+    io.observe(sb);
+  }
+
   function renderPapanMarkah() {
+    naikSekali();
     papanLawat();
     S.$$('#scoreboard .sb-row').forEach(function (li) {
       li.setAttribute('tabindex', '0'); li.setAttribute('role', 'button');
