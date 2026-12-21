@@ -305,7 +305,7 @@
       '<h3 class="rd-sub">Keputusan rumah ini</h3>' +
       (menang.length ? '<ul class="rd-senarai">' + menang.map(function (m) {
         return '<li><span class="pd-pos pd-' + esc(m.k.kedudukan) + '">' + esc(m.k.kedudukan) + '</span><div><strong>' + esc(S.tajukAcara(m.a)) + '</strong><span>' +
-          esc(S.katPendek(m.a.kategori)) + (m.a.jenis === 'individu' && m.k.nama ? ' · ' + esc(m.k.nama) : '') + '</span></div><b>+' + esc(m.k.mata) + '</b></li>';
+          esc(S.katPendek(m.a.kategori)) + (m.a.jenis === 'individu' && m.k.nama ? ' · ' + esc(m.k.nama) : '') + '</span></div>' + (m.a.tanpaMata ? '' : '<b>+' + esc(m.k.mata) + '</b>') + '</li>';
       }).join('') + '</ul>' : '<p class="placeholder pad">Belum ada keputusan.</p>') +
       '<button type="button" class="btn btn-dark rd-ok" data-tutup-rumah>Tutup</button>';
     if (!d.open) { if (d.showModal) d.showModal(); else d.setAttribute('open', ''); }
