@@ -125,6 +125,7 @@ token Telegram. Semua dalam Apps Script Script Properties. Data contoh mesti nam
   Ditolak → admin betulkan nama/kelas di master list → "Jana semula"; keputusan dipinda → sijil lama BATAL, perlu lulus semula.
   Ibu bapa: butang "Claim sijil" dalam kad anak (hasil carian) + notifikasi; tiada bahagian sijil berasingan. QR → `sijil?s=<token>` (sah/tidak sah).
   Reka bentuk sijil (assets/js/sijil.js): teks English, sporty, gambar ikut acara, warna ikut kedudukan, baris PAJSK kecil italic di bawah sekali.
+  Nama murid & pelulus JANGAN dikecilkan walaupun panjang (permintaan Sir Akmal): saiz sama pada semua sijil, pecah baris.
   Google Drive (permintaan Sir Akmal): sijil DIRILIS disimpan sebagai PDF dalam folder PERIBADI "Sijil Sukan 2027" (SIJIL_FOLDER) › subfolder ikut KELAS,
   dicipta hanya bila ada pemenang kelas itu (ibu bapa & guru: folder sendiri). PDF dilukis oleh pelayar Principal selepas lulus (atau bila admin › Sijil dibuka)
   kerana reka bentuk sijil ialah kanvas; tertinggal → disambung sendiri. Sijil BATAL → failnya ke Trash. Jangan kongsi folder ini.

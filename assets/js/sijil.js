@@ -96,13 +96,28 @@
   }
   function poli(c, t) { c.beginPath(); t.forEach(function (p, i) { if (i) c.lineTo(p[0], p[1]); else c.moveTo(p[0], p[1]); }); c.closePath(); }
   function tulis(c, s, x, y, fon, warna, had) {
-    // had: lebar maksimum; saiz fon dikecilkan supaya nama panjang muat
+    // had: lebar maksimum; saiz fon dikecilkan supaya muat (bukan untuk nama orang: guna pecah)
     c.fillStyle = warna; c.font = fon;
     if (had) {
       var w = c.measureText(s).width;
       if (w > had) c.font = fon.replace(/(\d+(?:\.\d+)?)px/, function (m, n) { return Math.floor(n * had / w * 10) / 10 + 'px'; });
     }
     c.fillText(s, x, y);
+  }
+  /* Nama orang TIDAK dikecilkan (keputusan Sir Akmal): pecah kepada baris baharu. Utamakan pecahan sebelum BIN/BINTI/A/L/A/P. */
+  function pecah(c, teks, fon, had) {
+    c.font = fon;
+    var muat = function (t) { return c.measureText(t).width <= had; }, p = teks.trim().split(/\s+/);
+    if (muat(p.join(' '))) return [p.join(' ')];
+    for (var i = 1; i < p.length; i++) {
+      var a = p.slice(0, i).join(' '), b = p.slice(i).join(' ');
+      if (/^(BIN|BINTI|BINTE|BT|A\/L|A\/P|ANAK)$/i.test(p[i]) && muat(a) && muat(b)) return [a, b];
+    }
+    return p.reduce(function (l, w) {
+      var u = l.length ? l[l.length - 1] + ' ' + w : w;
+      if (l.length && muat(u)) l[l.length - 1] = u; else l.push(w);
+      return l;
+    }, []);
   }
   function lukis(canvas, s, pelulus, skala) {
     var n = LOGAM[s.kedudukan] ? s.kedudukan : 4, m = LOGAM[n], r = RUMAH[s.rumah] || RUMAH.BIRU, c = canvas.getContext('2d');
@@ -154,20 +169,31 @@
     tulis(c, 'CERTIFICATE', 576, 204, 'italic 800 70px ' + BC, GELAP);
     c.font = 'italic 800 36px ' + BC; var x = 574;
     'OF ACHIEVEMENT'.split('').forEach(function (h) { c.fillText(h, x, 242); x += c.measureText(h).width + 5; });
-    tulis(c, 'This is to certify that', 560, 276, '400 17px ' + ARC, KELABU);
-    tulis(c, namaOrang(s.nama), 553, 332, 'italic 800 52px ' + BC, GELAP, 512);
-    c.drawImage(IMEJ[s.rumah] || IMEJ.BIRU, 542, 350, 27, 27);
-    tulis(c, [kapital(s.kelas), r[0]].filter(Boolean).join(', '), 578, 369, '600 17px ' + ARC, GELAP, 300);
-    tulis(c, 'has been awarded', 533, 416, '400 17px ' + ARC, KELABU);
+    // Nama dua baris: isi di bawahnya turun sedikit (dy mengecil supaya ruang tandatangan kekal)
+    var FN = 'italic 800 46px ' + BC, bn = pecah(c, namaOrang(s.nama), FN, 508), dua = bn.length > 1;
+    if (bn.length > 2) {   // luar biasa panjang (lebih kurang 58 aksara ke atas): dua baris paling seimbang, saiz sama
+      var pk = bn.join(' ').split(' '), lebar = function (b) { return Math.max(c.measureText(b[0]).width, c.measureText(b[1]).width); };
+      bn = pk.slice(1).map(function (w, i) { return [pk.slice(0, i + 1).join(' '), pk.slice(i + 1).join(' ')]; }).sort(function (a, b) { return lebar(a) - lebar(b); })[0];
+      FN = FN.replace('46px', Math.min(46, Math.floor(460 * 508 / lebar(bn)) / 10) + 'px');
+    }
+    var dy = function (n) { return dua ? n : 0; };
+    tulis(c, 'This is to certify that', 560, 276 - dy(5), '400 17px ' + ARC, KELABU);
+    if (dua) { tulis(c, bn[0], 556, 317, FN, GELAP, 508); tulis(c, bn[1], 548, 361, FN, GELAP, 512); }
+    else tulis(c, bn[0], 553, 328, FN, GELAP, 508);
+    c.drawImage(IMEJ[s.rumah] || IMEJ.BIRU, 542 - dy(4), 350 + dy(25), 27, 27);
+    tulis(c, [kapital(s.kelas), r[0]].filter(Boolean).join(', '), 578 - dy(4), 369 + dy(25), '600 17px ' + ARC, GELAP, 300);
+    tulis(c, 'has been awarded', 533 - dy(2), 416 + dy(16), '400 17px ' + ARC, KELABU);
     c.font = 'italic 800 50px ' + BC;
     var tp = TEMPAT[n].toUpperCase(), lb = c.measureText(tp).width + 62;
+    c.save(); c.translate(-dy(2), dy(12));
     poli(c, [[531, 432], [514 + lb, 432], [497 + lb, 508], [514, 508]]); c.fillStyle = GELAP; c.fill();
     tulis(c, tp, 543, 487, 'italic 800 50px ' + BC, m[1]);
     tulis(c, namaAcara(s), 512, 553, '600 28px ' + BC, GELAP, 385);
     tulis(c, kategori(s.kategori), 512, 578, '600 21px ' + BC, KELABU);
+    c.restore();
 
     // Pingat
-    c.save(); c.translate(1010, 498);
+    c.save(); c.translate(1010, 498 + dy(14));
     poli(c, [[-62, -130], [-16, -130], [22, -40], [-20, -34]]); c.fillStyle = r[2]; c.fill();
     poli(c, [[62, -130], [16, -130], [-22, -40], [20, -34]]); c.fillStyle = r[1]; c.fill();
     c.fillStyle = kecerunan(c, -60, -80, 40, 80, [[0, m[0]], [0.45, m[1]], [1, m[2]]]); c.beginPath(); c.arc(0, 0, 80, 0, 7); c.fill();
@@ -176,14 +202,20 @@
     c.textAlign = 'center'; tulis(c, String(n), -4, 37, 'italic 800 108px ' + BC, GELAP); c.restore();
 
     // Tandatangan: hanya jika dihantar oleh pelayan (sijil yang diluluskan)
-    [['PRINCIPAL', 'Principal', 492], ['PENYELARAS', 'Sports Coordinator', 725]].forEach(function (p) {
+    var FP = '700 12.5px ' + ARC, pl = [['PRINCIPAL', 'Principal', 492], ['PENYELARAS', 'Sports Coordinator', 725]].map(function (p) {
       var o = (s.oleh || pelulus || {})[p[0]] || {};
+      return p.concat([o, pecah(c, String(o.nama || '').toUpperCase(), FP, 211)]);
+    });
+    // Nama panjang: garisan & tandatangan kedua-dua pelulus naik bersama; jawatan kekal sebaris
+    var naik = 15 * (Math.max(pl[0][4].length, pl[1][4].length) - 1);
+    pl.forEach(function (p) {
+      var o = p[3];
       if (o.ttd) {
-        c.save(); c.translate(p[2] + 8, 646); c.scale(0.47, 0.47); c.strokeStyle = '#12235A'; c.lineWidth = 5; c.lineCap = c.lineJoin = 'round';
+        c.save(); c.translate(p[2] + 8, 646 - naik); c.scale(0.47, 0.47); c.strokeStyle = '#12235A'; c.lineWidth = 5; c.lineCap = c.lineJoin = 'round';
         c.stroke(new Path2D(o.ttd)); c.restore();
       }
-      c.fillStyle = GELAP; c.fillRect(p[2], 710, 211, 1.5);
-      tulis(c, String(o.nama || '').toUpperCase(), p[2], 732, '700 12.5px ' + ARC, GELAP, 211);
+      c.fillStyle = GELAP; c.fillRect(p[2], 710 - naik, 211, 1.5);
+      p[4].forEach(function (b, i) { tulis(c, b, p[2], 732 - naik + i * 15, FP, GELAP, 211); });
       tulis(c, p[1], p[2], 751, '400 13px ' + ARC, KELABU);
     });
     // QR → halaman pengesahan
