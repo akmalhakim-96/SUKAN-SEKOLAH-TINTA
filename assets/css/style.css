@@ -2205,7 +2205,11 @@ body.mod-tv .tv-papan .sb-row, body.mod-tv .tv-kepala { grid-template-columns: 3
 body.mod-tv .tv-kepala { padding: 0 1.4vw .4vh; color: rgba(255,255,255,.7); font-size: max(11px, .9vw); }
 body.mod-tv .tv-kepala .sb-pg { font-size: max(16px, min(1.8vw, 3.2vh)); color: inherit; }
 body.mod-tv .tv-papan .sb-row .sb-pg { color: #fff; font-size: max(20px, min(2.6vw, 4.6vh)); text-shadow: 0 1px 2px rgba(0,0,0,.45); }
-body.mod-tv.tv-fokus .tv-papan .sb-row, body.mod-tv.tv-fokus .tv-kepala { grid-template-columns: 2.2vw 3.6vw minmax(0, 1fr) 9vw 6vw; }
+body.mod-tv.tv-fokus .tv-papan .sb-row, body.mod-tv.tv-fokus .tv-kepala { grid-template-columns: max(24px, 2vw) max(28px, 3vw) minmax(0, 1fr) 7.4vw 5.8vw; column-gap: .5vw; }
+/* Papan kecil semasa live: nama rumah mesti muat sebelum lajur pingat (SAPPHIRE paling panjang) */
+body.mod-tv.tv-fokus .tv-papan .sb-logo { width: 3vw; height: 3vw; min-width: 28px; min-height: 28px; }
+body.mod-tv.tv-fokus .tv-papan .sb-name strong { font-size: max(12px, 1.3vw); }
+body.mod-tv.tv-fokus .tv-papan .sb-pts strong { font-size: max(20px, 2.1vw); }
 body.mod-tv.tv-fokus .tv-kepala { padding: 0 1vw .3vh; }
 body.mod-tv.tv-fokus .tv-papan .sb-row .sb-pg { font-size: max(15px, 1.6vw); }
 
