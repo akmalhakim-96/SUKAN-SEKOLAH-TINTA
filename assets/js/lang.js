@@ -72,7 +72,7 @@
     'Maklumat penting': 'Key information', 'Guru rumah sukan': 'Sports house teachers', 'Jawatankuasa Hari Sukan': 'Sports Day Committee', 'Notifikasi telefon': 'Phone notifications', 'pilihan': 'optional',
     'Telefon berbunyi bila acara anak anda diminta bersedia, supaya anak sempat lapor di khemah rumah. Tak perlu pantau web sepanjang hari. Tidak wajib: web tetap boleh digunakan tanpa notifikasi.':
       "Your phone alerts you when your child's event is called, so your child can report to the house tent in time. No need to watch the website all day. Optional: the website works without notifications.",
-    'Urus notifikasi': 'Manage notifications', 'Urus': 'Manage', 'Cara mata dikira': 'How points are awarded', 'Jawatankuasa': 'Committee', 'Galeri foto': 'Photo gallery', 'Pautan': 'Links',
+    'Urus notifikasi': 'Manage notifications', 'Urus': 'Manage', 'Cara mata dikira': 'How points are awarded', 'Masuk terus ke jumlah mata rumah': 'Added straight to the house total', 'Tempat': 'Place', 'Jawatankuasa': 'Committee', 'Galeri foto': 'Photo gallery', 'Pautan': 'Links',
     'Peraturan acara': 'Event rules', 'Peraturan akan dikemas kini.': 'Rules will be updated.', 'Data rekod akan dikemas kini.': 'Records will be updated.', 'Terima kasih kepada penaja': 'Thank you to our sponsors',
     'Keputusan cabutan': 'Draw results', 'Tapak khemah rumah': 'House tent sites', 'Tapak khemah': 'Tent site', 'Lorong balapan': 'Track lanes',
     'Lorong 5–8 mengikut susunan rumah yang sama seperti lorong 1–4.': 'Lanes 5–8 follow the same house order as lanes 1–4.',
