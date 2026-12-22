@@ -1,6 +1,6 @@
 # Hari Sukan 2027 — Sekolah Tinta (The 4 Jewels)
 
-Bahasa antara muka: Bahasa Melayu. Mesra telefon, ringkas, tidak serabut.
+Bahasa antara muka: English (utama), boleh tukar ke Bahasa Melayu (keputusan Sir Akmal, 22 Dis 2026). Mesra telefon, ringkas, tidak serabut.
 Pemilik: Sir Akmal (Penolong Kanan Kokurikulum). Perkara janggal → tanya Sir Akmal untuk diputuskan.
 
 ## Repo ini AWAM
@@ -117,6 +117,19 @@ token Telegram. Semua dalam Apps Script Script Properties. Data contoh mesti nam
   kuota (3 dahulu, "+N lagi"), kedudukan/mata/pingat, peringatan hari sukan (masa berkumpul, tapak khemah dari cabutan,
   pakaian rumah), butang WhatsApp urus setia (wa.link/u0ponx). Tarikh tutup, masa berkumpul & pakaian ditetapkan di
   web admin › Tetapan › "Info untuk guru" (kod admin sahaja; disimpan tab INFO: TUTUP PENDAFTARAN, MASA BERKUMPUL, PAKAIAN <RUMAH>).
+
+- Sijil pencapaian tempat 1–4 (permintaan Sir Akmal): keputusan RASMI → sijil dijana sendiri (tab SIJIL, kod HS27/01…; berpasukan = setiap
+  ahli yang Sah). Kelulusan dua peringkat di `/lulus`: Penyelaras Sukan dahulu, kemudian Principal; sijil & tandatangan hanya keluar selepas
+  KEDUA-DUA lulus. Sir TIDAK meluluskan; Telegram hanya maklum status. Pelulus tetapkan password sendiri (hash dalam Script Properties)
+  guna kod sekali guna yang Sir jana di admin › Sijil (God Master). NAMA pelulus & tandatangan JANGAN dalam repo.
+  Ditolak → admin betulkan nama/kelas di master list → "Jana semula"; keputusan dipinda → sijil lama BATAL, perlu lulus semula.
+  Ibu bapa: butang "Claim sijil" dalam kad anak (hasil carian) + notifikasi; tiada bahagian sijil berasingan. QR → `sijil?s=<token>` (sah/tidak sah).
+  Reka bentuk sijil (assets/js/sijil.js): teks English, sporty, gambar ikut acara, warna ikut kedudukan, baris PAJSK kecil italic di bawah sekali.
+  Masa depan (BELUM dibina): keputusan masuk sistem PAJSK sekolah.
+
+- Dua bahasa (keputusan Sir Akmal): butang EN | BM di atas kanan setiap laman (<span data-bahasa></span>), pilihan diingat (localStorage `sukan_bahasa`).
+  Teks dalam kod KEKAL ditulis dalam BM; assets/js/lang.js menterjemah di skrin. SETIAP teks baharu: tambah dalam KAMUS/CORAK lang.js.
+  Jantina English = (M)/(F), bukan Boys/Girls. Teks yang ditaip orang, Telegram dan Google Sheet tidak diterjemah. Kanvas sijil sentiasa English.
 
 ## Belum diputuskan
 Lihat senarai terkini dalam perbualan / README. Senarai acara 2027, peraturan, rekod sekolah,

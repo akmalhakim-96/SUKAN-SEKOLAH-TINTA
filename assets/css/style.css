@@ -2256,3 +2256,78 @@ body.laman-rata:not(.no-tabbar) .pentas {
 #scoreboard.sb-naik > li:nth-child(4) { animation-delay: .66s; }
 @keyframes sb-naik { from { opacity: 0; transform: translateY(70px) scale(.96); } }
 @media (prefers-reduced-motion: reduce) { #scoreboard.sb-tunggu > li { opacity: 1; transform: none; } #scoreboard.sb-naik > li { animation: none; } }
+
+/* ---------- Butang bahasa EN | BM (lang.js) ---------- */
+.tv-judul h1 { white-space: nowrap; font-size: max(24px, 2.6vw); }
+.suis-bahasa { display: inline-flex; flex: none; margin-left: auto; padding: 3px; border-radius: 99px; background: rgba(255,255,255,.16); box-shadow: inset 0 0 0 1px rgba(255,255,255,.3); }
+.suis-bahasa button { min-width: 38px; min-height: 34px; padding: 0 9px; border: 0; border-radius: 99px; background: transparent; color: #fff; font: 700 13px/1 var(--font-body, Inter, Arial, sans-serif); cursor: pointer; }
+.suis-bahasa button[aria-pressed="true"] { background: #fff; color: #0B1838; }
+.suis-bahasa button:focus-visible { outline: 2px solid #FFD83D; outline-offset: 2px; }
+.top-inner .brand { min-width: 0; }
+.pilih-pop .suis-bahasa { position: absolute; top: 16px; right: 16px; background: rgba(11,24,56,.08); box-shadow: inset 0 0 0 1px rgba(11,24,56,.12); }
+.pilih-pop .suis-bahasa button { color: #0B1838; }
+.pilih-pop .suis-bahasa button[aria-pressed="true"] { background: #0B1838; color: #fff; }
+@media (max-width: 539px) {
+  .top .gems-inline { display: none; }
+  .top .brand-title { font-size: 15px; white-space: nowrap; }
+}
+@media (max-width: 380px) {
+  .top .brand-title { font-size: 13px; }
+  .top .suis-bahasa button { min-width: 34px; padding: 0 6px; }
+}
+/* =========================================================
+   SIJIL PENCAPAIAN: claim (ibu bapa), sijil.html, lulus.html, admin › Sijil
+   ========================================================= */
+.kid-sijil { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
+.btn-claim { justify-content: flex-start; gap: 12px; min-height: 60px; padding: 8px 14px; background: #0B1838; color: #fff; text-align: left; text-decoration: none; }
+.btn-claim strong { display: block; font-size: 16px; color: #F9DE1A; }
+.btn-claim small { display: block; font-size: 13px; font-weight: 500; color: #D5DEF2; }
+.claim-no, .lulus-no { display: grid; place-items: center; flex-shrink: 0; width: 36px; height: 36px; border-radius: 50%; background: #3D9BE6; color: #0B1838; font-family: var(--font-head); font-weight: 900; }
+.claim-no-1, .lulus-no-1 { background: #F2BC2B; }
+.claim-no-2, .lulus-no-2 { background: #C4CCD6; }
+.claim-no-3, .lulus-no-3 { background: #DA8D50; }
+
+.sj-status { display: flex; align-items: center; gap: 14px; margin: 20px 0 16px; padding: 16px; border-radius: 16px; }
+.sj-status > span { display: grid; place-items: center; flex-shrink: 0; width: 46px; height: 46px; border-radius: 50%; color: #fff; font-size: 24px; font-weight: 900; }
+.sj-status h1 { font-size: 24px; }
+.sj-status p { font-size: 15px; }
+.sj-sah { background: var(--ok-bg); color: var(--ok-ink); }
+.sj-sah > span { background: #0E9F63; }
+.sj-tidak { background: var(--bad-bg); color: var(--bad-ink); }
+.sj-tidak > span { background: #D3203B; }
+.sj-kanvas { display: block; width: 100%; height: auto; aspect-ratio: 1123 / 794; background: #fff; border-radius: 6px; box-shadow: 0 10px 30px -14px rgba(11,24,56,.45); }
+.sj-penuh { width: 100%; margin-top: 14px; }
+.sj-butir { margin: 18px 0 0; }
+.sj-butir div { display: grid; grid-template-columns: 110px 1fr; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); font-size: 15px; }
+.sj-butir dt { color: var(--muted); }
+.sj-butir dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+
+.lulus-acara + .card, .ttd-kotak + .actions, #lulus-app .note + .actions, #sijil-form .note + .actions, .sj-acara .note + .btn { margin-top: 12px; }
+.lulus-peranan { display: grid; gap: 10px; }
+.ttd-kotak { display: block; width: 100%; height: auto; aspect-ratio: 400 / 130; background: #fff; border: 2px dashed var(--brand); border-radius: 12px; touch-action: none; cursor: crosshair; }
+.lulus-acara h3 { font-size: 18px; }
+.lulus-acara h3 small, .sj-acara summary small, .lulus-acara li small, .sj-senarai small { display: block; font-family: var(--font-body, inherit); font-size: 13px; font-weight: 500; color: var(--muted); }
+.lulus-acara ul, .sj-senarai { list-style: none; margin: 0; padding: 0; }
+.lulus-acara li, .sj-senarai li { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); }
+.lulus-acara label { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; min-height: 44px; cursor: pointer; }
+.lulus-acara label img { width: 24px; height: 24px; flex-shrink: 0; }
+.lulus-acara label span, .sj-senarai li > span:nth-child(2) { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.lulus-acara input { width: 22px; height: 22px; flex-shrink: 0; accent-color: var(--brand); }
+.lulus-acara li strong, .sj-senarai strong { font-size: 15px; line-height: 1.25; }
+.lulus-no { width: 28px; height: 28px; font-size: 14px; }
+.lulus-bar { position: sticky; bottom: 10px; z-index: 5; margin-top: 14px; padding: 12px; border-radius: 18px; background: #fff; box-shadow: 0 10px 34px -10px rgba(59,15,122,.5); }
+.lulus-bar .actions { margin: 0; }
+.lulus-bar .fld { margin-bottom: 10px; }
+.lulus-dialog { width: min(920px, calc(100vw - 24px)); max-width: none; padding: 16px; border: 0; border-radius: 18px; }
+.lulus-dialog::backdrop { background: rgba(11,24,56,.6); }
+.lulus-dialog .note { margin: 0 0 10px; }
+
+.sj-cetak { display: flex; flex-wrap: wrap; gap: 8px; }
+.sj-cetak .fld { flex: 1 1 200px; width: auto; min-width: 0; }
+.sj-acara > summary { display: flex; align-items: center; gap: 10px; cursor: pointer; list-style: none; }
+.sj-acara > summary::-webkit-details-marker { display: none; }
+.sj-acara > summary > span:first-child { flex: 1; min-width: 0; }
+.sj-acara[open] > summary { margin-bottom: 10px; }
+.sj-acara[open] .ev-chevron { transform: rotate(180deg); }
+.sj-senarai small.sj-sebab { color: var(--bad-ink); font-weight: 600; }
+.sj-kod { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 28px; letter-spacing: 3px; user-select: all; }

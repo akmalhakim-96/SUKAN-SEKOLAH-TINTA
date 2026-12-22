@@ -23,6 +23,7 @@
   }
   function urlAwam() { return C.URL_AWAM || location.href.split('#')[0]; }
   function kongsiWA(teks) {
+    teks = window.SukanBahasa.teks(teks);
     window.open('https://wa.me/?text=' + encodeURIComponent(teks + '\n\n' + urlAwam()), '_blank', 'noopener');
   }
 
@@ -328,7 +329,7 @@
     if (!$('#tv-sb')) {
       $('#tv').innerHTML = '<div class="tv-kepala"><span class="logo-chip"><img src="assets/img/logo-sekolah-tinta.png" alt="Sekolah Tinta"></span>' +
         '<div class="tv-judul"><span>The 4 Jewels</span><h1>HARI SUKAN 2027</h1></div><div class="tv-qr" id="tv-qr" hidden></div><div class="tv-jam" id="tv-jam"></div>' +
-        '<div class="tv-alat"><button type="button" class="btn btn-ghost btn-sm" data-tv-galeri>Galeri</button>' +
+        '<div class="tv-alat"><span data-bahasa></span><button type="button" class="btn btn-ghost btn-sm" data-tv-galeri>Galeri</button>' +
         '<button type="button" class="btn btn-sm tv-penuh" data-skrin-penuh><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Skrin penuh</span></button>' +
         '<a class="btn btn-ghost btn-sm" href="admin.html">Keluar</a></div></div>' +
         '<div class="tv-grid"><section class="tv-kad tv-papan"><h2>Papan Markah</h2><div class="tv-umum" id="tv-umum" aria-live="polite"></div><div class="sb-kepala tv-kepala" aria-hidden="true"><span>Rumah</span><span class="sb-pg"><i title="Emas">🥇</i><i title="Perak">🥈</i><i title="Gangsa">🥉</i></span><span>Mata</span></div><ol class="scoreboard" id="tv-sb"></ol></section>' +
@@ -686,6 +687,7 @@
     var A = window.Amaran, ikut = A && A.ikut(k);
     var btnAmaran = A && A.tersedia() ? '<button type="button" class="btn btn-sm btn-amaran' + (ikut ? ' on' : '') + '" data-amaran-anak="' + idx + '">' + S.ikonLoceng() + (ikut ? 'Notifikasi dipasang' : 'Pasang notifikasi') + '</button>' : '';
     var kenapa = btnAmaran && !ikut ? '<p class="kid-kenapa"><b>Kenapa?</b> Bila acara anak hampir bermula, telefon anda akan berbunyi supaya anak sempat lapor di khemah rumah. Tak perlu pantau web sepanjang hari. Percuma dan boleh dimatikan bila-bila masa.</p>' : '';
+    html += claimHTML(k);
     if (!ev.length) {
       // Permintaan Sir Akmal: amaran boleh dihidupkan walaupun belum ada acara (langganan ikut nama anak;
       // bila guru daftarkan acara kemudian, telefon tetap berbunyi bila anak dipanggil)
@@ -708,6 +710,15 @@
     return html + '</article>';
   }
 
+  // Butang "Claim sijil": hanya sijil yang sudah dirilis (diluluskan Penyelaras Sukan & Principal)
+  function claimHTML(k) {
+    if (!k.sijil || !k.sijil.length) return '';
+    return '<div class="kid-sijil">' + k.sijil.slice().sort(function (a, b) { return a.kedudukan - b.kedudukan; }).map(function (s) {
+      var a = cariAcara(s.no);
+      return '<a class="btn btn-claim" href="sijil.html?s=' + encodeURIComponent(s.t) + '"><b class="claim-no claim-no-' + esc(s.kedudukan) + '">' + esc(s.kedudukan) + '</b>' +
+        '<span><strong>Claim sijil</strong><small>' + esc(a ? S.tajukAcara(a) : 'Acara ' + s.no) + '</small></span></a>';
+    }).join('') + '</div>';
+  }
   function binaHasil() {
     return cariSusunan.map(function (x) {
       return x.adik ? '<p class="sib-title">Adik-beradik ' + esc(x.adik) + '</p>' : kadAnak(hasilCari[x.i], x.i);
@@ -1186,7 +1197,7 @@
 
   // ---------- Kongsi gambar papan markah ----------
   var gambarFail = null, gambarUrl = null;
-  function teksKongsi() { return 'Hari Sukan 2027 · Sekolah Tinta — kedudukan terkini\n' + urlAwam(); }
+  function teksKongsi() { return window.SukanBahasa.teks('Hari Sukan 2027 · Sekolah Tinta — kedudukan terkini') + '\n' + urlAwam(); }
   function kongsiGambar() {
     var d = $('#kongsi-dialog');
     d.innerHTML = '<div class="kg-kepala"><h2>Kongsi papan markah</h2><button type="button" class="sheet-tutup" data-tutup-kongsi aria-label="Tutup">✕</button></div>' +
