@@ -2340,7 +2340,7 @@ body.laman-rata:not(.no-tabbar) .pentas {
 .sj-acara > summary > span:first-child { flex: 1; min-width: 0; }
 .sj-acara[open] > summary { margin-bottom: 10px; }
 .sj-acara[open] .ev-chevron { transform: rotate(180deg); }
-.sj-senarai small.sj-sebab { color: var(--bad-ink); font-weight: 600; }
+.sj-senarai small.sj-sebab, .flash .sj-sebab { color: var(--bad-ink); font-weight: 600; }
 .sj-kod { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 28px; letter-spacing: 3px; user-select: all; }
 
 /* =========================================================

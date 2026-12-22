@@ -532,7 +532,8 @@
     sijilAdmin: function (kod) { return post({ action: 'sijilAdmin', kod: kod }); },
     sijilJana: function (kod, no) { return post({ action: 'sijilJana', kod: kod, no: no }); },
     sijilTetap: function (kod, god, o) { return post({ action: 'sijilTetap', kod: kod, godMaster: god, tarikh: o.tarikh, penyelaras: o.penyelaras, principal: o.principal }); },
-    lulusKod: function (kod, god, p) { return post({ action: 'lulusKod', kod: kod, godMaster: god, peranan: p }); }
+    lulusKod: function (kod, god, p) { return post({ action: 'lulusKod', kod: kod, godMaster: god, peranan: p }); },
+    lulusEmel: function (kod, p, kodSekali, emel) { return post({ action: 'lulusEmel', kod: kod, peranan: p, kodSekali: kodSekali, emel: emel }); }
   };
   // Mod contoh: sijil perlukan pelayan (kelulusan & tandatangan)
   Object.keys(sebenar).forEach(function (k) { if (!demo[k]) demo[k] = function () { return gagal('Sijil tidak tersedia dalam mod contoh.'); }; });

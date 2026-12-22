@@ -333,4 +333,7 @@ Jika nama diubah selepas itu, amaran dan borang terkini dihantar.
 
 ## Sijil pencapaian
 Tab `SIJIL` dicipta sendiri. Selepas tampal Kod.gs dan deploy versi baharu: web admin › Sijil → isi nama pelulus & tarikh (God Master) → jana kod sekali guna
-untuk setiap pelulus → beri kod dan pautan `/lulus` kepada mereka.
+untuk setiap pelulus → tekan **Hantar ke emel** (atau beri kod dan pautan `/lulus` sendiri).
+
+**Kebenaran emel (sekali sahaja, SEBELUM deploy):** tampal `Kod.gs` dan `appsscript.json` → pilih fungsi `ujiEmel` › **Run** › **Allow** (contoh emel sampai ke
+akaun Sir sendiri) → baru deploy versi baharu. Jika deploy dahulu tanpa Allow, web boleh terhenti sehingga kebenaran diberi.
