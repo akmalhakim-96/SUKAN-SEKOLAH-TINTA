@@ -23,6 +23,7 @@
   }
   function urlAwam() { return C.URL_AWAM || location.href.split('#')[0]; }
   function kongsiWA(teks) {
+    teks = window.SukanBahasa.teks(teks);
     window.open('https://wa.me/?text=' + encodeURIComponent(teks + '\n\n' + urlAwam()), '_blank', 'noopener');
   }
 
@@ -328,7 +329,7 @@
     if (!$('#tv-sb')) {
       $('#tv').innerHTML = '<div class="tv-kepala"><span class="logo-chip"><img src="assets/img/logo-sekolah-tinta.png" alt="Sekolah Tinta"></span>' +
         '<div class="tv-judul"><span>The 4 Jewels</span><h1>HARI SUKAN 2027</h1></div><div class="tv-qr" id="tv-qr" hidden></div><div class="tv-jam" id="tv-jam"></div>' +
-        '<div class="tv-alat"><button type="button" class="btn btn-ghost btn-sm" data-tv-galeri>Galeri</button>' +
+        '<div class="tv-alat"><span data-bahasa></span><button type="button" class="btn btn-ghost btn-sm" data-tv-galeri>Galeri</button>' +
         '<button type="button" class="btn btn-sm tv-penuh" data-skrin-penuh><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Skrin penuh</span></button>' +
         '<a class="btn btn-ghost btn-sm" href="admin.html">Keluar</a></div></div>' +
         '<div class="tv-grid"><section class="tv-kad tv-papan"><h2>Papan Markah</h2><div class="tv-umum" id="tv-umum" aria-live="polite"></div><div class="sb-kepala tv-kepala" aria-hidden="true"><span>Rumah</span><span class="sb-pg"><i title="Emas">🥇</i><i title="Perak">🥈</i><i title="Gangsa">🥉</i></span><span>Mata</span></div><ol class="scoreboard" id="tv-sb"></ol></section>' +
@@ -1186,7 +1187,7 @@
 
   // ---------- Kongsi gambar papan markah ----------
   var gambarFail = null, gambarUrl = null;
-  function teksKongsi() { return 'Hari Sukan 2027 · Sekolah Tinta — kedudukan terkini\n' + urlAwam(); }
+  function teksKongsi() { return window.SukanBahasa.teks('Hari Sukan 2027 · Sekolah Tinta — kedudukan terkini') + '\n' + urlAwam(); }
   function kongsiGambar() {
     var d = $('#kongsi-dialog');
     d.innerHTML = '<div class="kg-kepala"><h2>Kongsi papan markah</h2><button type="button" class="sheet-tutup" data-tutup-kongsi aria-label="Tutup">✕</button></div>' +

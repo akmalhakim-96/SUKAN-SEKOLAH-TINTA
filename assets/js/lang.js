@@ -1,0 +1,383 @@
+/* Dua bahasa: English (utama) dan Bahasa Melayu.
+   Teks dalam kod KEKAL ditulis dalam BM. Fail ini menterjemah teks di skrin BM → English secara automatik
+   (juga teks yang dipapar kemudian oleh JavaScript), dan memulihkan BM bila butang BM ditekan.
+
+   TEKS BAHARU: tambah satu baris dalam KAMUS ('teks BM': 'English'). Satu baris = teks antara dua tag HTML.
+   Ayat yang ada nombor/nama: tambah dalam CORAK. $1 = salin terus, {1} = terjemah juga, {s1} = "s" jika bukan 1.
+   Teks HURUF BESAR dipadankan sendiri (cukup tulis satu kali dalam huruf biasa).
+   Teks yang ditaip orang (nama murid, keterangan gambar, jawatan) tidak diterjemah: lihat LANGKAU, atau letak data-asal.
+   Butang EN | BM keluar dalam mana-mana elemen <span data-bahasa></span>. */
+(function (root) {
+  'use strict';
+
+  var KAMUS = {
+    // ---------- Umum ----------
+    'Hari Sukan': 'Sports Day', 'Hari Sukan 2027': 'Sports Day 2027', 'Sukan Tahunan Sekolah Tinta': 'Sekolah Tinta Annual Sports Day',
+    'Unit Kokurikulum Sekolah Tinta': 'Co-curricular Unit, Sekolah Tinta',
+    'Paparan contoh — data sebenar belum disambung': 'Sample view — live data not connected yet',
+    'Laman utama': 'Home', 'Utama': 'Home', 'Menu utama': 'Main menu', 'Cari anak': 'Find child', 'Cari nama anak': 'Find my child',
+    'Jadual': 'Schedule', 'Galeri': 'Gallery', 'Info': 'Info', 'Info penting': 'Key info', 'Tutup': 'Close', 'Batal': 'Cancel', 'Kembali': 'Back',
+    'Memuatkan…': 'Loading…', 'Sila tunggu…': 'Please wait…', 'Cuba lagi': 'Try again', 'Selesai': 'Done', 'Keluar': 'Exit', 'Log keluar': 'Log out',
+    'Masuk': 'Log in', 'Disimpan.': 'Saved.', 'Tidak dapat memuat data.': 'Could not load the data.',
+    'Rumah': 'House', 'Biru': 'Blue', 'Kuning': 'Yellow', 'Merah': 'Red', 'Hijau': 'Green', 'Semua rumah': 'All houses', 'Semua': 'All', 'Terbuka': 'Open',
+    'Lelaki': 'M', 'Perempuan': 'F', 'Campuran': 'Mixed', 'Menengah': 'Secondary', 'Acara': 'Event', 'acara': 'events', 'hari': 'days', 'orang': 'people',
+    'Mata': 'Points', 'mata': 'points', 'Emas': 'Gold', 'Perak': 'Silver', 'Gangsa': 'Bronze', 'Jumlah': 'Total', 'Kedudukan': 'Position',
+    'pagi': 'am', 'tengah hari': 'pm', 'petang': 'pm', 'malam': 'pm', 'Tarikh': 'Date', 'Masa': 'Time', 'Lokasi': 'Venue', 'Pakaian': 'Attire', 'Peta': 'Map',
+    'Buka peta': 'Open map', 'Belum disahkan': 'To be confirmed', 'Belum ditetapkan': 'Not set yet', 'Akan dikemas kini.': 'To be updated.',
+    'Hari ini': 'Today', 'Hari ini!': 'Today!', 'hari ini': 'today', 'hari lagi': 'days to go', 'lwn': 'vs', 'Individu': 'Individual', 'Pasukan': 'Team', 'Berpasukan': 'Team',
+
+    // ---------- Nama acara (yang biasa) ----------
+    'Perbarisan': 'March past', 'Perbarisan Rumah': 'House March Past', 'Bola Jaring': 'Netball', 'Bola Tampar': 'Volleyball', 'Bola Sepak': 'Football',
+    'Bola Keranjang': 'Basketball', 'Bola Baling': 'Handball', 'Bola Beracun': 'Dodgeball', 'Tarik Tali': 'Tug of War', 'Lompat Jauh': 'Long Jump', 'Lompat Tinggi': 'High Jump',
+    'Lontar Peluru': 'Shot Put', 'Lempar Cakera': 'Discus', 'Merejam Lembing': 'Javelin', 'Catur': 'Chess', 'Sukaneka': 'Telematch',
+    'Lari Berganti-ganti': 'Relay', 'Pra-acara': 'Pre-event', 'Acara Balapan': 'Track events', 'Acara Padang': 'Field events',
+
+    // ---------- Papan markah ----------
+    'Papan Markah': 'Scoreboard', 'Papan markah': 'Scoreboard', 'Kedudukan Pingat': 'Medal Table',
+    'ℹ Kedudukan rumah sukan ditentukan oleh jumlah mata terkumpul, bukan bilangan pingat.': 'ℹ House rankings are based on total points, not the number of medals.',
+    'Tekan nama rumah untuk lihat butiran.': 'Tap a house to see details.', 'Kongsi gambar ke WhatsApp': 'Share image to WhatsApp',
+    'Pingat dipaparkan selepas keputusan pertama disahkan.': 'Medals will appear once the first result is confirmed.',
+    'Perubahan sejak anda lawat': 'Changes since your last visit', 'Kedudukan terakhir anda lihat… bergerak ke kedudukan terkini': 'The standings you last saw… moving to the latest',
+    'Guru rumah': 'House teachers', 'Keputusan rumah ini': "This house's results", 'Belum ada keputusan.': 'No results yet.',
+
+    // ---------- Acara & keputusan ----------
+    'Sedang berlangsung': 'Happening now', 'Berlangsung': 'Live', 'Bersedia': 'Get ready', 'Sila bersedia': 'Get ready', 'Seterusnya': 'Up next', 'Tamat': 'Ended',
+    'Semua acara telah selesai': 'All events have ended', 'Terima kasih kerana bersama kami.': 'Thank you for being with us.',
+    'Belum bermula': 'Not started', 'Acara pertama': 'First event', 'Rehat': 'Break', 'Acara seterusnya': 'Next event',
+    'Peserta acara di bawah, sila lapor di khemah rumah masing-masing sekarang.': 'Athletes in the events below, please report to your house tent now.',
+    'Semak acara anak saya': "Check my child's events", 'Menunggu keputusan': 'Awaiting results', 'Menunggu pengesahan': 'Awaiting confirmation', 'Telah disahkan': 'Confirmed',
+    'Sementara': 'Provisional', 'Rasmi': 'Official', 'Keputusan': 'Results', 'Keputusan Terkini': 'Latest Results', 'Semua keputusan': 'All results', 'Kongsi keputusan': 'Share results',
+    'Kalah mati': 'Knockout', 'Separuh akhir': 'Semi-final', 'Separuh akhir 1': 'Semi-final 1', 'Separuh akhir 2': 'Semi-final 2', 'Tempat ketiga': 'Third place', 'Akhir': 'Final', 'Juara': 'Champion',
+    'Menang SA 1': 'Winner SF 1', 'Menang SA 2': 'Winner SF 2', 'Kalah SA 1': 'Loser SF 1', 'Kalah SA 2': 'Loser SF 2',
+    '🏅 Rekod baharu sekolah': '🏅 New school record', 'Rekod baharu sekolah': 'New school record', '🏅 Rekod baharu': '🏅 New record', 'Rekod baharu': 'New record', '🏅 Rekod': '🏅 Record',
+    '🏅 Rekod baharu sekolah! Rekod lama:': '🏅 New school record! Previous record:', '🏅 Rekod lama:': '🏅 Previous record:', 'Rekod lama:': 'Previous record:', 'Rekod sekolah:': 'School record:', 'Rekod sekolah': 'School records',
+    'Info ringkas': 'Quick info', 'Info lanjut': 'More info',
+
+    // ---------- Cari anak ----------
+    'Nama anak': "Child's name", 'Cari': 'Search', 'Contoh: Aisyah binti': 'Example: Aisyah binti', 'Taip sekurang-kurangnya 3 huruf daripada nama anak.': "Type at least 3 letters of your child's name.",
+    'Mencari…': 'Searching…', 'Tiada nama sepadan.': 'No matching name.', 'Cuba taip sebahagian nama sahaja, contohnya nama pertama.': 'Try typing part of the name only, such as the first name.',
+    'Hanya 5 nama pertama ditunjukkan. Taip nama yang lebih lengkap.': 'Only the first 5 names are shown. Type a fuller name.',
+    'Belum didaftarkan dalam mana-mana acara.': 'Not registered for any event yet.',
+    'Belum didaftarkan dalam mana-mana acara. Anda boleh pasang notifikasi sekarang.': 'Not registered for any event yet. You can turn on notifications now.',
+    'Belum didaftarkan dalam mana-mana acara. Notifikasi sudah dipasang: telefon akan berbunyi bila anak dipanggil selepas didaftarkan.': 'Not registered for any event yet. Notifications are on: your phone will alert you when your child is called after registration.',
+    '* Keputusan sementara, menunggu pengesahan.': '* Provisional result, awaiting confirmation.', 'Kongsi ke WhatsApp': 'Share to WhatsApp',
+    'Kenapa?': 'Why?', 'Bila acara anak hampir bermula, telefon anda akan berbunyi supaya anak sempat lapor di khemah rumah. Tak perlu pantau web sepanjang hari. Percuma dan boleh dimatikan bila-bila masa.':
+      "When your child's event is about to start, your phone will alert you so your child can report to the house tent in time. No need to watch the website all day. It's free and you can turn it off anytime.",
+
+    // ---------- Jadual ----------
+    'Jadual acara': 'Event schedule', 'Tapis ikut kategori': 'Filter by category', 'Tapis kategori': 'Filter by category', '✓ Ada keputusan': '✓ Has results',
+    'Belum ada keputusan untuk pilihan ini.': 'No results for this selection yet.', 'Tiada acara.': 'No events.', 'tarikh akan dimaklumkan': 'date to be announced',
+
+    // ---------- Info ----------
+    'Maklumat penting': 'Key information', 'Guru rumah sukan': 'Sports house teachers', 'Jawatankuasa Hari Sukan': 'Sports Day Committee', 'Notifikasi telefon': 'Phone notifications', 'pilihan': 'optional',
+    'Telefon berbunyi bila acara anak anda diminta bersedia, supaya anak sempat lapor di khemah rumah. Tak perlu pantau web sepanjang hari. Tidak wajib: web tetap boleh digunakan tanpa notifikasi.':
+      "Your phone alerts you when your child's event is called, so your child can report to the house tent in time. No need to watch the website all day. Optional: the website works without notifications.",
+    'Urus notifikasi': 'Manage notifications', 'Urus': 'Manage', 'Cara mata dikira': 'How points are awarded', 'Jawatankuasa': 'Committee', 'Galeri foto': 'Photo gallery', 'Pautan': 'Links',
+    'Peraturan acara': 'Event rules', 'Peraturan akan dikemas kini.': 'Rules will be updated.', 'Data rekod akan dikemas kini.': 'Records will be updated.', 'Terima kasih kepada penaja': 'Thank you to our sponsors',
+    'Keputusan cabutan': 'Draw results', 'Tapak khemah rumah': 'House tent sites', 'Tapak khemah': 'Tent site', 'Lorong balapan': 'Track lanes',
+    'Lorong 5–8 mengikut susunan rumah yang sama seperti lorong 1–4.': 'Lanes 5–8 follow the same house order as lanes 1–4.',
+
+    // ---------- Galeri ----------
+    'Memuatkan gambar…': 'Loading photos…', 'Galeri gambar': 'Photo gallery', 'Galeri gambar terkini': 'Latest photos', 'Galeri Sukan 2027': 'Sports Gallery 2027', 'Gambar galeri': 'Gallery photo', 'Gambar': 'Photo',
+    'Gambar tidak dapat dimuatkan.': 'The photo could not be loaded.', 'Semua gambar': 'All photos', 'Slaid galeri': 'Gallery slideshow', 'slaid': 'slideshow', 'Galeri skrin penuh': 'Full screen gallery', 'Jeda': 'Pause', 'Main': 'Play', 'Skrin penuh': 'Full screen',
+    'Galeri akan dikemas kini': 'Gallery coming soon', 'Gambar-gambar Hari Sukan 2027 akan dimuat naik di sini. Nantikan!': 'Sports Day 2027 photos will be uploaded here. Stay tuned!',
+    'Kongsi gambar anda': 'Share your photos', 'Ada gambar menarik hari ini? Hantar di sini, terus keluar dalam galeri.': 'Got a great photo today? Send it here and it goes straight into the gallery.',
+    'Ada gambar menarik hari ini? Hantar di sini. Gambar disemak oleh sekolah sebelum dipaparkan.': 'Got a great photo today? Send it here. The school checks photos before they are shown.',
+    'Kongsi gambar sukan': 'Share your photos', 'Imbas dengan kamera telefon': 'Scan with your phone camera', 'Kod QR kongsi gambar': 'QR code to share photos',
+    'Pilih gambar': 'Choose photos', 'Maksimum 5 gambar sekali hantar': 'Up to 5 photos at a time', 'Maksimum 5 gambar sekali hantar.': 'Up to 5 photos at a time.', 'Nama anda (pilihan)': 'Your name (optional)', 'Contoh: Ibu Aisyah': "Example: Aisyah's mum",
+    'Keterangan (pilihan)': 'Caption (optional)', 'Contoh: Larian 100m Kat. C': 'Example: 100m race, Cat. C',
+    'Saya setuju gambar ini dipaparkan kepada umum di web sekolah, dan gambar ini sesuai untuk dikongsi.': 'I agree to this photo being shown publicly on the school website, and it is suitable for sharing.',
+    'Semua gambar disemak oleh pihak sekolah sebelum dipaparkan dalam galeri.': 'The school checks all photos before they appear in the gallery.',
+    'Gambar terus dipaparkan dalam galeri. Pihak sekolah boleh membuang gambar yang tidak sesuai.': 'Photos appear in the gallery right away. The school may remove unsuitable photos.',
+    'Hantar gambar': 'Send photos', 'Menghantar…': 'Sending…', 'Cuba hantar semula': 'Try sending again', 'Buang': 'Remove', 'Terima kasih!': 'Thank you!', 'Lihat dalam galeri': 'View in gallery',
+    'Format gambar ini tidak disokong. Pilih gambar JPG atau PNG.': 'This photo format is not supported. Choose a JPG or PNG.',
+
+    // ---------- Kongsi papan markah ----------
+    'Kongsi papan markah': 'Share scoreboard', 'Menyediakan gambar…': 'Preparing image…', 'Gambar papan markah terkini': 'Latest scoreboard image', 'Kongsi gambar (WhatsApp dan lain-lain)': 'Share image (WhatsApp and more)',
+    'Muat turun gambar': 'Download image', 'Hantar teks sahaja': 'Send text only', 'Muat turun gambar, kemudian lampirkan dalam WhatsApp.': 'Download the image, then attach it in WhatsApp.', 'Hantar teks ke WhatsApp': 'Send text to WhatsApp',
+    'Kedudukan terkini': 'Latest standings', 'Kedudukan terkini:': 'Latest standings:', 'Mata rasmi': 'Official points', 'Sekolah Tinta — kedudukan terkini': 'Sekolah Tinta — latest standings',
+    '(termasuk keputusan sementara)': '(includes provisional results)', 'Keputusan rasmi:': 'Official results:', 'Keputusan sementara:': 'Provisional results:',
+
+    // ---------- Notifikasi ----------
+    'Pasang notifikasi': 'Turn on notifications', 'Notifikasi dipasang': 'Notifications on', 'Mahu telefon berbunyi bila anak anda dipanggil?': 'Want your phone to alert you when your child is called?',
+    'Telefon anda berbunyi bila acara anak diminta': "Your phone alerts you when your child's event is told to", 'bersedia': 'get ready',
+    'Anak sempat lapor di khemah rumah, tidak terlepas acara.': 'Your child reports to the house tent in time and never misses an event.', 'Tak perlu pantau web sepanjang hari.': 'No need to watch the website all day.',
+    'Percuma, pilihan sahaja dan boleh dimatikan bila-bila masa.': 'Free, optional, and you can turn it off anytime.',
+    'Tekan butang': 'Tap', 'Kongsi': 'Share', 'di bawah skrin Safari.': 'at the bottom of Safari.', 'Pilih': 'Select', '(Tambah ke Skrin Utama).': '.', 'Buka app': 'Open the app',
+    'di skrin utama, kemudian tekan': 'on your home screen, then tap', 'sekali lagi.': 'again.',
+    'iPhone hanya membenarkan notifikasi daripada app yang dipasang di skrin utama (iOS 16.4 ke atas).': 'iPhone only allows notifications from apps added to the home screen (iOS 16.4 or later).',
+    'Telefon atau pelayar ini tidak menyokong notifikasi. Cuba buka pautan dalam': 'This phone or browser does not support notifications. Try opening the link in', '(Android) atau': '(Android) or',
+    '(iPhone). Anda masih boleh melihat kad "Sila bersedia" di laman utama.': '(iPhone). You can still see the "Get ready" card on the home page.',
+    'Notifikasi disekat untuk laman ini. Buka tetapan pelayar › Notifikasi › benarkan laman ini, kemudian cuba lagi.': 'Notifications are blocked for this site. Open browser settings › Notifications › allow this site, then try again.',
+    '✓ Notifikasi dipasang': '✓ Notifications on', 'sudah diuji': 'tested', 'Anak anda': 'Your children', 'Belum ada. Taip nama anak di bawah.': "None yet. Type your child's name below.", 'Taip nama anak untuk tambah': "Type your child's name to add",
+    'Uji bunyi': 'Test sound', 'Matikan notifikasi': 'Turn off notifications', 'Sedang memasang…': 'Turning on…', 'Pastikan telefon tidak dalam mod senyap.': 'Make sure your phone is not on silent.',
+    'Pastikan telefon tidak dalam mod senyap. Mahu bunyi lain yang lebih kuat?': 'Make sure your phone is not on silent. Want a louder sound?', 'Tetapan › Apps › Chrome › Notifikasi': 'Settings › Apps › Chrome › Notifications', '› pilih laman ini ›': '› select this site ›', 'Bunyi': 'Sound',
+    'Pastikan telefon tidak dalam mod senyap. Mod contoh: cuba tekan': 'Make sure your phone is not on silent. Demo mode: try tapping', '. Mod contoh: cuba tekan': '. Demo mode: try tapping', 'di laman admin pada telefon yang sama.': 'on the admin page on the same phone.',
+    'Pasang app di skrin utama (pilihan)': 'Add the app to your home screen (optional)', 'Menghantar notifikasi ujian…': 'Sending a test notification…', 'Tunggu sebentar.': 'One moment.', 'Langkah terakhir: ujian': 'Last step: test',
+    'Kami baru hantar satu notifikasi ujian. Adakah telefon anda berbunyi?': 'We just sent a test notification. Did your phone make a sound?', 'Ya, berbunyi': 'Yes, it did', 'Tidak berbunyi': 'No sound',
+    'Tiada apa-apa muncul? Tunggu 10 saat, kemudian pilih': 'Nothing showed up? Wait 10 seconds, then select', 'Matikan mod senyap (suis di tepi iPhone) dan': 'Turn off silent mode (the switch on the side of the iPhone) and', 'Fokus / Jangan Ganggu': 'Focus / Do Not Disturb',
+    'Buka': 'Open', 'Tetapan › Pemberitahuan › Sukan Tinta': 'Settings › Notifications › Sukan Tinta', ': hidupkan': ': turn on', 'Benarkan': 'Allow', 'dan': 'and', 'Pastikan app dibuka dari ikon': 'Make sure you open the app from the', 'di skrin utama.': 'icon on your home screen.',
+    'Matikan mod senyap dan': 'Turn off silent mode and', 'Jangan Ganggu': 'Do Not Disturb', ', kuatkan bunyi notifikasi.': ', and turn up the notification volume.', ': benarkan, dan pastikan laman ini dibenarkan.': ': allow, and make sure this site is allowed.',
+    'Matikan': 'Turn off', 'Penjimat bateri': 'Battery saver', 'untuk Chrome jika ada.': 'for Chrome if it is on.', 'Cuba langkah ini, kemudian uji sekali lagi:': 'Try these steps, then test again:', 'Uji sekali lagi': 'Test again', 'Sudah berbunyi': 'It works now',
+    'Jika masih tidak berbunyi, jangan risau: kad': "If there is still no sound, don't worry: the", 'tetap dipaparkan di laman utama.': 'card still appears on the home page.', 'Notifikasi dimatikan.': 'Notifications turned off.', 'Tambah': 'Add',
+    'Bagus! Notifikasi sudah sedia. Anda boleh tutup tetingkap ini.': 'Great! Notifications are ready. You can close this window.', 'Notifikasi disekat. Benarkan dalam tetapan telefon, kemudian cuba lagi.': 'Notifications are blocked. Allow them in your phone settings, then try again.',
+    'Kebenaran notifikasi belum diberi.': 'Notification permission has not been given.', 'Notifikasi belum disediakan oleh sekolah.': 'The school has not set up notifications yet.',
+    'Panggilan': 'Call', 'Baik, faham': 'OK, got it', 'Sila lapor ke': 'Please report to the', 'Kumpulkan peserta dan hantar ke': 'Gather the athletes and send them to the', 'sekarang.': 'now.',
+    'Ujian amaran Hari Sukan': 'Sports Day test alert', 'Acara anak anda dipanggil. Buka app untuk butiran.': "Your child's event has been called. Open the app for details.",
+
+    // ---------- Paparan TV & cabutan ----------
+    'Paparan skrin besar': 'Big screen view', '✓ Keputusan rasmi': '✓ Official results', 'Menunggu pengesahan keputusan': 'Awaiting result confirmation', 'Masa berjalan': 'Elapsed time',
+    'Keputusan sedang disahkan oleh Penyelaras Kokurikulum.': 'The Co-curricular Coordinator is confirming the result.', 'Mata dimasukkan ke papan markah sebaik sahaja RASMI.': 'Points go on the scoreboard as soon as the result is OFFICIAL.',
+    'Mesyuarat': 'Meeting', 'Khemah': 'Tents', 'Lorong': 'Lanes', 'Bracket pra-acara': 'Pre-event brackets', 'Cabutan Hari Sukan 2027': 'Sports Day 2027 Draw', 'Menunggu cabut undi': 'Waiting to be drawn', 'Baru dicabut': 'Just drawn', 'Sudah dicabut': 'Already drawn',
+    'Lorong 5–8 ikut susunan yang sama': 'Lanes 5–8 follow the same order', 'Undian': 'Draw', 'Keputusan undian': 'Draw result', '✓ Siap': '✓ Done', 'Sedang diundi': 'Drawing now', 'Belum': 'Not yet', 'Cabut undi…': 'Drawing…', '📢 Notis': '📢 Notice',
+    'Kedudukan khemah akan mempengaruhi kedudukan perbarisan dan tempat duduk rumah sukan.': 'The tent position decides the march past position and the seating of each house.', 'Lorong 5–8 ikut 1–4': 'Lanes 5–8 follow 1–4', 'Cabutan umum': 'General draw', 'lagi menunggu': 'more waiting',
+    '🎉 Semua cabutan selesai': '🎉 All draws completed', 'Acara yang siap dicabut akan muncul di sini': 'Completed draws will appear here', 'Cabutan yang lebih awal akan bergerak di sini': 'Earlier draws will scroll here', 'slot telah diundi': 'slots drawn', 'SA1': 'SF1', 'SA2': 'SF2',
+
+    // ---------- Pemilih /pilih ----------
+    'Pilih paparan': 'Choose a view', 'Untuk guru & urus setia. Tekan salah satu.': 'For teachers & the secretariat. Tap one.', 'Pilih web': 'Choose a website', 'Web rasmi': 'Official website',
+    'Papan markah, jadual & keputusan rasmi': 'Scoreboard, schedule & official results', 'terbuka kepada ibu bapa': 'open to parents', 'Atlet, acara & mata rumah anda': "Your house's athletes, events & points", 'password rumah': 'house password',
+
+    // ---------- Guru ----------
+    'Paparan guru rumah': 'House teacher view', 'Log masuk guru': 'Teacher login', 'Satu password untuk setiap rumah': 'One password for each house', 'Masukkan password rumah anda. Anda akan terus dibawa ke laman rumah anda.': "Enter your house password. You will go straight to your house's page.",
+    'Mod contoh: cuba': 'Demo mode: try', 'Amaran telefon belum disediakan oleh sekolah.': 'The school has not set up phone alerts yet.', 'iPhone: tekan': 'iPhone: tap', ', buka app dari skrin utama, kemudian hidupkan amaran di sini.': ', open the app from your home screen, then turn on alerts here.',
+    'Notifikasi disekat. Buka tetapan pelayar › Notifikasi › benarkan laman ini.': 'Notifications are blocked. Open browser settings › Notifications › allow this site.', 'Telefon atau pelayar ini tidak menyokong amaran. Cuba Chrome (Android) atau Safari (iPhone).': 'This phone or browser does not support alerts. Try Chrome (Android) or Safari (iPhone).',
+    'Matikan amaran': 'Turn off alerts', 'Hidupkan amaran telefon': 'Turn on phone alerts', 'Amaran telefon guru': 'Teacher phone alerts', 'Amaran guru dimatikan.': 'Teacher alerts turned off.',
+    'Pendaftaran ditutup dalam': 'Registration closes in', 'Pendaftaran ditutup': 'Registration closes', 'Pendaftaran sudah ditutup': 'Registration has closed', 'Semua acara cukup kuota': 'All events have enough athletes', 'Tiada acara yang kurang atlet.': 'No event is short of athletes.',
+    'Markah rumah': 'House points', 'Peringatan hari sukan': 'Sports day reminders', 'Masa berkumpul': 'Assembly time', 'Selepas cabutan': 'After the draw', '💬 Hubungi urus setia (WhatsApp)': '💬 Contact the secretariat (WhatsApp)',
+    'Ahli': 'Members', 'Belum ada acara': 'No event yet', 'Acara cukup kuota': 'Events with enough athletes', 'Setiap murid': 'Every student', 'wajib masuk sekurang-kurangnya 1 acara': 'must join at least 1 event', '. Semua ahli sudah ada acara.': '. All members have an event.',
+    'dalam Google Sheet perlu disemak. Lihat lajur STATUS (kuning atau merah).': 'in the Google Sheet need checking. See the STATUS column (yellow or red).', 'Buka Google Sheet (mod contoh)': 'Open Google Sheet (demo mode)', 'Ahli rumah': 'House members', 'Tapis ahli': 'Filter members', 'Cari ahli': 'Search members', 'Cari nama atau kelas': 'Search name or class',
+    'Acara & kuota': 'Events & quota', 'Tiada acara': 'No event', 'Semua ahli sudah masuk sekurang-kurangnya satu acara.': 'All members have joined at least one event.', 'Tiada nama.': 'No names.',
+
+    // ---------- Admin: umum & ringkasan ----------
+    'Paparan admin': 'Admin view', 'Bahagian admin': 'Admin sections', 'Ringkasan': 'Summary', 'Penyertaan': 'Entries', 'Tetapan': 'Settings', 'Log masuk admin': 'Admin login', 'Untuk urus setia Hari Sukan sahaja': 'For the Sports Day secretariat only', 'Masukkan kod admin.': 'Enter the admin code.', 'Kod admin': 'Admin code',
+    'Mod contoh: kod': 'Demo mode: code', ', password God Master': ', God Master password', 'Paparan TV / projektor': 'TV / projector view', 'Papan markah besar untuk skrin di padang. Dikemas kini sendiri, mata naik turun beranimasi.': 'A big scoreboard for the screen at the field. It updates itself, with animated points.', 'Buka paparan TV': 'Open TV view',
+    'Mata RASMI sahaja (sama seperti paparan ibu bapa).': 'OFFICIAL points only (same as the parents\' view).', 'Persediaan': 'Preparation', 'Acara cukup kuota (4 rumah)': 'Events with enough athletes (4 houses)', 'Murid belum ada acara': 'Students with no event',
+    'Setiap murid wajib masuk sekurang-kurangnya 1 acara. Tiada had maksimum.': 'Every student must join at least 1 event. No upper limit.', 'Tiada acara ditanda sedang berlangsung.': 'No event is marked as live.', 'Tiada acara diumumkan bersedia.': 'No event has been called.', 'Urus acara & keputusan': 'Manage events & results',
+    'Menunggu kelulusan Sir Akmal': "Awaiting Sir Akmal's approval", 'Ditolak': 'Rejected', 'Tiada keputusan menunggu.': 'No results waiting.', 'Tiada senarai. Isi blok COMMITTEE 2027 (NO | NAMA | JAWATAN) dalam master list tab "RUMAH SUKAN 2027".': 'No list. Fill in the COMMITTEE 2027 block (NO | NAMA | JAWATAN) in the master list tab "RUMAH SUKAN 2027".',
+    'Ditolak oleh Sir Akmal. Betulkan dan hantar semula untuk kelulusan.': 'Rejected by Sir Akmal. Correct it and resubmit for approval.', 'Menunggu tindakan Sir Akmal di Telegram': "Waiting for Sir Akmal's action on Telegram",
+
+    // ---------- Admin: keputusan ----------
+    'Tidak dikira dalam markah. Betulkan dan hantar semula: Sir Akmal akan semak semula di Telegram.': 'Not counted in the points. Correct and resubmit: Sir Akmal will review again on Telegram.', 'Tekan': 'Tap', 'Mula': 'Start', 'bila acara bermula: acara': 'when an event begins: the', 'seterusnya dalam jadual': 'next event in the schedule',
+    'terus dipanggil bersedia dan amaran dihantar kepada ibu bapa & guru. Butang': 'is called right away and alerts go to parents & teachers. The', 'Sedia': 'Call', 'hanya untuk panggil awal secara manual. Masukkan keputusan selepas tamat.': 'button is only for calling an event early by hand. Enter the results after it ends.',
+    'DITOLAK': 'REJECTED', 'Sir Akmal menekan': 'Sir Akmal pressed', 'Gagal': 'Reject', 'Lulus': 'Approve', '. Keputusan ini': '. This result is', 'tidak dikira': 'not counted', 'dalam markah. Tekan': 'in the points. Tap', 'Betulkan keputusan': 'Correct results', ', semak tempat dan nama, kemudian tekan': ', check the places and names, then tap', 'Hantar semula': 'Resubmit',
+    '. Sir Akmal akan semak semula di Telegram (Lulus/Gagal).': '. Sir Akmal will review again on Telegram (Approve/Reject).', 'Isi markah perbarisan': 'Enter march past marks', 'Batal sedia': 'Cancel call', 'Pinda keputusan': 'Amend results', 'Masukkan keputusan': 'Enter results', 'Padam keputusan': 'Delete results', 'Lihat keputusan': 'View results',
+    'Semua tempat dan mata acara ini dibuang, dan acara kembali "akan datang". Perlu password God Master.': 'All places and points for this event are removed and it goes back to "upcoming". The God Master password is required.', 'Password God Master': 'God Master password', 'Ya, padam': 'Yes, delete', 'Simulasi butang Telegram Sir Akmal:': "Simulate Sir Akmal's Telegram buttons:",
+    'Pilih rumah bagi setiap tempat. Mata dikira automatik.': 'Choose a house for each place. Points are calculated automatically.', 'Nama peserta (tekan nama di bawah atau taip)': 'Athlete name (tap a name below or type)', 'Peserta berdaftar': 'Registered athletes', 'Semua peserta berdaftar rumah ini sudah dipilih di tempat lain.': "All of this house's registered athletes are already used in other places.", 'Tiada peserta berdaftar dari rumah ini.': 'No registered athletes from this house.',
+    'Masa / jarak (pilihan)': 'Time / distance (optional)', 'Password God Master (untuk pinda)': 'God Master password (to amend)', 'Simpan pindaan': 'Save changes', 'Hantar semula kepada Sir Akmal': 'Resubmit to Sir Akmal', 'Hantar keputusan': 'Submit results',
+    'Keputusan akan berstatus SEMENTARA dan dihantar kepada Sir Akmal di Telegram untuk kelulusan.': 'The results will be PROVISIONAL and sent to Sir Akmal on Telegram for approval.', 'Keputusan akan berstatus SEMENTARA dan dihantar semula kepada Sir Akmal di Telegram untuk kelulusan.': 'The results will be PROVISIONAL and sent again to Sir Akmal on Telegram for approval.',
+    'Pilih sekurang-kurangnya rumah untuk Tempat 1.': 'Choose at least the house for 1st place.', 'Acara berpasukan: setiap rumah hanya satu tempat.': 'Team event: each house can take only one place.', 'Keputusan disimpan.': 'Results saved.', 'Panggilan bersedia dibatalkan.': 'The call has been cancelled.', 'Acara ditanda sedang berlangsung.': 'Event marked as live.',
+    'Peserta dipanggil: semua paparan tunjuk "Sila bersedia".': 'Athletes called: all views now show "Get ready".', 'Masukkan password God Master.': 'Enter the God Master password.', 'Sir Akmal tekan Lulus: keputusan kini RASMI.': 'Sir Akmal pressed Approve: the result is now OFFICIAL.', 'Sir Akmal tekan Gagal: keputusan dikunci, perlu semak semula.': 'Sir Akmal pressed Reject: the result is locked and needs checking.',
+
+    // ---------- Admin: penyertaan, perbarisan, cetakan ----------
+    'Acara & peserta': 'Events & athletes', 'Cetak semua: satu borang setiap muka surat. Pilih': 'Print all: one form per page. Select', 'Simpan sebagai PDF': 'Save as PDF', 'di tetingkap cetak untuk dapatkan fail PDF.': 'in the print window to get a PDF file.', 'Cetak': 'Print', 'Semua sudah ada acara.': 'Everyone has an event.',
+    'NO. ACARA': 'EVENT NO.', 'JANTINA': 'GENDER', 'KATEGORI': 'CATEGORY', 'JENIS': 'TYPE', 'LORONG / NO': 'LANE / NO.', 'NAMA': 'NAME', 'KELAS': 'CLASS', 'MASA / KEDUDUKAN': 'TIME / POSITION', 'TARIKH / MASA': 'DATE / TIME',
+    'Markah perbarisan': 'March past marks', 'Simpan markah perbarisan': 'Save march past marks',
+
+    // ---------- Admin: tetapan ----------
+    'Info untuk guru': 'Info for teachers', 'Dipapar di halaman guru rumah. Kosongkan untuk sembunyi.': 'Shown on the house teacher page. Leave blank to hide.', 'Tarikh tutup pendaftaran': 'Registration closing date', 'Masa berkumpul (hari sukan)': 'Assembly time (sports day)', 'cth. 7:00 pagi': 'e.g. 7:00 am', 'Pakaian setiap rumah': "Each house's attire", 'Simpan info guru': 'Save teacher info',
+    'Nilai mata': 'Point values', 'Bila diubah, semua markah dikira semula.': 'Changing these recalculates all points.', 'Acara individu': 'Individual events', 'Acara berpasukan': 'Team events', 'Markah penuh perbarisan': 'Full march past marks', 'Had acara setiap murid (0 = tiada had)': 'Event limit per student (0 = no limit)', 'Simpan & kira semula': 'Save & recalculate',
+    'Password rumah sukan': 'House passwords', 'sudah ditetapkan': 'set', 'Password baharu (kosong = tidak tukar)': 'New password (blank = no change)', 'Guru taip password rumah sahaja; password menentukan rumah. Kosongkan kotak yang tidak mahu ditukar. Password tidak dipaparkan semula di sini; disimpan selamat di Apps Script sahaja.': 'Teachers type only the house password; the password decides the house. Leave a box blank to keep it unchanged. Passwords are never shown here; they are stored safely in Apps Script only.',
+    'Penyelaras undian': 'Draw coordinator', 'Mod Undian Mesyuarat': 'Meeting Draw Mode', '✅ sudah ditetapkan': '✅ set', '⚠️ belum ditetapkan': '⚠️ not set', 'Password undian baharu (min 6)': 'New draw password (min 6)', 'Simpan password': 'Save passwords',
+    'Pautan untuk diedarkan': 'Links to share', 'Ibu bapa': 'Parents', 'Guru (semua rumah)': 'Teachers (all houses)', 'Salin': 'Copy', 'Disalin': 'Copied', 'Password tidak ada dalam pautan. Beri password rumah kepada guru rumah masing-masing secara berasingan.': 'Passwords are not in the links. Give each house password to its teachers separately.',
+    'Mod contoh': 'Demo mode', 'Perubahan dalam mod contoh hanya disimpan dalam pelayar ini.': 'Changes in demo mode are saved in this browser only.', 'Set semula data contoh': 'Reset demo data', 'Salin pautan ini:': 'Copy this link:', 'Set semula semua data contoh?': 'Reset all demo data?',
+
+    // ---------- Admin: galeri ----------
+    'Memuatkan galeri…': 'Loading gallery…', '↻ Muat semula': '↻ Reload', 'Belum ada gambar dalam galeri.': 'No photos in the gallery yet.', 'Buang gambar': 'Remove photo', 'Pasti buang?': 'Remove it?', 'Membuang…': 'Removing…',
+
+    // ---------- Admin: bracket ----------
+    'Bracket kalah mati': 'Knockout bracket', 'Penentuan tempat ketiga': 'Third-place match', 'Pilih acara…': 'Choose an event…',
+    'Separuh akhir → Tempat ketiga & Akhir. Skor dipapar LIVE di web ibu bapa, guru dan TV. Bila Akhir dan Tempat ketiga tamat, keputusan Tempat 1–4 terus dihantar kepada Sir Akmal (SEMENTARA).': 'Semi-finals → Third place & Final. Scores show LIVE on the parents\' and teachers\' websites and on TV. When the Final and Third place end, the 1st–4th results go straight to Sir Akmal (PROVISIONAL).',
+    'Keputusan acara ini sudah dihantar.  Ubah skor / padam perlu password God Master (keputusan dipinda sekali).': "This event's results have been submitted. Changing a score or deleting needs the God Master password (the results are amended too).", 'Ubah skor / padam perlu password God Master.': 'Changing a score or deleting needs the God Master password.',
+    'Tukar pasangan separuh akhir': 'Change semi-final pairs', 'Padam bracket (God Master)': 'Delete bracket (God Master)', 'Rumah…': 'House…', 'Tukar pasangan': 'Change pairs', 'Cipta bracket': 'Create bracket', 'Pilih pasangan separuh akhir (atau undi rawak).': 'Choose the semi-final pairs (or draw at random).', 'Password God Master (bracket sudah bermula)': 'God Master password (bracket has started)',
+    '🎲 Undi rawak': '🎲 Random draw', 'Simpan bracket': 'Save bracket', 'Menunggu keputusan separuh akhir.': 'Waiting for the semi-final results.', 'Tolak satu': 'Subtract one', 'Tambah satu': 'Add one', 'Belum mula': 'Not started', 'Seri — pemenang (penalti/lain-lain):': 'Draw — winner (penalties/other):', 'Catatan (cth. Penalti 4-3)': 'Note (e.g. Penalties 4-3)',
+    '▶ Mula (LIVE)': '▶ Start (LIVE)', 'Tamat perlawanan': 'End match', 'Buka semula': 'Reopen', 'Menyimpan…': 'Saving…', 'Bracket disimpan. Tekan "Mula (LIVE)" bila perlawanan bermula.': 'Bracket saved. Tap "Start (LIVE)" when the match begins.', 'Masukkan password God Master dahulu (kotak di atas), kemudian tekan Padam sekali lagi.': 'Enter the God Master password first (box above), then tap Delete again.', 'Padam bracket acara ini?': "Delete this event's bracket?", 'Bracket dipadam.': 'Bracket deleted.',
+
+    // ---------- Admin: undian ----------
+    'Untuk': 'For the', 'Penyelaras Sukan': 'Sports Coordinator', 'sahaja. Masukkan password undian untuk membuka alat undian bracket dan alat kawalan paparan TV.': 'only. Enter the draw password to open the bracket draw tool and the TV remote control.', 'Password undian': 'Draw password', 'Buka mod undian': 'Open draw mode', 'Memuat mod undian…': 'Loading draw mode…',
+    '📺 Alat kawalan paparan TV': '📺 TV remote control', 'Kunci': 'Lock', 'Tekan untuk tukar paparan di skrin TV (TV yang dibuka dari web admin). Berubah sendiri dalam beberapa saat.': 'Tap to change what the TV shows (a TV opened from the admin website). It changes by itself within a few seconds.', 'Paparan TV': 'TV view', 'Mod undian mesyuarat': 'Meeting draw mode', 'Buka paparan TV di tab baharu': 'Open TV view in a new tab',
+    'Senarai cabutan': 'Draw list', 'Tiada acara bracket. Tekan "Ubah senarai acara".': 'No bracket events. Tap "Edit event list".', 'TAPAK KHEMAH & LORONG BALAPAN (AKHIR SEKALI)': 'TENT SITES & TRACK LANES (LAST)', 'Lorong 1–4 (5–8 ikut)': 'Lanes 1–4 (5–8 follow)', 'Tapak 1–4': 'Sites 1–4', 'Ubah senarai acara': 'Edit event list', 'Simpan senarai': 'Save list',
+    '✓ Cabutan disimpan & dipapar di TV dan web ibu bapa/guru.': '✓ Draw saved & shown on TV and the parent/teacher websites.', 'Semua rumah cabut serentak: tekan rumah ikut nombor lorong (1, 2, 3). Yang terakhir terisi sendiri.': 'All houses draw at once: tap the houses in lane order (1, 2, 3). The last one fills itself.', 'Semua rumah cabut serentak: tekan rumah ikut nombor tapak khemah (1, 2, 3). Yang terakhir terisi sendiri.': 'All houses draw at once: tap the houses in tent site order (1, 2, 3). The last one fills itself.',
+    'Lorong 5–8 ikut susunan sama: rumah di lorong 1 juga lorong 5, lorong 2 → 6, dan seterusnya.': 'Lanes 5–8 follow the same order: the house in lane 1 also has lane 5, lane 2 → 6, and so on.', 'Tekan rumah ↓': 'Tap a house ↓', 'Kosongkan': 'Clear', '✅ Simpan & papar di TV': '✅ Save & show on TV', '↶ Batal cabutan ini': '↶ Undo this draw', '↶ Batal undian acara ini': "↶ Undo this event's draw",
+    '✓ Bracket disimpan & dipapar di TV': '✓ Bracket saved & shown on TV', 'Semua rumah cabut serentak: tekan rumah ikut slot (SA1 A, SA1 B, SA2 A). Slot terakhir terisi sendiri.': 'All houses draw at once: tap the houses in slot order (SF1 A, SF1 B, SF2 A). The last slot fills itself.', '📄 PDF untuk dicetak': '📄 PDF to print', '✓ Semua undian selesai. Pilih': '✓ All draws completed. Select', 'untuk dapatkan fail PDF.': 'to get a PDF file.',
+    'landskap': 'landscape', 'Satu PDF': 'One PDF', 'halaman 1 ringkasan undian (termasuk tapak khemah & lorong balapan), kemudian': 'page 1 is the draw summary (including tent sites & track lanes), then', 'satu helai setiap acara': 'one sheet per event', '(bracket + ruang markah pengadil). Sesuai untuk cetak, pengadil isi markah dan laporan.': '(bracket + space for the referee\'s scores). Good for printing, scoring by hand and reports.',
+    'Masukkan password undian.': 'Enter the draw password.', 'Cabutan disimpan. Dipapar di TV & web.': 'Draw saved. Shown on TV & the website.', 'Undian disimpan. Bracket dipapar di TV & web.': 'Draw saved. The bracket is shown on TV & the website.', 'Batal cabutan ini? Keempat-empat tempat dikosongkan.': 'Undo this draw? All four places will be cleared.', 'Batal undian acara ini? Keempat-empat slot dikosongkan.': "Undo this event's draw? All four slots will be cleared.",
+    'KEPUTUSAN CABUTAN MESYUARAT': 'MEETING DRAW RESULTS', 'BRACKET & BORANG MARKAH PENGADIL': "BRACKET & REFEREE'S SCORE SHEET", '(lorong 5–8 ikut susunan 1–4)': '(lanes 5–8 follow lanes 1–4)', 'Mesyuarat undian': 'Draw meeting', 'Format: Separuh akhir → Penentuan tempat ketiga & Akhir': 'Format: Semi-finals → Third-place match & Final',
+    'SEPARUH': 'HALF', 'MASA': 'TIME', 'SKOR': 'SCORE', 'AKHIR': 'FINAL', 'JOHAN (1)': 'CHAMPION (1)', 'NAIB JOHAN (2)': 'RUNNER-UP (2)', 'KETIGA (3)': 'THIRD (3)', 'KEEMPAT (4)': 'FOURTH (4)',
+
+    // ---------- Mesej pelayan (Kod.gs / api.js) ----------
+    'Kod admin tidak sah.': 'Invalid admin code.', 'Acara tiada.': 'Event not found.', 'Password God Master salah.': 'Wrong God Master password.', 'Perlu password God Master.': 'The God Master password is required.', 'Pilih 4 rumah berbeza untuk separuh akhir.': 'Choose 4 different houses for the semi-finals.', 'Bracket belum dicipta.': 'The bracket has not been created.', 'Perlawanan tidak sah.': 'Invalid match.',
+    'Peserta belum diketahui. Tamatkan separuh akhir dahulu.': 'The teams are not known yet. Finish the semi-finals first.', 'Masukkan skor kedua-dua rumah.': "Enter both houses' scores.", 'Skor seri: pilih pemenang (cth. penalti) sebelum tamat.': 'Scores are level: choose the winner (e.g. penalties) before ending.', 'Tindakan tidak dikenali.': 'Unknown action.', 'Permintaan tidak sah.': 'Invalid request.', 'Skor tidak sah.': 'Invalid score.', 'Status tidak sah.': 'Invalid status.',
+    'Password salah. Semak semula atau hubungi Sir Akmal.': 'Wrong password. Check it or contact Sir Akmal.', 'Password undian salah.': 'Wrong draw password.', 'Jenis cabutan tidak sah.': 'Invalid draw type.', 'Masukkan 4 rumah berbeza.': 'Enter 4 different houses.', 'Tiada cabutan untuk dibatalkan.': 'There is no draw to undo.', 'Rumah tidak sah.': 'Invalid house.', 'Undian acara ini sudah lengkap.': "This event's draw is already complete.", 'Rumah ini sudah dicabut untuk acara ini.': 'This house has already been drawn for this event.',
+    'Bracket acara ini sudah bermula. Ubah di tab Bracket (God Master).': "This event's bracket has started. Change it in the Bracket tab (God Master).", 'Tiada undian untuk dibatalkan.': 'There is no draw to undo.', 'Undian lengkap. Bracket disimpan.': 'Draw complete. Bracket saved.', 'Pilih sekurang-kurangnya seorang anak.': 'Choose at least one child.', 'Password guru tidak sah. Log masuk semula.': 'Invalid teacher password. Log in again.', 'Selamat datang, Penyelaras.': 'Welcome, Coordinator.',
+    'Amaran belum hidup di telefon ini. Hidupkan amaran dahulu.': 'Alerts are not on for this phone. Turn them on first.', 'Amaran belum disediakan oleh sekolah.': 'The school has not set up alerts yet.', 'Keputusan acara ini sudah dihantar. Perlu password God Master untuk pinda.': "This event's results have been submitted. The God Master password is required to amend them.", 'Keputusan dipinda dan terus RASMI (God Master).': 'Results amended and now OFFICIAL (God Master).',
+    'Keputusan yang dibetulkan dihantar semula kepada Sir Akmal di Telegram (SEMENTARA). Auto RASMI selepas 30 minit jika tiada tindakan.': 'The corrected results were sent again to Sir Akmal on Telegram (PROVISIONAL). They become OFFICIAL after 30 minutes if no action is taken.', 'Keputusan SEMENTARA dihantar kepada Sir Akmal di Telegram. Auto RASMI selepas 30 minit jika tiada tindakan.': 'PROVISIONAL results sent to Sir Akmal on Telegram. They become OFFICIAL after 30 minutes if no action is taken.',
+    'Acara ini belum ada keputusan.': 'This event has no results yet.', 'Acara perbarisan tiada.': 'There is no march past event.', 'Acara perbarisan tiada dalam SENARAI ACARA.': 'The march past is not in SENARAI ACARA.', 'Markah perbarisan disimpan dan masuk ke jumlah mata.': 'March past marks saved and added to the total points.', 'Nilai mata dikemas kini. Semua markah dikira semula.': 'Point values updated. All points recalculated.', 'Tarikh tutup pendaftaran tidak sah.': 'Invalid registration closing date.', 'Info untuk guru disimpan.': 'Teacher info saved.',
+    'Tiada password baharu diisi.': 'No new password was entered.', 'Password disimpan (mod contoh: tidak benar-benar ditukar).': 'Password saved (demo mode: not actually changed).', 'Password tidak boleh sama dengan kod admin atau God Master.': 'A password cannot be the same as the admin code or God Master.', 'Setiap rumah mesti ada password yang berlainan.': 'Each house must have a different password.', 'Password undian terlalu pendek (minimum 6 aksara).': 'The draw password is too short (minimum 6 characters).',
+    'Password undian belum ditetapkan. Sheet Admin › menu Hari Sukan › Tetapkan password undian bracket.': 'The draw password has not been set. Admin Sheet › Hari Sukan menu › Tetapkan password undian bracket.', 'Sistem sibuk. Cuba lagi.': 'The system is busy. Try again.', 'Sistem sibuk. Cuba lagi sebentar.': 'The system is busy. Try again in a moment.', 'Taip sekurang-kurangnya 3 huruf.': 'Type at least 3 letters.', 'Terlalu banyak ujian. Cuba lagi selepas 10 minit.': 'Too many tests. Try again after 10 minutes.',
+    'Anda sudah menghantar banyak gambar. Cuba lagi selepas 10 minit.': 'You have sent a lot of photos. Try again after 10 minutes.', 'Banyak gambar sedang menunggu semakan. Cuba sebentar lagi.': 'Many photos are waiting to be checked. Try again shortly.', 'Ramai sedang menghantar gambar. Cuba lagi selepas 10 minit.': 'Many people are sending photos. Try again after 10 minutes.', 'Fail ini bukan gambar.': 'This file is not a photo.', 'Galeri belum dibuka.': 'The gallery is not open yet.', 'Gambar ini bukan dalam galeri.': 'This photo is not in the gallery.', 'Gambar ini sudah tiada.': 'This photo no longer exists.', 'Gambar tidak dinyatakan.': 'No photo was specified.', 'Perkongsian gambar ditutup buat masa ini.': 'Photo sharing is closed for now.', 'Saiz gambar terlalu besar.': 'The photo is too large.',
+    'Guna tab Perbarisan untuk markah perbarisan.': 'Use the March past tab for march past marks.', 'Had acara tidak sah.': 'Invalid event limit.', 'Had langganan dicapai. Hubungi pihak sekolah.': 'The subscription limit has been reached. Contact the school.', 'Langganan telefon ini sudah tamat. Tekan Matikan amaran, kemudian hidupkan semula.': "This phone's subscription has expired. Tap Turn off alerts, then turn them on again.", 'Langganan tidak sah. Cuba hidupkan amaran semula.': 'Invalid subscription. Try turning alerts on again.', 'Markah penuh perbarisan tidak sah.': 'Invalid full march past marks.', 'Masukkan keputusan Tempat 1 hingga 4.': 'Enter results for 1st to 4th place.', 'Perbarisan tidak menggunakan bracket.': 'The march past does not use a bracket.'
+  };
+
+  var W = '(Biru|Kuning|Merah|Hijau)';
+  var CORAK = [
+    // Umum
+    ['Rumah ' + W, '{1} House'], ['\\(' + W + '\\)', '({1})'], ['\\(Rumah ' + W + '\\)(.*)', '({1} House){2}'], ['([A-Z]+) \\(' + W + '\\)', '$1 ({2})'], ['(SAPPHIRE|TOPAZ|RUBY|EMERALD) · Rumah ' + W, '$1 · {2} House'],
+    ['Kategori ([A-D])', 'Category $1'], ['(Kategori [A-D]|LT) & (.+)', '{1} & {2}'], ['Tahun (\\d.*)', 'Year $1'], ['Acara (\\d+)', 'Event $1'], ['Tempat (\\d)(\\*?)', 'Place $1$2'], ['Tempat (\\d): (\\d+)', 'Place $1: $2'],
+    ['(.+) \\(L\\)', '{1} (M)'], ['(.+) \\(P\\)', '{1} (F)'], ['(.+) \\(C\\)', '{1} (Mixed)'], ['(.+ \\([LPC]\\)) (Kategori .+|LT.*|Terbuka)', '{1} {2}'], ['(.+) \\((Kategori .+|LT.*|Terbuka)\\)', '{1} ({2})'], ['(.+) (Lelaki|Perempuan|Campuran)', '{1} ({2})'],
+    ['(\\d+) acara', '$1 event{s1}'], ['(\\d+) hari', '$1 day{s1}'], ['(\\d+) orang', '$1 people'], ['(\\d+) gambar', '$1 photo{s1}'], ['(\\d+) mata', '$1 point{s1}'], ['(\\d+) nama', '$1 name{s1}'], ['(\\d+) murid', '$1 student{s1}'], ['(\\d+) cabutan', '$1 draw{s1}'],
+    ['(\\d+) (minit|jam|hari) lalu', function (m) { return m[1] + ' ' + { minit: 'minute', jam: 'hour', hari: 'day' }[m[2]] + (m[1] === '1' ? '' : 's') + ' ago'; }],
+    ['Dikemas kini (.+)', 'Updated {1}'], ['Bermula (.+)', 'Started {1}'], ['Kedudukan (\\d)', 'Position $1'], ['Kedudukan ke-(\\d)', 'Position $1'], ['(Emas|Perak|Gangsa) (\\d+)', '{1} $2'], ['dulu #(\\d)', 'was #$1'], ['Butiran (.+)', 'Details: {1}'], ['Buang (.+)', 'Remove $1'],
+    ['Seterusnya: (.+) →', 'Next: {1} →'], ['(.+), masuk terus ke jumlah mata rumah', '{1}, added straight to the house total'], ['Markah penuh (\\d+)', 'Full marks $1'],
+    ['Termasuk (\\d+) keputusan sementara yang belum disahkan\\.', 'Includes $1 provisional result{s1} not yet confirmed.'], ['Rekod lama: (.+)', 'Previous record: $1'], ['(.*) 🏅 REKOD BAHARU SEKOLAH', '{1} 🏅 NEW SCHOOL RECORD'], ['(\\d\\. [A-Z]+) \\(Rumah ' + W + '\\): (-?\\d+) mata', '$1 ({2} House): $3 points'],
+    ['Khemah (\\d)', 'Tent $1'], ['Lorong (\\d) & (\\d)', 'Lanes $1 & $2'], ['KHEMAH (SAPPHIRE|TOPAZ|RUBY|EMERALD)', '$1 TENT'], ['(\\d+)/(\\d+) cukup', '$1/$2 full'], ['(\\d+)/(\\d+) kurang (\\d+)', '$1/$2 short $3'], ['(\\d+)/(\\d+) lebih (\\d+)', '$1/$2 over $3'],
+    // Ibu bapa
+    ['Sila bersedia: (.+)', function (m, t) { return 'Get ready: ' + m[1].split(', ').map(t).join(', '); }], ['Lapor di khemah (\\w+) \\(Rumah ' + W + '\\) sekarang\\.', 'Report to the $1 tent ({2} House) now.'], ['Adik-beradik (.+)', 'Siblings of $1'], ['Carian gagal: (.+)', 'Search failed: {1}'],
+    ['(✓ )?Notifikasi dipasang untuk (.+)', function (m) { return (m[1] || '') + 'Notifications on for ' + m[2]; }], ['gambar tidak dapat disediakan \\((.+)\\)\\.', 'The image could not be prepared ({1}).'], ['Gambar tidak dapat disediakan \\((.+)\\)\\.', 'The image could not be prepared ({1}).'], ['Gambar tidak dapat dimuat: (.+)', 'Image could not be loaded: $1'], ['Gambar (\\d+)', 'Photo $1'], ['Hantar (\\d+) gambar', 'Send $1 photo{s1}'],
+    ['tekan untuk besarkan', 'tap to enlarge'], ['Lihat semua ›', 'View all ›'], ['(\\d+) gambar sudah masuk dalam galeri\\.', '$1 photo{s1} added to the gallery.'], ['(\\d+) gambar diterima\\. Gambar akan .+', '$1 photo{s1} received. They will appear in the gallery once the school has checked them.'], ['Rangkaian bermasalah \\((.+)\\)', 'Network problem ($1)'], ['Ralat sistem: (.+)', 'System error: $1'],
+    // Notifikasi telefon (sw.js)
+    ['Kumpul peserta: (.+)', 'Gather athletes: {1}'], ['(.+), sila lapor di khemah (\\w+) \\(Rumah ' + W + '\\) sekarang\\. (.+)', '$1, please report to the $2 tent ({3} House) now. {4}'], ['(.+), sila lapor di khemah rumah masing-masing sekarang\\. (.+)', '$1, please report to your house tent now. {2}'],
+    ['Rumah ' + W + ' · (\\d+) peserta: (.+)\\. Hantar ke khemah (\\w+) sekarang\\. (.+)', '{1} House · $2 athlete{s2}: $3. Send them to the $4 tent now. {5}'], ['Jika telefon berbunyi, amaran sudah sedia untuk (.+?)\\.( Tiada tindakan lain diperlukan\\.)?', 'If your phone made a sound, alerts are ready for $1. Nothing else to do.'],
+    // Guru
+    ['Guru Rumah ' + W, '{1} House Teachers'], ['Guru (SAPPHIRE|TOPAZ|RUBY|EMERALD)', '$1 Teachers'], ['Guru Rumah', 'House Teachers'], ['Kumpulkan peserta rumah ' + W + ' di khemah sekarang\\.', 'Gather the {1} House athletes at the tent now.'], ['Tiada peserta rumah ' + W, 'No {1} House athletes'], ['✓ Amaran hidup untuk Rumah ' + W, '✓ Alerts on for {1} House'],
+    ['Telefon anda berbunyi bila peserta Rumah ' + W + ' .+', 'Your phone alerts you when {1} House athletes are called, even when the website is closed.'], ['Siap! Telefon ini akan berbunyi bila peserta Rumah ' + W + ' dipanggil\\.', 'Done! This phone will alert you when {1} House athletes are called.'],
+    ['(\\d+) acara belum cukup kuota', '$1 event{s1} short of athletes'], ['\\+(\\d+) lagi dalam senarai .+', '+$1 more in the "Events & quota" list below'], ['\\. (\\d+) murid belum ada acara: .+', '. $1 student{s1} without an event: see the "No event yet" list below.'], ['Buka Google Sheet rumah ' + W, 'Open the {1} House Google Sheet'],
+    ['Daftar atau tukar peserta dalam Google Sheet rumah ' + W + '\\. .+', 'Register or change athletes in the {1} House Google Sheet. Names are checked automatically and this page updates.'], ['Belum ada acara \\((\\d+)\\)', 'No event yet ($1)'], ['Semua \\((\\d+)\\)', 'All ($1)'], ['Lebih had (\\d+) acara \\((\\d+)\\)', 'Over the $1-event limit ($2)'], ['Bilangan peserta rumah ' + W + ' bagi setiap acara\\.', 'Number of {1} House athletes in each event.'], ['Tunjuk lagi \\((\\d+)\\)', 'Show more ($1)'],
+    // Admin
+    ['Mata RASMI sahaja .+\\. (\\d+) keputusan menunggu .+', "OFFICIAL points only (same as the parents' view). $1 result{s1} awaiting approval not counted yet."], ['Melebihi had (\\d+) acara', 'Over the $1-event limit'], ['Setiap murid wajib .+, paling banyak (\\d+)\\.', 'Every student must join at least 1 event, at most $1.'], ['(\\d+) daripada (\\d+) belum ada acara', '$1 of $2 without an event'],
+    ['Dihantar (.+)', 'Submitted {1}'], ['auto RASMI (.+) jika tiada tindakan', 'becomes OFFICIAL at {1} if no action is taken'], ['⚠️ (\\d+) keputusan DITOLAK perlu dibetulkan', '⚠️ $1 REJECTED result{s1} to correct'], ['Padam keputusan Acara (\\d+)\\?', 'Delete the results of Event $1?'], ['Rumah tempat (\\d)', 'House in place $1'], ['Nama peserta tempat (\\d)', 'Athlete name, place $1'], ['Masa atau jarak tempat (\\d)', 'Time or distance, place $1'],
+    ['Isi tempat mengikut turutan: Tempat (\\d) masih kosong\\.', 'Fill the places in order: place $1 is still empty.'], ['Nama yang sama dipilih dua kali: (.+)', 'The same name was chosen twice: $1'], ['Keputusan Acara (\\d+) dipadam\\. .+', 'Event $1 results deleted. Points recalculated and the event is back to "upcoming".'], ['Cetak semua \\((\\d+)\\)', 'Print all ($1)'], ['kuota (\\d+) setiap rumah', 'quota $1 per house'], ['Murid belum ada acara \\((\\d+)\\)', 'Students with no event ($1)'],
+    ['Masukkan markah akhir selepas potongan juri \\(penuh (\\d+)\\)\\. .+', 'Enter the final marks after the judges\' deductions (full marks $1). Marks go straight into the house total.'], ['Peserta dipanggil: (.+?)\\. Amaran dihantar ke (\\d+) telefon ibu bapa\\.', 'Athletes called: all views now show "Get ready". Alerts sent to $2 parent phone{s2}.'], ['terbaru di atas\\. .+', 'newest first. Tap 🗑 twice to remove (goes to the Drive Trash).'], ['Tunjuk (\\d+) lagi', 'Show $1 more'],
+    ['Disimpan ✓ (.+)', function (m) { return 'Saved ✓ ' + m[1].replace(/\bPG\b/i, 'am').replace(/\bPTG\b/i, 'pm'); }], ['Bracket tamat\\. (.+)', 'Bracket finished. {1}'], ['● (.+)', '● {1}'], ['BRACKET ACARA \\((\\d+)\\)', 'EVENT BRACKETS ($1)'], ['(.+) Cabutan', '$1 Draw'], ['(\\S+) Cabutan tapak khemah rumah', '$1 House tent site draw'], ['(\\S+) Cabutan lorong balapan', '$1 Track lane draw'], ['(⛺|🏃) (Tapak khemah rumah|Lorong balapan)', '$1 {2}'],
+    ['(\\d+) daripada (\\d+) acara sudah diundi .+ Pilih', '$1 of $2 events drawn (only drawn events are printed). Select'], ['📄 PDF semua cabutan \\((\\d+)\\)', '📄 PDF of all draws ($1)'], ['(\\d+) acara bracket', '$1 bracket event{s1}'], ['HARI SUKAN 2027 · (.+)', 'SPORTS DAY 2027 · $1'],
+    ['(Disahkan|Tarikh|Hakim|Pencatat masa|Ketua pengadil|Urus setia|Penyelaras Sukan|Menang SA1|Menang SA2|Kalah SA1|Kalah SA2): (_+)', function (m) { return { 'Disahkan': 'Approved', 'Tarikh': 'Date', 'Hakim': 'Judge', 'Pencatat masa': 'Timekeeper', 'Ketua pengadil': 'Chief referee', 'Urus setia': 'Secretariat', 'Penyelaras Sukan': 'Sports Coordinator', 'Menang SA1': 'Winner SF1', 'Menang SA2': 'Winner SF2', 'Kalah SA1': 'Loser SF1', 'Kalah SA2': 'Loser SF2' }[m[1]] + ': ' + m[2]; }],
+    ['Pemenang: (_+)(\\s+)Pengadil: (_+)(\\s+)T/T: (_+)', 'Winner: $1$2Referee: $3$4Signature: $5'], ['Markah rumah (\\w+) tidak sah\\.', 'Invalid marks for $1.'], ['Password rumah (\\w+) terlalu pendek .+', 'The $1 password is too short (minimum 4 characters).'], ['Nilai mata (.+) tidak sah\\.', 'Invalid point values: $1.'], ['Peserta (.+) belum diketahui\\. Tamatkan separuh akhir dahulu\\.', 'The {1} teams are not known yet. Finish the semi-finals first.'], ['Amaran ujian gagal dihantar \\((.+)\\)\\. .+', 'The test alert could not be sent ($1). Try again in a moment.']
+  ].map(function (c) { return [new RegExp('^' + c[0] + '$'), c[1]]; });
+
+  // Teks yang ditaip orang: jangan terjemah
+  var LANGKAU = 'script,style,code,textarea,[data-asal],[data-bahasa],.sl-tajuk strong,.sl-oleh,.gl-item span,.adm-gl-item figcaption b,.ajk li,.guru-jaw,.kid-name,.mem strong,.nm-pick,.panggil-nama,.penaja,.bullets';
+  var HARI = { Ahad: 'Sunday', Isnin: 'Monday', Selasa: 'Tuesday', Rabu: 'Wednesday', Khamis: 'Thursday', Jumaat: 'Friday', Sabtu: 'Saturday', Aha: 'Sun', Isn: 'Mon', Sel: 'Tue', Rab: 'Wed', Kha: 'Thu', Jum: 'Fri', Sab: 'Sat' };
+  var BULAN = { Januari: 'January', Februari: 'February', Mac: 'March', Mei: 'May', Jun: 'June', Julai: 'July', Ogos: 'August', Oktober: 'October', Disember: 'December', Ogo: 'Aug', Okt: 'Oct', Dis: 'Dec' };
+  var RE_HARI = new RegExp('(^|[^A-Za-z])(' + Object.keys(HARI).join('|') + '), (?=\\d)', 'g');
+  var RE_BULAN = new RegExp('(\\d) (' + Object.keys(BULAN).join('|') + ')(?![A-Za-z])', 'g');
+
+  var BESAR = {}, ingat = {}, bilIngat = 0;
+  Object.keys(KAMUS).forEach(function (k) { var b = k.toUpperCase(); if (!BESAR[b]) BESAR[b] = KAMUS[k].toUpperCase(); });
+  function ada(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
+
+  function kira(s) {
+    if (ada(KAMUS, s)) return KAMUS[s];
+    if (s === s.toUpperCase() && ada(BESAR, s)) return BESAR[s];
+    for (var i = 0; i < CORAK.length; i++) {
+      var m = CORAK[i][0].exec(s), g = CORAK[i][1];
+      if (!m) continue;
+      if (typeof g === 'function') return g(m, en);
+      return g.replace(/\$(\d)|\{(s?)(\d)\}/g, function (x, salin, s1, n) {
+        if (salin) return m[salin] || '';
+        return s1 ? (m[n] === '1' ? '' : 's') : en(m[n] || '');
+      });
+    }
+    if (s.indexOf(' · ') > 0) return s.split(' · ').map(en).join(' · ');
+    return s.replace(/(\d{1,2}[:.]\d{2}) (pagi|tengah hari|petang|malam)/g, function (x, j, w) { return j + (w === 'pagi' ? ' am' : ' pm'); })
+      .replace(RE_HARI, function (x, a, h) { return a + HARI[h] + ', '; })
+      .replace(RE_BULAN, function (x, a, b) { return a + ' ' + BULAN[b]; });
+  }
+  // Terjemah satu teks BM → English (ruang di tepi dikekalkan; tiada padanan = teks asal)
+  function en(s) {
+    s = String(s == null ? '' : s);
+    if (!/[A-Za-z]/.test(s)) return s;
+    if (ada(ingat, s)) return ingat[s];
+    var t = s.trim(), i = s.indexOf(t), tepi = /^· /.test(t) ? '· ' : '', isi = t.slice(tepi.length);
+    var ekor = / ·$/.test(isi) ? ' ·' : ''; if (ekor) isi = isi.slice(0, -2);
+    var h = s.slice(0, i) + tepi + kira(isi) + ekor + s.slice(i + t.length);
+    if (++bilIngat > 4000) { ingat = {}; bilIngat = 0; }
+    return (ingat[s] = h);
+  }
+
+  if (!root.document) { root.SukanBahasa = { en: en }; return; }   // service worker
+
+  // ---------- Pilihan bahasa ----------
+  var KUNCI = 'sukan_bahasa', doc = root.document, bahasa = 'en';
+  try { if (localStorage.getItem(KUNCI) === 'bm') bahasa = 'bm'; } catch (e) { /* abaikan */ }
+  function t(s) { return bahasa === 'en' ? en(s) : s; }
+  // Teks berbilang baris (cth. mesej WhatsApp)
+  function teks(s) { return String(s).split('\n').map(t).join('\n'); }
+  function simpanSW() {   // service worker tiada localStorage: simpan bahasa dalam Cache Storage
+    try { if (root.caches) caches.open(KUNCI).then(function (c) { return c.put('/' + KUNCI, new Response(bahasa)); }).catch(function () { /* abaikan */ }); } catch (e) { /* abaikan */ }
+  }
+
+  // ---------- Terjemah halaman ----------
+  var ATRIBUT = ['placeholder', 'aria-label', 'title', 'alt', 'aria-roledescription'];
+  var asalTeks = new WeakMap(), asalAtr = new WeakMap();
+  function langkau(el) { return !el || (el.closest && el.closest(LANGKAU)); }
+  function nodTeks(n) {
+    var r = asalTeks.get(n);
+    if (r && n.data === r.hasil) { if (bahasa === 'bm') { asalTeks.delete(n); n.data = r.asal; } return; }
+    if (bahasa !== 'en' || !/[A-Za-z]{2}/.test(n.data) || langkau(n.parentNode)) return;
+    var h = en(n.data);
+    if (h !== n.data) { asalTeks.set(n, { asal: n.data, hasil: h }); n.data = h; }
+  }
+  function atribut(el) {
+    for (var i = 0; i < ATRIBUT.length; i++) {
+      var a = ATRIBUT[i], v = el.getAttribute(a);
+      if (!v) continue;
+      var r = asalAtr.get(el);
+      if (r && r[a] && r[a].hasil === v) { if (bahasa === 'bm') { v = r[a].asal; delete r[a]; el.setAttribute(a, v); } continue; }
+      if (bahasa !== 'en' || el.closest('[data-asal]')) continue;
+      var h = en(v);
+      if (h !== v) { if (!r) asalAtr.set(el, r = {}); r[a] = { asal: v, hasil: h }; el.setAttribute(a, h); }
+    }
+  }
+  function nod(n) {
+    if (n.nodeType === 3) { nodTeks(n); return; }
+    if (n.nodeType !== 1 && n.nodeType !== 9) return;
+    var w = doc.createTreeWalker(n, 5), x = n;
+    do {
+      if (x.nodeType === 3) nodTeks(x);
+      else if (x.nodeType === 1) { atribut(x); if (x.hasAttribute('data-bahasa')) suis(x); }
+    } while ((x = w.nextNode()));
+  }
+  function olah(senarai) {
+    senarai.forEach(function (m) {
+      if (m.type === 'characterData') nodTeks(m.target);
+      else if (m.type === 'attributes') atribut(m.target);
+      else Array.prototype.forEach.call(m.addedNodes, nod);
+    });
+  }
+  var pemerhati = new MutationObserver(olah);
+
+  // ---------- Butang EN | BM ----------
+  function suis(el) {
+    if (!el.firstChild) {
+      el.className = (el.className + ' suis-bahasa').trim();
+      el.setAttribute('role', 'group'); el.setAttribute('aria-label', 'Language / Bahasa');
+      el.innerHTML = '<button type="button" data-lang="en" aria-label="English" lang="en">EN</button><button type="button" data-lang="bm" aria-label="Bahasa Melayu" lang="ms">BM</button>';
+    }
+    Array.prototype.forEach.call(el.children, function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-lang') === bahasa); });
+  }
+  function tukar(b) {
+    if (b === bahasa) return;
+    bahasa = b;
+    try { localStorage.setItem(KUNCI, b); } catch (e) { /* abaikan */ }
+    simpanSW();
+    doc.documentElement.lang = b === 'en' ? 'en' : 'ms';
+    nod(doc);
+    doc.dispatchEvent(new CustomEvent('bahasa:tukar', { detail: b }));
+  }
+  doc.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-bahasa] [data-lang]');
+    if (b) tukar(b.getAttribute('data-lang'));
+  });
+
+  doc.documentElement.lang = bahasa === 'en' ? 'en' : 'ms';
+  nod(doc);
+  pemerhati.observe(doc, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ATRIBUT });
+  simpanSW();
+  // Cetakan dibuat serta-merta selepas isi disediakan: terjemah dahulu
+  root.addEventListener('beforeprint', function () { olah(pemerhati.takeRecords()); });
+  ['confirm', 'prompt', 'alert'].forEach(function (k) {
+    var asal = root[k];
+    root[k] = function (m, v) { return v === undefined ? asal.call(root, t(m)) : asal.call(root, t(m), v); };
+  });
+
+  root.SukanBahasa = { t: t, teks: teks, en: en, bahasa: function () { return bahasa; }, tukar: tukar };
+})(typeof self !== 'undefined' ? self : this);

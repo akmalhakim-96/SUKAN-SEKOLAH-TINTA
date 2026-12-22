@@ -1,6 +1,8 @@
 /* Service worker Hari Sukan 2027: amaran "Sila bersedia" untuk ibu bapa yang memilih.
    Tiada simpanan luar talian (data sentiasa terkini daripada Apps Script). */
 'use strict';
+// Terjemahan English (kamus yang sama dengan web). Jika gagal dimuat, mesej kekal dalam BM.
+try { importScripts('assets/js/lang.js'); } catch (e) { /* abaikan */ }
 var API = new URL(self.location.href).searchParams.get('api') || '';
 var UMUM = { tajuk: 'Sila bersedia', isi: 'Acara anak anda dipanggil. Buka app untuk butiran.', tag: 'sedia' };
 
@@ -25,6 +27,19 @@ function mesej(e) {
   }).catch(function () { return []; });
 }
 
+// Bahasa pilihan pengguna (disimpan oleh lang.js); tiada pilihan = English
+function bahasa() {
+  return caches.match('/sukan_bahasa').then(function (r) { return r ? r.text() : 'en'; }).catch(function () { return 'en'; });
+}
+function ikutBahasa(list) {
+  return bahasa().then(function (b) {
+    if (b === 'bm' || !self.SukanBahasa) return list;
+    return list.map(function (n) {
+      return Object.assign({}, n, { tajuk: self.SukanBahasa.en(n.tajuk || UMUM.tajuk), isi: self.SukanBahasa.en(n.isi || UMUM.isi) });
+    });
+  });
+}
+
 function tunjuk(n) {
   return self.registration.showNotification(n.tajuk || UMUM.tajuk, {
     body: n.isi || UMUM.isi,
@@ -40,7 +55,7 @@ function tunjuk(n) {
 self.addEventListener('push', function (e) {
   e.waitUntil(mesej(e).then(function (list) {
     if (!list.length) list = [UMUM];
-    return Promise.all(list.map(tunjuk)).then(function () {
+    return ikutBahasa(list).then(function (l) { return Promise.all(l.map(tunjuk)); }).then(function () {
       // Web sedang dibuka: terus papar popup tanpa menunggu
       return self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (cs) {
         cs.forEach(function (c) { c.postMessage({ jenis: 'panggilan', notis: list }); });
