@@ -871,12 +871,21 @@
           : 'Telefon berbunyi bila acara anak anda diminta bersedia, supaya anak sempat lapor di khemah rumah. Tak perlu pantau web sepanjang hari. Tidak wajib: web tetap boleh digunakan tanpa notifikasi.') + '</p>' +
         '<button type="button" class="btn btn-ghost btn-sm" data-amaran>' + S.ikonLoceng() + (A.hidup() ? 'Urus notifikasi' : 'Pasang notifikasi') + '</button></div>';
     }
-    html += '<div class="card"><h2 class="mb">Cara mata dikira</h2><dl class="facts">' +
-      '<div><dt>Individu</dt><dd>' + ind.map(function (m, x) { return 'Tempat ' + (x + 1) + ': ' + esc(m); }).join(' · ') + '</dd></div>' +
-      '<div><dt>Pasukan</dt><dd>' + ber.map(function (m, x) { return 'Tempat ' + (x + 1) + ': ' + esc(m); }).join(' · ') + '</dd></div>' +
-      '<div><dt>Perbarisan</dt><dd>Markah penuh ' + esc(t.perbarisanPenuh || 200) + ', masuk terus ke jumlah mata rumah</dd></div>' +
-      (t.bonusRekod > 0 ? '<div><dt>Pecah rekod sekolah</dt><dd>+' + esc(t.bonusRekod) + ' mata bonus untuk rumah</dd></div>' : '') +
-      '</dl></div>';
+    var lajur = [], nLajur = Math.max(ind.length, ber.length, 1);
+    for (var lx = 0; lx < nLajur; lx++) lajur.push(lx);
+    var barisMata = function (nama, senarai) {
+      return '<tr><th scope="row">' + nama + '</th>' + lajur.map(function (x) {
+        return '<td>' + (senarai[x] == null ? '–' : esc(senarai[x])) + '</td>';
+      }).join('') + '</tr>';
+    };
+    html += '<div class="card"><h2 class="mb-s">Cara mata dikira</h2><table class="jadual-mata">' +
+      '<thead><tr><th scope="col">Tempat</th>' + lajur.map(function (x) {
+        return '<th scope="col"><span class="jm-no jm-' + (x + 1) + '">' + (x + 1) + '</span></th>';
+      }).join('') + '</tr></thead><tbody>' + barisMata('Individu', ind) + barisMata('Pasukan', ber) +
+      '<tr><th scope="row">Perbarisan</th><td class="jm-penuh" colspan="' + nLajur + '"><b>Markah penuh ' + esc(t.perbarisanPenuh || 200) + '</b>' +
+      '<small>Masuk terus ke jumlah mata rumah</small></td></tr>' +
+      (t.bonusRekod > 0 ? '<tr><th scope="row">Pecah rekod sekolah</th><td class="jm-penuh" colspan="' + nLajur + '"><b>+' + esc(t.bonusRekod) + ' mata bonus untuk rumah</b></td></tr>' : '') +
+      '</tbody></table></div>';
 
     var sos = i.sosial || {}, NAMA_SOS = { facebook: 'Facebook', instagram: 'Instagram', tiktok: 'TikTok', youtube: 'YouTube' };
     var pautan = [[i.infopack, 'Infopack (PDF)'], [i.jawatankuasa, 'Jawatankuasa'], [i.galeri, 'Galeri foto']]

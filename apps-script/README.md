@@ -331,7 +331,9 @@ Setiap pembetulan dicatat dalam LOG PERTUKARAN. Semakan 15 minit dilangkau jika 
 mesej Telegram baharu "DIHANTAR SEMULA" untuk Sir Lulus/Gagal. Pinda keputusan yang belum ditolak perlu God Master (terus RASMI).
 Ibu bapa dan guru hanya nampak keputusan dan mata **RASMI**; admin nampak semua.
 
-**Penyertaan.** Tiada had maksimum acara (TETAPAN › HAD ACARA = 0). Setiap murid wajib masuk sekurang-kurangnya
+**Penyertaan.** Setiap murid paling banyak 3 acara (web admin › Tetapan, atau TETAPAN › HAD ACARA SETIAP MURID; 0 = tiada had).
+Nama dalam acara seterusnya ditolak: STATUS merah "Melebihi had 3 acara…", tidak dikira, tetapi tidak dipadam. Jika guru membuang
+nama itu daripada acara lain, penyertaan yang ditolak diterima sendiri dalam semakan 15 minit. Setiap murid wajib masuk sekurang-kurangnya
 1 acara: bilangan murid yang belum ada acara dipaparkan dalam PANDUAN setiap Sheet rumah, web guru,
 SEMAKAN PENYERTAAN dan laporan Telegram harian.
 

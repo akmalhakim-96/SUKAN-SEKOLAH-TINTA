@@ -31,7 +31,9 @@ token Telegram. Semua dalam Apps Script Script Properties. Data contoh mesti nam
   semula → Telegram Sir Lulus/Gagal (keputusan Sir Akmal). Pinda keputusan RASMI/SEMENTARA tetap perlu God Master.
 - Ibu bapa & guru hanya nampak keputusan dan mata RASMI. Admin nampak semua (SEMENTARA & DITOLAK).
 - God Master dipegang Sir Akmal seorang sahaja (nilai hanya dalam Script Properties GOD_MASTER).
-- Tiada had maksimum acara setiap murid (HAD ACARA = 0). Setiap murid WAJIB minimum 1 acara;
+- Had MAKSIMUM acara setiap murid = 3 (keputusan Sir Akmal, 22 Dis 2026; individu & berpasukan dikira, 8x50m ibu bapa/guru tidak).
+  Diubah di web admin › Tetapan (TETAPAN "HAD ACARA SETIAP MURID", 0 = tiada had). Acara ke-4 DITOLAK automatik (STATUS merah,
+  tidak dikira, nama tidak dipadam); yang diterima dahulu kekal. Setiap murid WAJIB minimum 1 acara;
   ingatkan guru (PANDUAN Sheet rumah, web guru, laporan Telegram).
 - Tema 4 Jewels: Biru SAPPHIRE, Kuning TOPAZ, Merah RUBY, Hijau EMERALD (warna dalam common.js).
 - Logo rasmi sekolah (diberi Sir Akmal): assets/img/logo-sekolah-tinta.png, di kepala setiap laman.
