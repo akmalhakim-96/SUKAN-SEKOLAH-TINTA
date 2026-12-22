@@ -2271,6 +2271,13 @@ body.laman-rata:not(.no-tabbar) .pentas {
 .pilih-pop .suis-bahasa { position: absolute; top: 16px; right: 16px; background: rgba(11,24,56,.08); box-shadow: inset 0 0 0 1px rgba(11,24,56,.12); }
 .pilih-pop .suis-bahasa button { color: #0B1838; }
 .pilih-pop .suis-bahasa button[aria-pressed="true"] { background: #0B1838; color: #fff; }
+/* Komputer: menu duduk di kiri butang bahasa, sebaris tengah kepala */
+@media (min-width: 1024px) {
+  .tabbar { --suis: 100px; top: 13px; right: calc(max(32px, (100vw - 1200px) / 2 + 32px) + var(--suis)); }
+  body:has(#demo-bar:not([hidden])) .tabbar { top: 45px; }
+}
+@media (min-width: 1440px) { .tabbar { right: calc((100vw - 1360px) / 2 + 32px + var(--suis)); } }
+@media (min-width: 1024px) and (max-width: 1199.98px) { .tabbar a { padding: 0 13px; } .tabbar svg { display: none; } }
 @media (max-width: 539px) {
   .top .gems-inline { display: none; }
   .top .brand-title { font-size: 15px; white-space: nowrap; }
@@ -2335,3 +2342,82 @@ body.laman-rata:not(.no-tabbar) .pentas {
 .sj-acara[open] .ev-chevron { transform: rotate(180deg); }
 .sj-senarai small.sj-sebab { color: var(--bad-ink); font-weight: 600; }
 .sj-kod { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 28px; letter-spacing: 3px; user-select: all; }
+
+/* =========================================================
+   Elak teks bertindih / terpotong pada skrin kecil (EN dan BM)
+   ========================================================= */
+/* Bracket: saiz nama ikut lebar kotak perlawanan, bukan lebar skrin */
+.br-m { container-type: inline-size; }
+.br-p b { font-size: clamp(10.5px, 8cqi, 13px); }
+body.mod-tv .tv-br .br-p b { font-size: clamp(12px, 8cqi, 1.15rem); }
+.br-p em { min-width: 14px; }
+.br-p.kosong .br-logo, .br-p.kosong em { display: none; }
+.br-p.kosong b { white-space: normal; }
+@container (max-width: 150px) {
+  .br-p { gap: 4px; padding: 5px 3px; }
+  .br-logo { width: 16px; height: 16px; }
+}
+.live-next time { min-width: 80px; white-space: nowrap; }
+
+@media (max-width: 430px) {
+  /* Kepala selepas log masuk: ada butang bahasa + Log keluar, jadi baris kecil disorok */
+  .top-inner:has(> .btn:not([hidden])) .kicker { display: none; }
+  .top-inner:has(> .btn:not([hidden])) { gap: 8px; }
+  .top-inner:has(> .btn:not([hidden])) .btn { padding: 0 10px; }
+  .top-inner:has(> .btn:not([hidden])) .logo-chip { padding: 4px 6px; }
+  .top-inner:has(> .btn:not([hidden])) .logo-chip img { height: 30px; }
+  .top-inner:has(> .btn:not([hidden])) .brand { gap: 8px; }
+  .top-inner:has(> .btn:not([hidden])) .brand-logo { width: 40px; height: 40px; }
+  .tema-admin .sb-pingat .sb-row, .tema-admin .sb-kepala { grid-template-columns: 24px 28px minmax(0, 1fr) 60px 50px; gap: 6px; }
+  .tema-admin .sb-pingat .sb-row { padding: 10px; } .tema-admin .sb-kepala { padding: 0 10px 4px; }
+  .tema-admin .sb-pingat .sb-logo { width: 28px; height: 28px; }
+  .tema-admin .sb-pingat .sb-pos { width: 24px; height: 24px; font-size: 12px; }
+  .tema-admin .sb-pingat .sb-name strong { font-size: 14px; }
+  .tema-admin .sb-pingat .sb-pts strong { font-size: 22px; }
+}
+@media (max-width: 380px) {
+  .kicker { letter-spacing: .04em; }
+  .sb-pingat .sb-row, .sb-kepala { grid-template-columns: 24px 30px minmax(0, 1fr) 66px 50px; gap: 6px; }
+  .sb-pingat .sb-row { padding: 10px; } .sb-kepala { padding: 0 10px 4px; }
+  .sb-pingat .sb-logo { width: 30px; height: 30px; }
+  .sb-pingat .sb-pos { width: 24px; height: 24px; font-size: 12px; }
+  .sb-pingat .sb-name strong { font-size: 14px; }
+  .sb-pingat .sb-pts strong { font-size: 22px; }
+  .ud-rumah button { gap: 6px; padding: 0 8px; font-size: 13px; min-width: 0; }
+  .ud-rumah button img { width: 26px; height: 26px; }
+  .adm-res > summary { flex-wrap: wrap; }
+  .pilih-logo { margin-top: 34px; }
+}
+@media (max-width: 345px) {
+  .top-inner:has(> .btn:not([hidden])) .brand-text { display: none; }
+  .kicker { font-size: 10px; letter-spacing: 0; }
+  .sb-kepala { font-size: 9px; letter-spacing: 0; } .sb-kepala .sb-pg { font-size: 13px; }
+  .sb-pingat .sb-row, .sb-kepala { grid-template-columns: 22px 24px minmax(0, 1fr) 54px 46px; gap: 5px; }
+  .sb-pingat .sb-logo { width: 24px; height: 24px; }
+  .sb-pingat .sb-pos { width: 22px; height: 22px; }
+  .sb-pingat .sb-name strong { font-size: 12.5px; letter-spacing: 0; }
+  .tema-admin .sb-pingat .sb-row, .tema-admin .sb-kepala { grid-template-columns: 22px 0 minmax(0, 1fr) 48px 44px; gap: 4px; }
+  .tema-admin .sb-pingat .sb-logo { visibility: hidden; width: 0; }
+  .tema-admin .sb-pingat .sb-name strong { font-size: 12px; }
+}
+/* TV / projektor 1024 px */
+@media (max-width: 1200px) {
+  .tv-kepala .tv-qr .tv-qr-teks { display: none; }
+  .tv-kepala { gap: 1vw; }
+  .tv-alat { gap: 4px; } .tv-alat .btn { padding-left: 8px; padding-right: 8px; font-size: 12px; }
+  .tv-undi .ud-sa-b strong, .tv-undi .ud-sa-b b { letter-spacing: 0; }
+  body.mod-tv .tv-papan .sb-row, body.mod-tv .sb-kepala.tv-kepala { column-gap: .9vw; }
+  body.mod-tv:not(.tv-fokus) .tv-papan .sb-name strong { font-size: 2.1vw; }
+}
+.tv-jam { white-space: nowrap; }
+/* Cabutan undi di TV: "SAPPHIRE" mesti muat dalam slot */
+.tv-undi .ud-lapis .ud-s { padding: 0 .4vw; gap: .35vw; }
+@media (max-width: 1200px) {
+  .tv-undi .ud-lapis .ud-s { font-size: 10.5px; padding: 0 4px; gap: 3px; }
+  .tv-undi .ud-lapis .ud-s.tunggu { font-size: 9.5px; letter-spacing: 0; }
+}
+@media (max-width: 380px) {
+  .aksi-utama .btn { padding-left: 8px; padding-right: 8px; gap: 6px; font-size: 14px; }
+}
+@media (max-width: 345px) { .br-p b { letter-spacing: -.02em; } .br-p.menang b::after { content: '✓'; } }
+@media (max-width: 345px) { .top .logo-chip { padding: 4px 6px; } .top .logo-chip img { height: 30px; } .top .brand { gap: 8px; } .top-inner { gap: 8px; } }
