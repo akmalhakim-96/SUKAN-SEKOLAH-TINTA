@@ -709,15 +709,63 @@ body.no-tabbar { padding-bottom: 32px; }
 .panggil-lapor img { width: 40px; height: 40px; object-fit: contain; flex: none; }
 .panggil-lapor p { margin: 0; font-size: 15px; line-height: 1.35; }
 .panggil-ok { display: block; width: calc(100% - 28px); margin: 14px; font-size: 17px; padding: 14px; }
-/* Popup tahniah pecah rekod sekolah */
-.tahniah .panggil-kepala { background: linear-gradient(100deg, #F5B53A, #FFE08A 45%, #F5B53A); background-size: 220% 100%; animation: tahniah-kilat 3.2s linear infinite; }
-.tahniah .panggil-kepala h2 { font-size: clamp(18px, 5.4vw, 24px); letter-spacing: 0; }
-.tahniah-pingat { display: grid; place-items: center; width: 48px; height: 48px; font-size: 38px; line-height: 1; flex: none; animation: panggil-denyut 1.4s ease-in-out infinite; border-radius: 50%; }
-.tahniah-rekod { padding: 0 14px 12px; color: var(--h-dark); }
-.tahniah-rekod b { display: block; font-size: 34px; font-weight: 900; line-height: 1.1; font-variant-numeric: tabular-nums; }
-.tahniah-rekod small { font-size: 13px; opacity: .85; }
-@keyframes tahniah-kilat { to { background-position: -220% 0; } }
-@media (prefers-reduced-motion: reduce) { .panggil[open], .panggil-ikon, .tahniah .panggil-kepala, .tahniah-pingat { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .panggil[open], .panggil-ikon { animation: none; } }
+
+/* ---------- Popup tahniah pecah rekod sekolah (gaya sama dengan sijil) ----------
+   Animasi transform/opacity sahaja supaya lancar di telefon; semuanya berhenti sendiri. */
+@font-face { font-family: 'Tahniah BC'; src: url(../fonts/barlow-condensed-latin-800-italic.woff2) format('woff2'); font-weight: 800; font-style: italic; font-display: swap; }
+@font-face { font-family: 'Tahniah BC'; src: url(../fonts/barlow-condensed-latin-600-normal.woff2) format('woff2'); font-weight: 600; font-style: normal; font-display: swap; }
+.tahniah { width: min(400px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); overflow: hidden auto; border: 0; padding: 0; border-radius: 20px; background: #fff; color: #0B1838; box-shadow: 0 30px 80px rgba(3,8,22,.55); }
+.tahniah::backdrop { background: rgba(5,11,28,.78); }
+.tn-atas { position: relative; overflow: hidden; padding: 30px 24px 62px; background: linear-gradient(155deg, #1C3A82, #0B1838 62%); color: #fff; }
+.tn-atas::before { content: ''; position: absolute; top: 0; right: 0; width: 170px; height: 120px; background: radial-gradient(circle, #F2BC2B 1.6px, transparent 2px) 0 0/11px 11px; opacity: .5; -webkit-mask: linear-gradient(225deg, #000, transparent 62%); mask: linear-gradient(225deg, #000, transparent 62%); }
+.tn-laju { position: absolute; inset: 0; }
+.tn-laju i { position: absolute; left: 0; width: 46%; height: 4px; background: linear-gradient(90deg, transparent, #F2BC2B); opacity: 0; }
+.tn-laju i:nth-child(1) { top: 34%; } .tn-laju i:nth-child(2) { top: 47%; width: 62%; } .tn-laju i:nth-child(3) { top: 60%; width: 38%; } .tn-laju i:nth-child(4) { top: 70%; width: 54%; }
+.tn-label { position: relative; display: inline-block; padding: 5px 16px 5px 14px; background: #F2BC2B; color: #0B1838; font: italic 800 19px/1.15 'Tahniah BC', sans-serif; letter-spacing: .06em; text-transform: uppercase; clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%); }
+.tn-angka { position: relative; display: block; width: max-content; max-width: 100%; margin: 12px 0 0 -4px; padding: 0 14px 0 4px; overflow: hidden; font: italic 800 min(124px, calc((min(100vw, 432px) - 104px) / var(--tn-pjg, 2.5)))/.95 'Tahniah BC', sans-serif; font-variant-numeric: tabular-nums; white-space: nowrap; color: #F2BC2B; background: linear-gradient(180deg, #FFF0AE, #F2BC2B 55%, #D08F14); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+.tn-lama { position: relative; margin: 6px 0 0; font: 600 18px/1.3 'Tahniah BC', sans-serif; color: #B9C5E2; }
+.tn-lama span { position: relative; display: inline-block; white-space: nowrap; }
+.tn-lama span::after { content: ''; position: absolute; left: -2px; right: -2px; top: 52%; height: 2px; background: #F2BC2B; transform-origin: left; }
+.tn-jalur { position: absolute; left: -6%; right: -6%; bottom: -34px; height: 62px; background: #fff; transform: rotate(-5deg); }
+.tn-jalur::before, .tn-jalur::after { content: ''; position: absolute; left: 0; right: 0; }
+.tn-jalur::before { top: -17px; height: 12px; background: linear-gradient(90deg, #FFF0AE, #F2BC2B 40%, #B87406); }
+.tn-jalur::after { top: -5px; height: 5px; background: var(--h-main); }
+.tn-bawah { position: relative; padding: 2px 24px 0; }
+.tn-bawah h2 { margin: 0; font: italic 800 min(42px, calc((100vw - 80px) / 7.3))/1 'Tahniah BC', sans-serif; letter-spacing: .01em; text-transform: uppercase; color: #0B1838; }
+.tn-nama { list-style: none; margin: 12px 0 0; padding: 0; font: italic 800 25px/1.12 'Tahniah BC', sans-serif; color: var(--h-dark); }
+.tn-nama li + li { margin-top: 4px; }
+.tn-acara { margin: 6px 0 0; font-size: 14.5px; line-height: 1.4; color: #56617A; }
+.tn-acara b { color: #0B1838; font-weight: 700; }
+.tn-rumah { display: flex; align-items: center; gap: 10px; margin-top: 16px; padding-top: 14px; border-top: 1px solid #E3E8F2; font: 600 19px/1.2 'Tahniah BC', sans-serif; color: var(--h-dark); }
+.tn-rumah img { width: 32px; height: 32px; object-fit: contain; }
+.tn-rumah b { margin-left: auto; padding: 5px 14px; background: var(--h-main); color: #fff; font: italic 800 18px/1.2 'Tahniah BC', sans-serif; clip-path: polygon(7px 0, 100% 0, calc(100% - 7px) 100%, 0 100%); }
+.tn-ok { display: block; width: calc(100% - 48px); margin: 18px 24px 22px; padding: 14px; border: 0; border-radius: 12px; background: #0B1838; color: #fff; font-family: inherit; font-weight: 700; font-size: 16px; line-height: 1.2; cursor: pointer; }
+.tn-ok:active { transform: scale(.98); }
+.tn-ok:focus-visible { outline: 3px solid #F2BC2B; outline-offset: 2px; }
+.tn-serpih { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.tn-serpih i { position: absolute; left: 34%; top: 48%; width: 4px; height: 13px; background: var(--w); opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .tahniah[open] { animation: tn-masuk .5s cubic-bezier(.2,.8,.2,1) both; }
+  .tahniah[open]::backdrop { animation: tn-pudar .35s ease both; }
+  .tn-label { animation: tn-kiri .5s .2s cubic-bezier(.2,.8,.2,1) both; }
+  .tn-laju i { animation: tn-laju .75s .25s cubic-bezier(.3,.1,.2,1) both; }
+  .tn-laju i:nth-child(2) { animation-delay: .34s; } .tn-laju i:nth-child(3) { animation-delay: .42s; } .tn-laju i:nth-child(4) { animation-delay: .5s; }
+  .tn-angka { animation: tn-kiri .6s .35s cubic-bezier(.16,.9,.2,1) both; }
+  .tn-lama { animation: tn-pudar .4s .7s ease both; }
+  .tn-lama span::after { animation: tn-coret .45s 1.75s cubic-bezier(.6,0,.2,1) both; }
+  .tn-jalur { animation: tn-jalur .65s .1s cubic-bezier(.2,.8,.2,1) both; }
+  .tn-bawah > * { animation: tn-naik .5s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(.9s + var(--i, 0) * .12s); }
+  .tn-serpih i { animation: tn-serpih 1.5s 1.7s cubic-bezier(.12,.7,.3,1) both; }
+}
+@keyframes tn-masuk { from { transform: translateY(36px) scale(.96); opacity: 0; } }
+@keyframes tn-pudar { from { opacity: 0; } }
+@keyframes tn-kiri { from { transform: translateX(-70px); opacity: 0; } }
+@keyframes tn-naik { from { transform: translateY(16px); opacity: 0; } }
+@keyframes tn-coret { from { transform: scaleX(0); } }
+@keyframes tn-jalur { from { transform: rotate(-5deg) translateX(-105%); } }
+@keyframes tn-laju { 0% { transform: translateX(-110%); opacity: 0; } 35% { opacity: .85; } 100% { transform: translateX(260%); opacity: 0; } }
+@keyframes tn-serpih { 0% { transform: translate(0,0) rotate(0) scale(.4); opacity: 0; } 12% { opacity: 1; } 65% { opacity: 1; } 100% { transform: translate(var(--x), var(--y)) rotate(var(--r)); opacity: 0; } }
 
 /* =====================================================================
    PAPARAN KAYA: banner, pingat, keputusan terkini, butiran rumah, TV
