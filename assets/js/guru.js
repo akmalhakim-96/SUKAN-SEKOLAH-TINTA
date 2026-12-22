@@ -206,7 +206,7 @@
     var id = guru.rumah, h = S.rumah(id), ahli = guru.ahli || [];
     var had = (DATA.tetapanMata && DATA.tetapanMata.hadAcara) || 0;
     var sudah = ahli.filter(function (m) { return m.acara.length > 0; }).length;
-    var lebih = had ? ahli.filter(function (m) { return m.acara.length > had; }).length : 0;
+    var penuh = had ? ahli.filter(function (m) { return m.acara.length >= had; }).length : 0;
     var r = (DATA.rumah || []).filter(function (x) { return x.id === id; })[0];
     var acaraKuota = (DATA.acara || []).filter(function (a) { return a.kuota; }).sort(function (a, b) { return a.no - b.no; });
     var cukup = acaraKuota.filter(function (a) {
@@ -221,7 +221,8 @@
       '<div class="stat' + (ahli.length - sudah ? ' warn' : ' good') + '"><strong>' + (ahli.length - sudah) + '</strong><span>Belum ada acara</span></div>' +
       '<div class="stat' + (cukup < acaraKuota.length ? ' warn' : ' good') + '"><strong>' + cukup + '/' + acaraKuota.length + '</strong><span>Acara cukup kuota</span></div></div>' +
       '<p class="g-wajib' + (ahli.length - sudah ? '' : ' ok') + '">Setiap murid <strong>wajib masuk sekurang-kurangnya 1 acara</strong>.' +
-      (ahli.length - sudah ? ' ' + (ahli.length - sudah) + ' murid belum ada acara: lihat senarai "Belum ada acara" di bawah.' : ' Semua ahli sudah ada acara.') + '</p>' +
+      (ahli.length - sudah ? ' ' + (ahli.length - sudah) + ' murid belum ada acara: lihat senarai "Belum ada acara" di bawah.' : ' Semua ahli sudah ada acara.') +
+      (had ? ' <span>Paling banyak ' + had + ' acara setiap murid; lebih daripada itu ditolak.</span>' : '') + '</p>' +
       (guru.semak ? '<p class="g-semak" role="status"><strong>' + guru.semak + ' nama</strong> dalam Google Sheet perlu disemak. Lihat lajur STATUS (kuning atau merah).</p>' : '') +
       (guru.sheetUrl
         ? '<a class="btn btn-dark g-sheet" href="' + esc(guru.sheetUrl) + '" target="_blank" rel="noopener">Buka Google Sheet rumah ' + h.warna + '</a>'
@@ -234,7 +235,7 @@
       '<div class="chips" role="group" aria-label="Tapis ahli">' +
       chip('belum', 'Belum ada acara (' + (ahli.length - sudah) + ')') +
       chip('semua', 'Semua (' + ahli.length + ')') +
-      (lebih ? chip('lebih', 'Lebih had ' + had + ' acara (' + lebih + ')') : '') + '</div>' +
+      (penuh ? chip('penuh', 'Sudah cukup ' + had + ' acara (' + penuh + ')') : '') + '</div>' +
       '<label for="g-cari" class="sr-only">Cari ahli</label><input id="g-cari" class="g-search" type="search" placeholder="Cari nama atau kelas" value="' + esc(gCari) + '">' +
       '<ul id="g-ahli" class="members"></ul><div id="g-more"></div></div>';
 
@@ -260,7 +261,7 @@
     var q = API.norm(gCari);
     var list = guru.ahli.filter(function (m) {
       if (gFilter === 'belum' && m.acara.length) return false;
-      if (gFilter === 'lebih' && !(had && m.acara.length > had)) return false;
+      if (gFilter === 'penuh' && !(had && m.acara.length >= had)) return false;
       if (q && API.norm(m.nama + ' ' + m.kelas).indexOf(q) < 0) return false;
       return true;
     });
