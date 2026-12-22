@@ -3004,7 +3004,6 @@ function ringkasSijil_(senarai) {
 
 /** Murid yang patut dapat sijil bagi satu acara RASMI. Berpasukan: setiap ahli yang penyertaannya Sah. */
 function penerimaSijil_(a, ks, peserta, M) {
-  if (a.tanpaMata) return [];   // 8 x 50M ibu bapa & guru: bukan murid, tiada sijil
   const out = [];
   ks.forEach(k => {
     const ahli = peserta.filter(p => p.no === a.no && p.rumah === k.rumah && SAH.test(p.status));
@@ -3088,9 +3087,16 @@ function semakSijil_() {
 }
 
 // ---------- Awam: sijil & pengesahan QR ----------
+let TANPA_MATA_ = null;
+/** { no: true } acara JENIS "tanpa mata" (ibu bapa & guru): sijil tanpa baris PAJSK. */
+function noTanpaMata_() {
+  if (!TANPA_MATA_) { TANPA_MATA_ = {}; senaraiAcara_().forEach(a => { if (a.tanpaMata) TANPA_MATA_[a.no] = true; }); }
+  return TANPA_MATA_;
+}
 function sijilKeluar_(s, tetap, tarikhUtama) {
   return { kod: s.kod, t: s.t, no: s.no, acara: s.acara, jantina: s.jantina, kategori: s.kategori, kedudukan: s.kedudukan,
-    nama: s.nama, kelas: s.kelas, rumah: s.rumah, tarikh: tetap.tarikh || s.tarikh || tarikhUtama || '' };
+    nama: s.nama, kelas: s.kelas, rumah: s.rumah, tarikh: tetap.tarikh || s.tarikh || tarikhUtama || '',
+    bukanMurid: !!noTanpaMata_()[s.no] };
 }
 function tarikhUtama_() { try { return info_().tarikhISO || ''; } catch (e) { return ''; } }
 function pelulusSijil_(tetap) {
