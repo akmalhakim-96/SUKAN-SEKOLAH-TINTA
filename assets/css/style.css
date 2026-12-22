@@ -2257,6 +2257,24 @@ body.laman-rata:not(.no-tabbar) .pentas {
 @keyframes sb-naik { from { opacity: 0; transform: translateY(70px) scale(.96); } }
 @media (prefers-reduced-motion: reduce) { #scoreboard.sb-tunggu > li { opacity: 1; transform: none; } #scoreboard.sb-naik > li { animation: none; } }
 
+/* ---------- Butang bahasa EN | BM (lang.js) ---------- */
+.tv-judul h1 { white-space: nowrap; font-size: max(24px, 2.6vw); }
+.suis-bahasa { display: inline-flex; flex: none; margin-left: auto; padding: 3px; border-radius: 99px; background: rgba(255,255,255,.16); box-shadow: inset 0 0 0 1px rgba(255,255,255,.3); }
+.suis-bahasa button { min-width: 38px; min-height: 34px; padding: 0 9px; border: 0; border-radius: 99px; background: transparent; color: #fff; font: 700 13px/1 var(--font-body, Inter, Arial, sans-serif); cursor: pointer; }
+.suis-bahasa button[aria-pressed="true"] { background: #fff; color: #0B1838; }
+.suis-bahasa button:focus-visible { outline: 2px solid #FFD83D; outline-offset: 2px; }
+.top-inner .brand { min-width: 0; }
+.pilih-pop .suis-bahasa { position: absolute; top: 16px; right: 16px; background: rgba(11,24,56,.08); box-shadow: inset 0 0 0 1px rgba(11,24,56,.12); }
+.pilih-pop .suis-bahasa button { color: #0B1838; }
+.pilih-pop .suis-bahasa button[aria-pressed="true"] { background: #0B1838; color: #fff; }
+@media (max-width: 539px) {
+  .top .gems-inline { display: none; }
+  .top .brand-title { font-size: 15px; white-space: nowrap; }
+}
+@media (max-width: 380px) {
+  .top .brand-title { font-size: 13px; }
+  .top .suis-bahasa button { min-width: 34px; padding: 0 6px; }
+}
 /* =========================================================
    SIJIL PENCAPAIAN: claim (ibu bapa), sijil.html, lulus.html, admin › Sijil
    ========================================================= */
