@@ -152,9 +152,12 @@ function senaraiAcara_() {
   const out = [];
   v.forEach((r, i) => {
     if (r[0] === '' || r[1] === '' || isNaN(Number(r[0]))) return;
+    // JENIS "tanpa mata" (cth. 8 x 50M ibu bapa & guru): dikendalikan seperti berpasukan, tidak dikira mata rumah,
+    // nama peserta tidak disemak dengan master list murid.
+    const jenis = String(r[4]).trim().toLowerCase(), tanpaMata = jenis === 'tanpa mata';
     out.push({
       no: Number(r[0]), nama: String(r[1]).replace(/\s+/g, ' ').trim(), jantina: bersih_(r[2]),   // nama acara: ejaan asal (cth. "4 x 100M")
-      kategori: bersih_(r[3]).replace(/\s+/g, ''), jenis: String(r[4]).trim().toLowerCase(),
+      kategori: bersih_(r[3]).replace(/\s+/g, ''), jenis: tanpaMata ? 'berpasukan' : jenis, tanpaMata: tanpaMata,
       kuota: Number(r[5]) || 0, sesi: String(r[6]).trim(), tarikh: String(d[i][7]).trim(),
       tarikhISO: tarikhDari_(r[7], d[i][7]), masa: masaDari_(d[i][8]), status: String(r[9]).trim().toLowerCase() || 'akan',
       catatan: String(r[10]).trim(), baris: i + 2
@@ -277,6 +280,7 @@ function tulisKeputusan_(list) {
   sh.getRange(2, 10, n, 5).setValues(list.map(k => [k.status, k.dikunci ? true : '', k.dihantar || '', k.disahkan || '', k.oleh || '']));
 }
 function mataUntuk_(a, k, t) {
+  if (a.tanpaMata) return 0;
   if (a.jenis === 'perbarisan') return Number(k.markah) || 0;
   const j = a.jenis === 'berpasukan' ? t.berpasukan : t.individu;
   return Number(j[k.kedudukan - 1]) || 0;
@@ -559,6 +563,12 @@ function prosesRumah_(r, ss, M, peta, t, hanya, kiraLain) {
       semua.push(x);
       if (!x.asalNama) continue;
       if (!tb.a) { x.status = 'Tiada acara ini dalam SENARAI ACARA. Hubungi Sir Akmal.'; continue; }
+      if (tb.a.tanpaMata) {   // ibu bapa & guru: bukan murid, tiada semakan master list
+        const kunci = bersih_(x.asalNama);
+        x.status = dalamTab[kunci] ? 'Tidak sah: nama berulang dalam acara ini.' : 'Sah (ibu bapa / guru)';
+        dalamTab[kunci] = 1;
+        continue;
+      }
 
       let k = null;
       if (x.lulus && x.lamaCad) {
@@ -740,7 +750,7 @@ function tabAcaraRumah_(ss) {
  */
 function selaraskanAcara_(acara, paksa) {
   const senarai = acara.filter(a => a.jenis !== 'perbarisan' && a.no > 0).sort((x, y) => x.no - y.no);
-  const baris = senarai.map(a => [a.no, a.nama, a.jantina, a.kategori, a.jenis, a.kuota, a.sesi, a.catatan]);
+  const baris = senarai.map(a => [a.no, a.nama, a.jantina, a.kategori, a.tanpaMata ? 'tanpa mata' : a.jenis, a.kuota, a.sesi, a.catatan]);
   const teks = rows => JSON.stringify(rows.map(r => r.map(c => String(c).trim())));
   const laporan = [];
   RUMAH.forEach(r => {
@@ -927,7 +937,7 @@ function dataPenuh_() {
   RUMAH.forEach(r => { jumlah[r] = 0; });
   let sementara = 0;
   const senarai = acara.map(a => {
-    const o = { no: a.no, nama: a.nama, jantina: a.jantina, kategori: a.kategori, jenis: a.jenis, masa: a.masa,
+    const o = { no: a.no, nama: a.nama, jantina: a.jantina, kategori: a.kategori, jenis: a.jenis, masa: a.masa, tanpaMata: !!a.tanpaMata,
       tarikh: a.tarikh, tarikhISO: a.tarikhISO, sesi: a.sesi, kuota: a.kuota, status: a.status, catatan: a.catatan, keputusan: null };
     if (a.status === 'berlangsung' && props['MULA_' + a.no]) o.mulaPada = props['MULA_' + a.no];
     if (rekodNo[a.no]) { const x = rekodNo[a.no]; o.rekod = { catatan: x.catatan, nama: x.nama, rumah: x.rumah, tahun: x.tahun }; }
@@ -2994,6 +3004,7 @@ function ringkasSijil_(senarai) {
 
 /** Murid yang patut dapat sijil bagi satu acara RASMI. Berpasukan: setiap ahli yang penyertaannya Sah. */
 function penerimaSijil_(a, ks, peserta, M) {
+  if (a.tanpaMata) return [];   // 8 x 50M ibu bapa & guru: bukan murid, tiada sijil
   const out = [];
   ks.forEach(k => {
     const ahli = peserta.filter(p => p.no === a.no && p.rumah === k.rumah && SAH.test(p.status));
