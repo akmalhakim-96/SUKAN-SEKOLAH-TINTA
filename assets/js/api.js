@@ -529,6 +529,7 @@
     lulusData: function (sesi) { return post({ action: 'lulusData', sesi: sesi }); },
     lulusTtd: function (sesi, ttd, nama) { return post({ action: 'lulusTtd', sesi: sesi, ttd: ttd, nama: nama }); },
     lulusPutus: function (sesi, tindakan, t, sebab) { return post({ action: 'lulusPutus', sesi: sesi, tindakan: tindakan, t: t, sebab: sebab || '' }); },
+    sijilFail: function (siapa, t, pdf) { return post(Object.assign({ action: 'sijilFail', t: t, pdf: pdf }, siapa)); },
     sijilAdmin: function (kod) { return post({ action: 'sijilAdmin', kod: kod }); },
     sijilJana: function (kod, no) { return post({ action: 'sijilJana', kod: kod, no: no }); },
     sijilTetap: function (kod, god, tarikh) { return post({ action: 'sijilTetap', kod: kod, godMaster: god, tarikh: tarikh }); },

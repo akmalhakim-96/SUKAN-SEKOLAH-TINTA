@@ -896,6 +896,7 @@ function doPost(e) {
       case 'lulusData': return json_(lulusData_(b));
       case 'lulusTtd': return json_(lulusTtd_(b));
       case 'lulusPutus': return json_(lulusPutus_(b));
+      case 'sijilFail': return json_(sijilFail_(b));
       case 'sijilAdmin': semakAdmin_(b); return json_(sijilAdmin_());
       case 'sijilJana': semakAdmin_(b); return json_(sijilJana_(b));
       case 'sijilTetap': semakAdmin_(b); return json_(sijilTetapkan_(b));
@@ -2158,6 +2159,7 @@ function tiapMinit() {
     try { semakKodBaharu_(); } catch (e) { console.error('semakKodBaharu_: ' + e.stack); }
     try { autoRasmi_(); } catch (e) { console.error('autoRasmi_: ' + e.stack); }
     try { semakSijil_(); } catch (e) { console.error('semakSijil_: ' + e.stack); }
+    try { buangFailSijil_(); } catch (e) { console.error('buangFailSijil_: ' + e.stack); }
   } finally {
     lock.releaseLock();
   }
@@ -2188,7 +2190,7 @@ function resetUjian() {
   let ui;
   try { ui = SpreadsheetApp.getUi(); } catch (e) { throw new Error('Jalankan dari Sheet Admin: menu Hari Sukan › Reset data ujian.'); }
   const jwp = ui.prompt('Reset data ujian',
-    'Semua KEPUTUSAN, SIJIL, markah perbarisan dan status acara akan dikosongkan (mata semua rumah kembali 0).\n' +
+    'Semua KEPUTUSAN, SIJIL (termasuk folder kelas dalam Drive), markah perbarisan dan status acara akan dikosongkan (mata semua rumah kembali 0).\n' +
     'Senarai acara, penyertaan murid dan tetapan TIDAK disentuh.\n\nMasukkan password God Master:', ui.ButtonSet.OK_CANCEL);
   if (jwp.getSelectedButton() !== ui.Button.OK) return;
   try { semakGod_(jwp.getResponseText()); } catch (e) { ui.alert(e.message); return; }
@@ -2214,10 +2216,13 @@ function resetUjian() {
     buangProp_('ADA_SEMENTARA');
     const shJ = admin_().getSheetByName(TAB_SIJIL);   // sijil ujian (nombor kembali HS27/01)
     if (shJ && shJ.getLastRow() > 1) shJ.getRange(2, 1, shJ.getLastRow() - 1, LAJUR_SIJIL.length).clearContent();
-    buangProp_('SIJIL_TANDA');
+    buangProp_('SIJIL_TANDA'); buangProp_('SIJIL_BUANG');
     CacheService.getScriptCache().remove('sijil_idx');
   } finally { lock.releaseLock(); }
 
+  try {   // folder kelas dalam "Sijil Sukan 2027" (boleh dipulihkan dari Trash 30 hari)
+    if (prop_('SIJIL_FOLDER')) { const it = DriveApp.getFolderById(prop_('SIJIL_FOLDER')).getFolders(); while (it.hasNext()) it.next().setTrashed(true); }
+  } catch (e) { console.warn('Reset folder sijil: ' + e.message); }
   if (buangGambar) {
     const folder = [prop_('GALERI_FOLDER'), prop_('GALERI_MENUNGGU')];
     folder.forEach(id => {
@@ -2950,11 +2955,13 @@ function putusGambar_(jenis, id, siapa) {
 //     Keputusan RASMI → sijil dijana (tab SIJIL) → Penyelaras Sukan lulus → Principal lulus → DIRILIS.
 //     Tandatangan hanya keluar pada sijil yang DIRILIS. Halaman: /lulus (pelulus), /sijil?s=<token> (sijil & pengesahan QR).
 //     Script Properties: LULUS_PENYELARAS / LULUS_PRINCIPAL (hash password & tandatangan; password tidak disimpan),
-//     SIJIL_TETAP (tarikh & nama pelulus), SIJIL_TANDA (cap keputusan setiap acara), SIJIL_SEMAK.
+//     SIJIL_TETAP (tarikh & nama pelulus), SIJIL_TANDA (cap keputusan setiap acara), SIJIL_SEMAK,
+//     SIJIL_FOLDER (folder Drive peribadi), SIJIL_BUANG.
 // =====================================================================
 const TAB_SIJIL = 'SIJIL';
 const LAJUR_SIJIL = ['KOD', 'TOKEN', 'NO ACARA', 'ACARA', 'JANTINA', 'KATEGORI', 'KEDUDUKAN', 'NAMA', 'KELAS', 'RUMAH', 'TARIKH',
-  'STATUS', 'PENYELARAS PADA', 'PRINCIPAL PADA', 'SEBAB', 'DICIPTA'];
+  'STATUS', 'PENYELARAS PADA', 'PRINCIPAL PADA', 'SEBAB', 'DICIPTA', 'FAIL DRIVE'];
+const FOLDER_SIJIL = 'Sijil Sukan 2027';
 const PELULUS = { PENYELARAS: 'Penyelaras Sukan', PRINCIPAL: 'Principal' };
 const ST_SIJIL = { PENYELARAS: 'MENUNGGU PENYELARAS', PRINCIPAL: 'MENUNGGU PRINCIPAL', SIAP: 'DIRILIS', TOLAK: 'DITOLAK', BATAL: 'BATAL' };
 const WEB_LULUS = 'https://sport.sekolahtinta.my/lulus';
@@ -2976,7 +2983,7 @@ function bacaSijil_() {
   return sh.getRange(2, 1, n, LAJUR_SIJIL.length).getValues().map((r, i) => ({
     baris: i + 2, kod: String(r[0]), t: String(r[1]), no: Number(r[2]), acara: String(r[3]), jantina: String(r[4]), kategori: String(r[5]),
     kedudukan: Number(r[6]), nama: String(r[7]), kelas: String(r[8]), rumah: String(r[9]), tarikh: String(r[10]),
-    status: String(r[11]), penyelaras: String(r[12]), principal: String(r[13]), sebab: String(r[14]), dicipta: String(r[15])
+    status: String(r[11]), penyelaras: String(r[12]), principal: String(r[13]), sebab: String(r[14]), dicipta: String(r[15]), fail: String(r[16])
   })).filter(s => s.kod);
 }
 /** Tulis semula lajur KELAS dan STATUS…SEBAB untuk semua baris sedia ada (sekali tulis). */
@@ -3070,9 +3077,10 @@ function selarasSijil_(paksa) {
     const sh = tabSijil_(), mula = sh.getLastRow() + 1;
     if (mula + tambah.length - 1 > sh.getMaxRows()) sh.insertRowsAfter(sh.getMaxRows(), mula + tambah.length - 1 - sh.getMaxRows());
     sh.getRange(mula, 1, tambah.length, LAJUR_SIJIL.length).setNumberFormat('@').setValues(tambah.map(s =>
-      [s.kod, s.t, String(s.no), s.acara, s.jantina, s.kategori, String(s.kedudukan), s.nama, s.kelas, s.rumah, s.tarikh, s.status, '', '', '', s.dicipta]));
+      [s.kod, s.t, String(s.no), s.acara, s.jantina, s.kategori, String(s.kedudukan), s.nama, s.kelas, s.rumah, s.tarikh, s.status, '', '', '', s.dicipta, '']));
   }
   setProp_('SIJIL_TANDA', JSON.stringify(tanda));
+  if (hasil.batal.some(s => s.fail)) setProp_('SIJIL_BUANG', '1');
   if (hasil.baru.length || hasil.batal.length) {
     log_('SISTEM', 'Sijil', hasil.baru.length + ' dijana, ' + hasil.batal.length + ' dibatalkan');
     tgHantar_((hasil.baru.length ? '📜 <b>Sijil dijana</b>\n' + ringkasSijil_(hasil.baru) + '\n⏳ Menunggu kelulusan Penyelaras Sukan: ' + WEB_LULUS : '') +
@@ -3242,7 +3250,9 @@ function lulusMasuk_(b) {
 function lulusData_(b) {
   const p = perananSesi_(b.sesi), semua = bacaSijil_(), tetap = sijilTetap_(), tu = tarikhUtama_();
   const kira = st => semua.filter(s => s.status === st).length;
-  return { ok: true, peranan: p, nama: tetap[p], ttd: bacaPelulus_(p).ttd || '',
+  // Sijil DIRILIS yang belum ada dalam Drive: pelayar pelulus melukis PDF dan menghantarnya (sijilFail_)
+  const simpan = semua.filter(s => s.status === ST_SIJIL.SIAP && !s.fail).map(s => sijilKeluar_(s, tetap, tu));
+  return { ok: true, simpan: simpan, pelulusSiap: simpan.length ? pelulusSijil_(tetap) : null, peranan: p, nama: tetap[p], ttd: bacaPelulus_(p).ttd || '',
     pelulus: { PENYELARAS: { nama: tetap.PENYELARAS }, PRINCIPAL: { nama: tetap.PRINCIPAL } },
     menunggu: semua.filter(s => s.status === ST_SIJIL[p]).map(s => sijilKeluar_(s, tetap, tu)),
     kira: { penyelaras: kira(ST_SIJIL.PENYELARAS), principal: kira(ST_SIJIL.PRINCIPAL), dirilis: kira(ST_SIJIL.SIAP), ditolak: kira(ST_SIJIL.TOLAK) } };
@@ -3311,19 +3321,83 @@ function notisSijil_(senarai) {
 }
 
 // ---------- Admin: tab Sijil ----------
+// ---------- Google Drive: "Sijil Sukan 2027" / <kelas> / <fail PDF> ----------
+/**
+ * Folder peribadi dalam My Drive Sir (TIDAK dikongsi, bukan dalam folder Sheet). Subfolder kelas dicipta hanya bila ada sijil.
+ * Dipanggil dalam kunci supaya folder tidak berganda.
+ */
+function folderSijil_(s) {
+  let induk = null;
+  const id = prop_('SIJIL_FOLDER');
+  if (id) { try { induk = DriveApp.getFolderById(id); if (induk.isTrashed()) induk = null; } catch (e) { induk = null; } }
+  if (!induk) { induk = DriveApp.createFolder(FOLDER_SIJIL); setProp_('SIJIL_FOLDER', induk.getId()); }
+  const nama = noTanpaMata_()[s.no] ? 'IBU BAPA & GURU' : (s.kelas.replace(/\s+/g, ' ').trim() || 'TANPA KELAS');
+  const it = induk.getFoldersByName(nama);
+  while (it.hasNext()) { const f = it.next(); if (!f.isTrashed()) return f; }
+  return induk.createFolder(nama);
+}
+/**
+ * Simpan PDF satu sijil DIRILIS. PDF dilukis oleh pelayar pelulus/admin (reka bentuk sama dengan sijil ibu bapa).
+ * Selamat diulang: sijil yang sudah ada fail tidak disimpan dua kali.
+ */
+function sijilFail_(b) {
+  if (b.sesi) perananSesi_(b.sesi); else semakAdmin_(b);
+  const t = String(b.t || ''), data = String(b.pdf || '');
+  if (data.length > 6e6 || data.slice(0, 5) !== 'JVBER') throw ralat_('Fail sijil tidak sah.');
+  const cari = () => bacaSijil_().filter(s => s.t === t && s.status === ST_SIJIL.SIAP && !s.fail)[0];
+  const kunci = kerja => {
+    const lock = kunciKeputusan_();
+    if (!lock.tryLock(20000)) throw ralat_('Sistem sibuk. Cuba lagi.');
+    try { return kerja(); } finally { lock.releaseLock(); }
+  };
+  const asal = kunci(() => { const s = cari(); return s ? { s: s, folder: folderSijil_(s) } : null; });
+  if (asal) {
+    const s = asal.s, nama = [s.nama, s.acara, 'Tempat ' + s.kedudukan, s.kod.replace('/', '-')].join(' - ').replace(/[\\/:*?"<>|]+/g, ' ') + '.pdf';
+    const f = asal.folder.createFile(Utilities.newBlob(Utilities.base64Decode(data), 'application/pdf', nama));
+    const simpan = kunci(() => {   // dibatalkan atau disimpan oleh pelayar lain semasa memuat naik?
+      const kini = cari();
+      if (!kini) return false;
+      const sh = tabSijil_();
+      if (!sh.getRange(1, 17).getValue()) sh.getRange(1, 17).setValue(LAJUR_SIJIL[16]);
+      sh.getRange(kini.baris, 17).setValue(f.getId());
+      return true;
+    });
+    if (!simpan) f.setTrashed(true);
+  }
+  return { ok: true, folder: b.sesi ? '' : pautanFolderSijil_() };
+}
+function pautanFolderSijil_() { const id = prop_('SIJIL_FOLDER'); return id ? 'https://drive.google.com/drive/folders/' + id : ''; }
+/** Setiap minit: fail sijil yang BATAL ke Trash; folder kelas yang jadi kosong turut dibuang. SIJIL_BUANG = bilangan cubaan. */
+function buangFailSijil_() {
+  const cubaan = Number(prop_('SIJIL_BUANG') || 0);
+  if (!cubaan) return;
+  const sh = tabSijil_();
+  let gagal = 0;
+  bacaSijil_().filter(s => s.status === ST_SIJIL.BATAL && s.fail).forEach(s => {
+    try {
+      const f = DriveApp.getFileById(s.fail), induk = f.getParents();
+      f.setTrashed(true);
+      while (induk.hasNext()) { const d = induk.next(); if (d.getId() !== prop_('SIJIL_FOLDER') && !adaFail_(d) && !d.getFolders().hasNext()) d.setTrashed(true); }
+      sh.getRange(s.baris, 17).setValue('');
+    } catch (e) { gagal++; console.warn('Buang fail sijil ' + s.kod + ': ' + e.message); }
+  });
+  if (gagal && cubaan < 5) setProp_('SIJIL_BUANG', String(cubaan + 1)); else buangProp_('SIJIL_BUANG');
+}
+function adaFail_(folder) { const it = folder.getFiles(); while (it.hasNext()) if (!it.next().isTrashed()) return true; return false; }
+
 function sijilAdmin_() {
   const tetap = sijilTetap_(), tu = tarikhUtama_(), peta = petaAcara_(senaraiAcara_());
   const semua = bacaSijil_(), ada = {};
   const senarai = semua.filter(s => s.status !== ST_SIJIL.BATAL).map(s => {
     ada[s.no + '|' + s.kedudukan + '|' + s.rumah] = 1;
-    return Object.assign(sijilKeluar_(s, tetap, tu), { status: s.status, sebab: s.sebab });
+    return Object.assign(sijilKeluar_(s, tetap, tu), { status: s.status, sebab: s.sebab, drive: !!s.fail });
   });
   // Tempat RASMI yang tiada penerima (nama kosong / tiada ahli pasukan yang Sah)
   const kurang = bacaKeputusan_().filter(k => k.status === 'RASMI' && !k.dikunci && peta[k.no] && peta[k.no].jenis !== 'perbarisan' &&
     k.kedudukan <= 4 && !ada[k.no + '|' + k.kedudukan + '|' + k.rumah]).map(k => ({ no: k.no, kedudukan: k.kedudukan, rumah: k.rumah }));
   const pl = {}, emel = emelPelulus_();
   Object.keys(PELULUS).forEach(p => { const o = bacaPelulus_(p); pl[p] = { nama: tetap[p], ttd: o.ttd || '', aktif: !!o.hash, kod: !!o.kod && Date.now() < o.tamat, emel: emel[p] || '' }; });
-  return { ok: true, sijil: senarai, batal: semua.length - senarai.length, kurang: kurang, tetap: tetap, pelulus: pl };
+  return { ok: true, sijil: senarai, batal: semua.length - senarai.length, kurang: kurang, tetap: tetap, pelulus: pl, folder: pautanFolderSijil_() };
 }
 function sijilTetapkan_(b) {
   semakGod_(b.godMaster);

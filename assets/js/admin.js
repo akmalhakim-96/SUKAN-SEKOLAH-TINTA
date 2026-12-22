@@ -801,7 +801,25 @@
   var SJ_ST = { 'MENUNGGU PENYELARAS': ['Menunggu Penyelaras', 'pill-sementara'], 'MENUNGGU PRINCIPAL': ['Menunggu Principal', 'pill-sementara'], DIRILIS: ['Dirilis', 'pill-ok'], DITOLAK: ['Ditolak', 'pill-bad'] };
   function muatSijil() {
     if (sjMuat) return; sjMuat = true;
-    API.sijilAdmin(kod).then(function (r) { SJ = r; }).catch(function (e) { SJ = { ralat: e.message }; }).then(function () { sjMuat = false; if (tab === 'sijil') render(); });
+    API.sijilAdmin(kod).then(function (r) { SJ = r; }).catch(function (e) { SJ = { ralat: e.message }; }).then(function () { sjMuat = false; if (tab === 'sijil') { render(); sjDrive(); } });
+  }
+  // Simpan sijil dirilis yang belum ada dalam Drive (biasanya sudah dibuat oleh pelayar Principal)
+  var sjDriveTeks = '', sjDrive = window.Sijil.keDrive({
+    senarai: function () { return SJ && SJ.sijil ? sjDirilis().filter(function (s) { return s.drive === false; }) : []; },
+    pelulus: function () { return SJ.pelulus; },
+    hantar: function (t, pdf) {
+      return API.sijilFail({ kod: kod }, t, pdf).then(function (r) {
+        if (SJ && SJ.sijil) { SJ.folder = r.folder; SJ.sijil.forEach(function (s) { if (s.t === t) s.drive = true; }); }
+      });
+    },
+    papar: function (teks, siap) { sjDriveTeks = teks; var el = $('#sj-drive'); if (el) el.innerHTML = sjDriveHTML(); if (siap) sjDriveTeks = ''; }
+  });
+  function sjDriveHTML() {
+    if (!SJ || !SJ.sijil) return '';
+    var l = sjDirilis(), ada = l.filter(function (s) { return s.drive; }).length;
+    if (!l.length || l[0].drive === undefined) return '';
+    return '<p class="lbl">Google Drive, ikut kelas</p><p class="note">' + ada + '/' + l.length + ' sijil disimpan</p>' + (sjDriveTeks ? '<p class="note" role="status">' + esc(sjDriveTeks) + '</p>' : '') +
+      (SJ.folder ? '<a class="btn btn-ghost btn-sm" href="' + esc(SJ.folder) + '" target="_blank" rel="noopener">Buka folder sijil</a><p class="note">Folder ini peribadi: hanya akaun Google Sir boleh buka.</p>' : '');
   }
   function sjDirilis() { return SJ.sijil.filter(function (s) { return s.status === 'DIRILIS'; }); }
   function viewSijil() {
@@ -820,7 +838,7 @@
       html += '<label for="sj-cetak" class="lbl">Cetak sijil yang dirilis (PDF)</label><div class="sj-cetak"><select id="sj-cetak" class="fld"><option value="semua">Semua (' + rilis.length + ')</option>' +
         '<optgroup label="Ikut acara">' + Object.keys(no).map(Number).sort(function (a, b) { return a - b; }).map(function (n) { return '<option value="no|' + n + '">Acara ' + n + ' · ' + esc(sjTajuk(no[n])) + '</option>'; }).join('') + '</optgroup>' +
         '<optgroup label="Ikut kelas">' + Object.keys(kelas).sort().map(function (k) { return '<option value="kelas|' + esc(k) + '">' + esc(k) + '</option>'; }).join('') + '</optgroup></select>' +
-        '<button type="button" class="btn btn-dark" data-sj-pdf' + (sjSibuk ? ' disabled' : '') + '>' + (sjSibuk === 'pdf' ? 'Menyediakan…' : 'Sediakan PDF') + '</button></div>';
+        '<button type="button" class="btn btn-dark" data-sj-pdf' + (sjSibuk ? ' disabled' : '') + '>' + (sjSibuk === 'pdf' ? 'Menyediakan…' : 'Sediakan PDF') + '</button></div><div id="sj-drive">' + sjDriveHTML() + '</div>';
     }
     html += '</div>';
 

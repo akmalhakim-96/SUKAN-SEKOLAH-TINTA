@@ -186,5 +186,6 @@ Status: `MENUNGGU PENYELARAS` → `MENUNGGU PRINCIPAL` → `DIRILIS`; `DITOLAK`;
 - `GET ?action=cari`: setiap murid ada `sijil: [{t, no, kedudukan}]` (yang DIRILIS sahaja).
 - `POST lulusMasuk {peranan, kata}` / `lulusAktif {peranan, kodSekali, kata}` → `{sesi}` (6 jam). `peranan`: `PENYELARAS` | `PRINCIPAL`.
 - `POST lulusData {sesi}`, `lulusTtd {sesi, ttd, nama}`, `lulusPutus {sesi, tindakan:'LULUS'|'TOLAK', t:[token], sebab}`. Sesi tamat → ralat `SESI_TAMAT`.
+- `POST sijilFail {sesi | kod, t, pdf}` (pdf = base64): simpan sijil DIRILIS ke Drive ikut kelas. `lulusData.simpan` / `sijilAdmin.sijil[].drive === false` = belum disimpan.
 - `POST` dengan `kod` admin: `sijilAdmin`, `sijilJana {no}`; tambah `godMaster`: `sijilTetap {tarikh}`, `lulusKod {peranan}` → kod sekali guna (dipapar sekali).
 - `POST` dengan `kod` admin: `lulusEmel {peranan, kodSekali, emel}` → emel kod yang masih sah kepada pelulus; alamat diingat dalam Script Properties `SIJIL_EMEL`.
