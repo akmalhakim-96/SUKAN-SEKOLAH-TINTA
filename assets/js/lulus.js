@@ -23,7 +23,13 @@
     namaTaip = D.nama || '';
     garis = (D.ttd || '').split('M').filter(Boolean).map(function (g) { return g.split('L').map(function (t) { return t.split(' ').map(Number); }); });
   }
-  function muat() { return API.lulusData(sesi).then(function (d) { D = d; if (perluTtd()) isiBorang(); pilih = {}; tolak = null; sibuk = false; render(); }); }
+  var teksDrive = '';
+  var simpanDrive = J.keDrive({
+    senarai: function () { return D && D.simpan || []; }, pelulus: function () { return D.pelulusSiap; },
+    hantar: function (t, pdf) { return API.sijilFail({ sesi: sesi }, t, pdf); },
+    papar: function (teks) { teksDrive = teks; var el = $('#lulus-drive'); if (el) { el.textContent = teks; el.hidden = !teks; } }
+  });
+  function muat() { return API.lulusData(sesi).then(function (d) { D = d; if (perluTtd()) isiBorang(); pilih = {}; tolak = null; sibuk = false; render(); simpanDrive(); }); }
 
   // ---------- Log masuk ----------
   function viewMasuk() {
@@ -84,7 +90,7 @@
   function dipilih() { return Object.keys(pilih).filter(function (t) { return pilih[t]; }); }
   function viewSenarai() {
     var k = D.kira, lain = peranan === 'PRINCIPAL' ? 'Menunggu Penyelaras Sukan: ' + k.penyelaras : 'Menunggu Principal: ' + k.principal;
-    var html = '<div class="card"><h2>' + (D.menunggu.length ? D.menunggu.length + ' sijil menunggu kelulusan anda' : 'Tiada sijil menunggu') + '</h2>' +
+    var html = '<p id="lulus-drive" class="flash flash-ok" role="status"' + (teksDrive ? '' : ' hidden') + '>' + esc(teksDrive) + '</p><div class="card"><h2>' + (D.menunggu.length ? D.menunggu.length + ' sijil menunggu kelulusan anda' : 'Tiada sijil menunggu') + '</h2>' +
       '<p class="note">' + lain + ' · Dirilis: ' + k.dirilis + (k.ditolak ? ' · Ditolak: ' + k.ditolak : '') + '</p>' +
       '<div class="actions">' + (D.menunggu.length ? '<button type="button" class="btn btn-ghost btn-sm" data-semua>' + (dipilih().length === D.menunggu.length ? 'Buang semua pilihan' : 'Pilih semua') + '</button>' : '') +
       '<button type="button" class="btn btn-ghost btn-sm" data-segar>Muat semula</button><button type="button" class="btn btn-ghost btn-sm" data-ttd-ubah>Tukar nama atau tandatangan</button></div></div>';

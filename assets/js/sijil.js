@@ -253,5 +253,31 @@
   }
   function namaFail(s) { return ('Sijil ' + s.kod.replace('/', '-') + ' ' + namaOrang(s.nama).replace(/[^A-Za-z0-9 ]+/g, ' ')).replace(/\s+/g, ' ').trim() + '.pdf'; }
 
-  window.Sijil = { siap: siap, lukis: lukis, pdf: pdf, simpan: simpan, namaFail: namaFail, namaAcara: namaAcara, namaOrang: namaOrang, kategori: kategori, tarikh: tarikh, TEMPAT: TEMPAT, RUMAH: RUMAH };
+  /* Simpan sijil DIRILIS ke Google Drive, satu demi satu (pelayan menyusun ikut kelas). Yang tertinggal disambung bila halaman dibuka semula.
+     o: { senarai() → sijil belum disimpan, pelulus(), hantar(t, base64) → Promise, papar(teks, siap) } */
+  function keDrive(o) {
+    var siapT = {}, jalan = false, n = 0;
+    function belum() { return o.senarai().filter(function (s) { return !siapT[s.t]; }); }
+    function tahan(e) { e.preventDefault(); e.returnValue = ''; }
+    function satu(ulang) {
+      var l = belum(), s = l[0];
+      if (!s) return Promise.resolve();
+      o.papar('Menyimpan sijil ke Google Drive: ' + (n + 1) + '/' + (n + l.length) + '. Jangan tutup halaman ini.');
+      return pdf([s], o.pelulus()).then(function (b) {
+        return new Promise(function (ok, gagal) { var f = new FileReader(); f.onload = function () { ok(String(f.result).split(',')[1]); }; f.onerror = function () { gagal(f.error); }; f.readAsDataURL(b); });
+      }).then(function (d) { return o.hantar(s.t, d); }).then(function () { siapT[s.t] = 1; n++; return satu(0); }, function (e) {
+        if (ulang < 2 && e.message !== 'SESI_TAMAT') return new Promise(function (ok) { setTimeout(ok, 3000); }).then(function () { return satu(ulang + 1); });
+        throw e;
+      });
+    }
+    return function () {
+      if (jalan || !belum().length) return;
+      jalan = true; n = 0; window.addEventListener('beforeunload', tahan);
+      satu(0).then(function () { o.papar(n + ' sijil disimpan ke Google Drive.', true); }, function () {
+        o.papar('Sebahagian sijil belum disimpan ke Google Drive. Muat semula untuk sambung.', false);
+      }).then(function () { jalan = false; window.removeEventListener('beforeunload', tahan); });
+    };
+  }
+
+  window.Sijil = { keDrive: keDrive, siap: siap, lukis: lukis, pdf: pdf, simpan: simpan, namaFail: namaFail, namaAcara: namaAcara, namaOrang: namaOrang, kategori: kategori, tarikh: tarikh, TEMPAT: TEMPAT, RUMAH: RUMAH };
 })();
