@@ -39,6 +39,7 @@
     if ((m = /(\d+)\s*[X×]\s*(\d+)\s*M/.exec(u))) n = m[1] + ' × ' + m[2] + ' Metres Relay';
     else if ((m = /^(?:LARI\s+)?(\d+)\s*M(?:ETER)?\b/.exec(u))) n = m[1] + ' Metres' + (/PAGAR/.test(u) ? ' Hurdles' : '');
     else { n = ACARA.filter(function (x) { return x[0].test(u); })[0]; n = n ? n[1] : (asal === u ? kapital(asal) : asal); }
+    if (s.bukanMurid) return ({ L: 'Men’s ', P: 'Women’s ' }[s.jantina] || '') + n + ' · Parents & Teachers';
     return ({ L: 'Boys’ ', P: 'Girls’ ', C: 'Mixed ' }[s.jantina] || '') + n;
   }
   function kategori(k) {
@@ -196,7 +197,7 @@
     tulis(c, 'Scan to verify', 1015, 737, '400 12px ' + ARC, KELABU);
     tulis(c, s.kod, 1015, 753, '400 12px ' + ARC, KELABU);
     c.textAlign = 'left';
-    tulis(c, '* This achievement can be claimed for PAJSK.', 492, 777, 'italic 400 12px ' + ARC, KELABU);
+    if (!s.bukanMurid) tulis(c, '* This achievement can be claimed for PAJSK.', 492, 777, 'italic 400 12px ' + ARC, KELABU);   // ibu bapa & guru: bukan PAJSK
     return canvas;
   }
 
