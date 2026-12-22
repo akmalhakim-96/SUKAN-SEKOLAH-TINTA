@@ -687,6 +687,7 @@
     var A = window.Amaran, ikut = A && A.ikut(k);
     var btnAmaran = A && A.tersedia() ? '<button type="button" class="btn btn-sm btn-amaran' + (ikut ? ' on' : '') + '" data-amaran-anak="' + idx + '">' + S.ikonLoceng() + (ikut ? 'Notifikasi dipasang' : 'Pasang notifikasi') + '</button>' : '';
     var kenapa = btnAmaran && !ikut ? '<p class="kid-kenapa"><b>Kenapa?</b> Bila acara anak hampir bermula, telefon anda akan berbunyi supaya anak sempat lapor di khemah rumah. Tak perlu pantau web sepanjang hari. Percuma dan boleh dimatikan bila-bila masa.</p>' : '';
+    html += claimHTML(k);
     if (!ev.length) {
       // Permintaan Sir Akmal: amaran boleh dihidupkan walaupun belum ada acara (langganan ikut nama anak;
       // bila guru daftarkan acara kemudian, telefon tetap berbunyi bila anak dipanggil)
@@ -709,6 +710,15 @@
     return html + '</article>';
   }
 
+  // Butang "Claim sijil": hanya sijil yang sudah dirilis (diluluskan Penyelaras Sukan & Principal)
+  function claimHTML(k) {
+    if (!k.sijil || !k.sijil.length) return '';
+    return '<div class="kid-sijil">' + k.sijil.slice().sort(function (a, b) { return a.kedudukan - b.kedudukan; }).map(function (s) {
+      var a = cariAcara(s.no);
+      return '<a class="btn btn-claim" href="sijil.html?s=' + encodeURIComponent(s.t) + '"><b class="claim-no claim-no-' + esc(s.kedudukan) + '">' + esc(s.kedudukan) + '</b>' +
+        '<span><strong>Claim sijil</strong><small>' + esc(a ? S.tajukAcara(a) : 'Acara ' + s.no) + '</small></span></a>';
+    }).join('') + '</div>';
+  }
   function binaHasil() {
     return cariSusunan.map(function (x) {
       return x.adik ? '<p class="sib-title">Adik-beradik ' + esc(x.adik) + '</p>' : kadAnak(hasilCari[x.i], x.i);

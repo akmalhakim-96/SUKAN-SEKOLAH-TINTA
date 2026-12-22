@@ -178,3 +178,12 @@ diterima dan perbualan biasa diabaikan. Arahan bot: `/sedia <no…>` (status `be
 `/mula <no>` (status `berlangsung`; satu acara sahaja), `/sedia` tanpa nombor (senarai acara seterusnya), `/markah`, `/status`.
 Acara `selesai` tidak diubah melalui Telegram; acara yang sudah `bersedia` tidak menghantar amaran semula.
 Mesej lama (keputusan sudah dipinda) tidak lagi berkesan.
+
+## Sijil pencapaian
+Status: `MENUNGGU PENYELARAS` → `MENUNGGU PRINCIPAL` → `DIRILIS`; `DITOLAK`; `BATAL`.
+
+- `GET ?action=sijil&s=<token>` (umum): `{sah:true, sijil, pelulus}` atau `{sah:false, sebab:'tiada'|'batal'|'belum'}`.
+- `GET ?action=cari`: setiap murid ada `sijil: [{t, no, kedudukan}]` (yang DIRILIS sahaja).
+- `POST lulusMasuk {peranan, kata}` / `lulusAktif {peranan, kodSekali, kata}` → `{sesi}` (6 jam). `peranan`: `PENYELARAS` | `PRINCIPAL`.
+- `POST lulusData {sesi}`, `lulusTtd {sesi, ttd}`, `lulusPutus {sesi, tindakan:'LULUS'|'TOLAK', t:[token], sebab}`. Sesi tamat → ralat `SESI_TAMAT`.
+- `POST` dengan `kod` admin: `sijilAdmin`, `sijilJana {no}`; tambah `godMaster`: `sijilTetap {tarikh, penyelaras, principal}`, `lulusKod {peranan}` → kod sekali guna (dipapar sekali).

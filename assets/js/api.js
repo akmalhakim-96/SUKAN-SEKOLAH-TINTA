@@ -521,8 +521,21 @@
     langgan: function (sub, anak) { return post({ action: 'langgan', sub: { endpoint: sub.endpoint }, anak: anak }); },
     hentiLanggan: function (endpoint, jenis) { return post({ action: 'hentiLanggan', endpoint: endpoint, jenis: jenis || '' }); },
     langganGuru: function (sub, kod) { return post({ action: 'langgan', jenis: 'guru', sub: { endpoint: sub.endpoint }, kod: kod }); },
-    ujiAmaran: function (endpoint) { return post({ action: 'ujiAmaran', endpoint: endpoint }); }
+    ujiAmaran: function (endpoint) { return post({ action: 'ujiAmaran', endpoint: endpoint }); },
+    // Sijil pencapaian
+    sijil: function (t) { return get({ action: 'sijil', s: t }); },
+    lulusMasuk: function (p, kata) { return post({ action: 'lulusMasuk', peranan: p, kata: kata }); },
+    lulusAktif: function (p, kodSekali, kata) { return post({ action: 'lulusAktif', peranan: p, kodSekali: kodSekali, kata: kata }); },
+    lulusData: function (sesi) { return post({ action: 'lulusData', sesi: sesi }); },
+    lulusTtd: function (sesi, ttd) { return post({ action: 'lulusTtd', sesi: sesi, ttd: ttd }); },
+    lulusPutus: function (sesi, tindakan, t, sebab) { return post({ action: 'lulusPutus', sesi: sesi, tindakan: tindakan, t: t, sebab: sebab || '' }); },
+    sijilAdmin: function (kod) { return post({ action: 'sijilAdmin', kod: kod }); },
+    sijilJana: function (kod, no) { return post({ action: 'sijilJana', kod: kod, no: no }); },
+    sijilTetap: function (kod, god, o) { return post({ action: 'sijilTetap', kod: kod, godMaster: god, tarikh: o.tarikh, penyelaras: o.penyelaras, principal: o.principal }); },
+    lulusKod: function (kod, god, p) { return post({ action: 'lulusKod', kod: kod, godMaster: god, peranan: p }); }
   };
+  // Mod contoh: sijil perlukan pelayan (kelulusan & tandatangan)
+  Object.keys(sebenar).forEach(function (k) { if (!demo[k]) demo[k] = function () { return gagal('Sijil tidak tersedia dalam mod contoh.'); }; });
 
   window.SukanAPI = URL_API ? sebenar : demo;
   window.SukanAPI.demo = !URL_API;

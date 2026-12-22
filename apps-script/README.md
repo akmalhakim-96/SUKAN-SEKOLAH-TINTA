@@ -330,3 +330,7 @@ SEMAKAN PENYERTAAN dan laporan Telegram harian.
 
 **Backup.** Apabila satu acara cukup kuota bagi keempat-empat rumah, borang PDF dihantar ke Telegram.
 Jika nama diubah selepas itu, amaran dan borang terkini dihantar.
+
+## Sijil pencapaian
+Tab `SIJIL` dicipta sendiri. Selepas tampal Kod.gs dan deploy versi baharu: web admin › Sijil → isi nama pelulus & tarikh (God Master) → jana kod sekali guna
+untuk setiap pelulus → beri kod dan pautan `/lulus` kepada mereka.
