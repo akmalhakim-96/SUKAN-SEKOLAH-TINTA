@@ -40,8 +40,9 @@ const WARNA_SESI = { 'Hari Sukan': '#546E7A', 'Acara padang': '#8D6E63', 'Pra-ac
 const JAN_PENUH = { L: 'LELAKI', P: 'PEREMPUAN', C: 'CAMPURAN' };
 const JAN_AWAM = { L: 'Lelaki', P: 'Perempuan', C: 'Campuran' };
 // Status yang bermaksud murid sudah dikenal pasti dan dikira sebagai peserta
-const DIKIRA = /^(Sah|Dibetulkan|Melebihi)/;
-const SAH = /^(Sah|Dibetulkan)/;
+// ("Melebihi had" TIDAK dikira: nama itu ditolak)
+const DIKIRA = /^(Sah|Dibetulkan)/;
+const SAH = DIKIRA;
 const MERAH_RE = /^(Tiada|Tidak|Melebihi|Rumah)/;
 
 function prop_(k) { return String(PropertiesService.getScriptProperties().getProperty(k) || '').trim(); }
@@ -463,25 +464,29 @@ function prosesPenyertaan(paksa) {
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(60000)) { console.warn('prosesPenyertaan: sedang berjalan, langkau.'); return; }
   try {
-    if (!paksa && !perluSemak_()) return;
+    const t = tetapan_();
+    if (!paksa && prop_('SEMAK_HAD') === String(t.hadAcara) && !perluSemak_()) return;   // had acara diubah → semak semula
     const mula = Date.now();
     const M = master_(true);
-    const t = tetapan_();
     const acara = senaraiAcara_();
     const peta = petaAcara_(acara);
     selaraskanAcara_(acara, false);
+    // Penyertaan yang sudah diterima didahulukan, supaya acara yang ditambah kemudian yang ditolak
+    const diterima = {};
+    bacaPeserta_().forEach(p => { if (SAH.test(p.status)) diterima[p.no + '|' + p.nama + '|' + p.kelas] = 1; });
     let semua = [], tukar = [];
     RUMAH.forEach(r => {
-      const h = prosesRumah_(r, rumahSS_(r), M, peta, t, null, null);
+      const h = prosesRumah_(r, rumahSS_(r), M, peta, t, null, null, diterima);
       semua = semua.concat(h.baris);
       tukar = tukar.concat(h.log);
     });
     tulisPeserta_(semua, new Date());
-    tulisBelumRumah_(tulisSemakan_(semua, M, t));
+    tulisBelumRumah_(tulisSemakan_(semua, M, t), t.hadAcara);
     tulisLogTukar_(tukar);
     buangCache_();
     try { semakLengkap_(semua, acara); } catch (e) { console.error('semakLengkap_: ' + e); }
     setProp_('SEMAK_MULA', mula);
+    setProp_('SEMAK_HAD', t.hadAcara);
     setProp_('TERAKHIR_SEMAK', new Date().toISOString());
   } finally {
     lock.releaseLock();
@@ -518,9 +523,9 @@ function bilaRumahDiedit(e) {
     const no = Number(a2);
     const semuaP = bacaPeserta_();
     const lain = semuaP.filter(p => p.rumah === r && p.no !== no);
-    const kiraLain = {};
-    lain.forEach(p => { if (DIKIRA.test(p.status)) { const k = p.nama + '|' + p.kelas; kiraLain[k] = (kiraLain[k] || 0) + 1; } });
-    const h = prosesRumah_(r, e.source, M, peta, t, sh, kiraLain);
+    const acaraLain = {};
+    lain.forEach(p => { if (DIKIRA.test(p.status)) { const k = p.nama + '|' + p.kelas; (acaraLain[k] = acaraLain[k] || []).push(p.no); } });
+    const h = prosesRumah_(r, e.source, M, peta, t, sh, acaraLain);
     const kini = new Date();
     const kekal = semuaP.filter(p => !(p.rumah === r && p.no === no));
     tulisPeserta_(kekal.concat(h.baris), kini);
@@ -535,9 +540,10 @@ function bilaRumahDiedit(e) {
 
 /**
  * Semak tab acara dalam satu Sheet rumah. hanya = satu tab sahaja (onEdit).
- * kiraLain = bilangan acara murid dalam tab lain (untuk had acara semasa onEdit).
+ * acaraLain = { "NAMA|KELAS": [no acara…] } yang sudah diterima dalam tab lain (had acara semasa onEdit).
+ * diterima = { "no|NAMA|KELAS": 1 } penyertaan yang sah pada semakan lepas (semakan penuh).
  */
-function prosesRumah_(r, ss, M, peta, t, hanya, kiraLain) {
+function prosesRumah_(r, ss, M, peta, t, hanya, acaraLain, diterima) {
   const ahli = M.murid.filter(m => m.rumah === r);
   const sheets = hanya ? [hanya] : ss.getSheets().filter(sh => TAB_RUMAH_TETAP.indexOf(sh.getName()) < 0);
   const tabs = [];
@@ -610,16 +616,7 @@ function prosesRumah_(r, ss, M, peta, t, hanya, kiraLain) {
     }
   });
 
-  // Had acara setiap murid
-  if (t.hadAcara > 0) {
-    const kira = Object.assign({}, kiraLain || {});
-    semua.forEach(x => { if (x.murid && SAH.test(x.status)) kira[x.murid.key] = (kira[x.murid.key] || 0) + 1; });
-    semua.forEach(x => {
-      if (x.murid && SAH.test(x.status) && kira[x.murid.key] > t.hadAcara) {
-        x.status = 'Melebihi had acara (' + kira[x.murid.key] + '/' + t.hadAcara + '). Kekalkan ' + t.hadAcara + ' acara sahaja.';
-      }
-    });
-  }
+  hadkanAcara_(semua, t.hadAcara, acaraLain, diterima);
 
   // Tulis hanya sel yang berubah
   tabs.forEach(tb => {
@@ -643,6 +640,25 @@ function prosesRumah_(r, ss, M, peta, t, hanya, kiraLain) {
   return { baris: baris, log: log };
 }
 
+/**
+ * Had maksimum acara setiap murid (individu & berpasukan; 0 = tiada had). Penyertaan melebihi had
+ * DITOLAK (STATUS merah, tidak dikira), nama yang ditaip guru tidak dipadam. Yang sudah diterima
+ * didahulukan, kemudian ikut nombor acara.
+ */
+function hadkanAcara_(semua, had, acaraLain, diterima) {
+  if (!(had > 0)) return;
+  const ada = {};
+  Object.keys(acaraLain || {}).forEach(k => { ada[k] = acaraLain[k].slice(); });
+  const baharu = x => (diterima && diterima[x.tb.no + '|' + x.murid.key]) ? 0 : 1;
+  semua.filter(x => x.murid && SAH.test(x.status))
+    .sort((a, b) => baharu(a) - baharu(b) || a.tb.no - b.tb.no)
+    .forEach(x => {
+      const senarai = ada[x.murid.key] = ada[x.murid.key] || [];
+      if (senarai.length < had) { senarai.push(x.tb.no); return; }
+      x.status = 'Melebihi had ' + had + ' acara. Ditolak: murid sudah dalam acara ' + senarai.slice().sort((a, b) => a - b).join(', ') + '.';
+    });
+}
+
 function tulisPeserta_(baris, kini) {
   const sh = tab_(TAB.PESERTA);
   baris.sort((a, b) => a.no - b.no || RUMAH.indexOf(a.rumah) - RUMAH.indexOf(b.rumah));
@@ -654,9 +670,10 @@ function tulisPeserta_(baris, kini) {
   sh.getRange(2, 1, v.length, 7).setValues(v);
 }
 
-/** Murid yang belum ada acara, dan yang melebihi had. */
+/** Murid yang belum ada acara, dan yang ada nama ditolak kerana melebihi had. */
 function tulisSemakan_(semua, M, t) {
-  const kira = {};
+  const kira = {}, tolak = {};
+  semua.forEach(p => { if (p.key && /^Melebihi/.test(p.status)) (tolak[p.key] = tolak[p.key] || []).push(p.no); });
   semua.forEach(p => { if (p.key && DIKIRA.test(p.status)) { (kira[p.key] = kira[p.key] || []); if (kira[p.key].indexOf(p.no) < 0) kira[p.key].push(p.no); } });
   const rows = [], belum = {};
   RUMAH.forEach(r => { belum[r] = 0; });
@@ -665,7 +682,7 @@ function tulisSemakan_(semua, M, t) {
     const ev = (kira[m.key] || []).sort((a, b) => a - b);
     let st = '';
     if (!ev.length) { st = 'Belum ada acara'; belum[m.rumah]++; }
-    else if (t.hadAcara > 0 && ev.length > t.hadAcara) st = 'Melebihi had ' + t.hadAcara + ' acara';
+    else if (tolak[m.key]) st = 'Melebihi had ' + t.hadAcara + ' acara (ditolak: acara ' + tolak[m.key].sort((a, b) => a - b).join(', ') + ')';
     if (st) rows.push([m.rumah, m.nama, m.kelas, m.kategori, m.jantina, ev.length, ev.join(', '), st]);
   });
   rows.sort((a, b) => RUMAH.indexOf(a[0]) - RUMAH.indexOf(b[0]) || String(a[2]).localeCompare(String(b[2])) || String(a[1]).localeCompare(String(b[1])));
@@ -678,8 +695,8 @@ function tulisSemakan_(semua, M, t) {
   }
   return belum;
 }
-/** PANDUAN setiap Sheet rumah, baris 13: bilangan murid yang belum ada acara (setiap murid wajib minimum 1). */
-function tulisBelumRumah_(belum) {
+/** PANDUAN setiap Sheet rumah: baris 13 bilangan murid yang belum ada acara (wajib minimum 1); baris 2 had acara semasa. */
+function tulisBelumRumah_(belum, had) {
   RUMAH.forEach(r => {
     try {
       const sh = rumahSS_(r).getSheetByName('PANDUAN');
@@ -689,6 +706,10 @@ function tulisBelumRumah_(belum) {
       const label = 'Murid belum ada acara (wajib minimum 1 acara)';
       if (lama[0] !== label) sh.getRange('A13').setValue(label);
       if (lama[3] !== belum[r]) sh.getRange('D13').setValue(belum[r]);
+      const nota = String(sh.getRange('A2').getValue());
+      const notaBaru = nota.replace(/Setiap murid wajib masuk sekurang-kurangnya 1 acara.*$/,
+        () => 'Setiap murid wajib masuk sekurang-kurangnya 1 acara' + (had > 0 ? ', paling banyak ' + had + ' acara.' : '.'));
+      if (notaBaru !== nota) sh.getRange('A2').setValue(notaBaru);
     } catch (e) { console.warn('PANDUAN ' + r + ': ' + e); }
   });
 }
@@ -1868,7 +1889,7 @@ function ubahTetapan_(b) {
   const ind = empat(x.individu, 'individu'), ber = empat(x.berpasukan, 'berpasukan');
   const penuh = Number(x.perbarisanPenuh), had = Number(x.hadAcara);
   if (!(penuh >= 1)) throw ralat_('Markah penuh perbarisan tidak sah.');
-  if (!(had >= 0)) throw ralat_('Had acara tidak sah.');
+  if (!(had >= 0) || had % 1) throw ralat_('Had acara tidak sah.');
   const lock = kunciKeputusan_();
   if (!lock.tryLock(20000)) throw ralat_('Sistem sibuk. Cuba lagi.');
   try {
@@ -1886,7 +1907,8 @@ function ubahTetapan_(b) {
     log_('ADMIN (web)', 'Ubah nilai mata (God Master)',
       'Individu ' + sebelum.individu.join('/') + ' → ' + ind.join('/') + '; berpasukan ' + sebelum.berpasukan.join('/') + ' → ' + ber.join('/') +
       '; perbarisan ' + sebelum.perbarisanPenuh + ' → ' + penuh + '; had ' + sebelum.hadAcara + ' → ' + had);
-    return { ok: true, mesej: 'Nilai mata dikemas kini. Semua markah dikira semula.' };
+    return { ok: true, mesej: 'Nilai mata dikemas kini. Semua markah dikira semula.' +
+      (had !== sebelum.hadAcara ? ' Had acara baharu disemak dalam Sheet rumah dalam 15 minit.' : '') };
   } finally {
     lock.releaseLock();
   }
@@ -2115,7 +2137,7 @@ function laporan_() {
   return '<b>Hari Sukan 2027 · Kemajuan penyertaan</b>\n' +
     'Acara cukup kuota (4 rumah): ' + lengkap + '/' + acara.length + '\n' +
     'Murid belum ada acara (wajib minimum 1): ' + jumBelum + ' (' + RUMAH.map(r => r.charAt(0) + r.slice(1).toLowerCase() + ' ' + belum[r]).join(', ') + ')\n' +
-    (tetapan_().hadAcara > 0 ? 'Melebihi had acara: ' + lebih + '\n' : '') +
+    (tetapan_().hadAcara > 0 ? 'Murid ada nama ditolak (melebihi had ' + tetapan_().hadAcara + ' acara): ' + lebih + '\n' : '') +
     'Nama perlu disemak (kuning): ' + kuning + '\n' +
     'Nama bermasalah (merah): ' + merah;
 }

@@ -537,7 +537,7 @@
       return S.URUTAN_RUMAH.every(function (r) { return peserta(a.no, r).length >= a.kuota; });
     }).length;
     var tiada = MURID.filter(function (m) { return !m.acara.length; });
-    var lebih = had ? MURID.filter(function (m) { return m.acara.length > had; }).length : 0;
+    var penuh = had ? MURID.filter(function (m) { return m.acara.length >= had; }).length : 0;
     var menunggu = DATA.acara.filter(function (a) { return a.keputusan && a.keputusan.length && a.status_keputusan === 'SEMENTARA'; });
     var live = DATA.acara.filter(function (a) { return a.status === 'berlangsung'; });
     var sedia = DATA.acara.filter(function (a) { return a.status === 'bersedia'; }).sort(S.ikutMasa);
@@ -553,8 +553,8 @@
     html += '<div class="card"><h2 class="mb">Persediaan</h2><div class="stats">' +
       '<div class="stat' + (lengkap < acaraKuota.length ? ' warn' : ' good') + '"><strong>' + lengkap + '/' + acaraKuota.length + '</strong><span>Acara cukup kuota (4 rumah)</span></div>' +
       '<div class="stat' + (tiada.length ? ' warn' : ' good') + '"><strong>' + tiada.length + '</strong><span>Murid belum ada acara</span></div>' +
-      (had ? '<div class="stat' + (lebih ? ' warn' : ' good') + '"><strong>' + lebih + '</strong><span>Melebihi had ' + had + ' acara</span></div>' : '') + '</div>' +
-      '<p class="note">Setiap murid wajib masuk sekurang-kurangnya 1 acara' + (had ? ', paling banyak ' + had + '.' : '. Tiada had maksimum.') + '</p>' +
+      (had ? '<div class="stat"><strong>' + penuh + '</strong><span>Murid sudah cukup ' + had + ' acara</span></div>' : '') + '</div>' +
+      '<p class="note">Setiap murid wajib masuk sekurang-kurangnya 1 acara' + (had ? ', paling banyak ' + had + '. Acara seterusnya ditolak secara automatik.' : '. Tiada had maksimum.') + '</p>' +
       '<ul class="house-split">' + S.URUTAN_RUMAH.map(function (r) {
         var n = tiada.filter(function (m) { return m.rumah === r; }).length;
         var jumlah = MURID.filter(function (m) { return m.rumah === r; }).length;
@@ -984,11 +984,11 @@
         return '<label><span>Rumah ' + esc(S.rumah(r).warna) + '</span><input type="text" name="pk' + r + '" maxlength="200" value="' + esc(pk[r] || '') + '"></label>';
       }).join('') + '</div>' +
       '<button type="submit" class="btn btn-dark mt">Simpan info guru</button></form></div>';
-    html += '<div class="card"><h2 class="mb-s">Nilai mata</h2><p class="note mb">Bila diubah, semua markah dikira semula.</p><form id="tetapan-form">' +
+    html += '<div class="card"><h2 class="mb-s">Nilai mata & had acara</h2><p class="note mb">Bila diubah, semua markah dikira semula.</p><form id="tetapan-form">' +
       '<p class="lbl">Acara individu</p>' + inputs('ind', t.individu) +
       '<p class="lbl">Acara berpasukan</p>' + inputs('ber', t.berpasukan) +
       '<div class="mata-row two"><label><span>Markah penuh perbarisan</span><input type="number" min="1" name="penuh" value="' + esc(t.perbarisanPenuh || 200) + '" required></label>' +
-      '<label><span>Had acara setiap murid (0 = tiada had)</span><input type="number" min="0" name="had" value="' + esc(t.hadAcara || 0) + '" required></label></div>' +
+      '<label><span>Maksimum acara setiap murid (0 = tiada had)</span><input type="number" min="0" step="1" name="had" value="' + esc(t.hadAcara || 0) + '" required></label></div>' +
       '<label for="god-tetapan" class="lbl">Password God Master</label><input id="god-tetapan" class="fld" type="password" autocomplete="off" value="' + esc(godTetapan) + '" required>' +
       '<button type="submit" class="btn btn-dark mt">Simpan & kira semula</button></form></div>';
 
