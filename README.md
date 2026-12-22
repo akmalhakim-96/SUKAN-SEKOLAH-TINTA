@@ -66,3 +66,7 @@ Lima Sheet dalam folder *Hari Sukan 2027* (ID tidak disimpan dalam repo):
 1. Pasang Apps Script ikut [`apps-script/README.md`](apps-script/README.md).
 2. Deploy Apps Script sebagai Web App, salin URL `/exec` ke `API_URL`.
 3. Sambung subdomain di Hostinger (GitHub Pages sudah dihidupkan).
+
+## Sijil pencapaian
+`/lulus` = halaman kelulusan (Penyelaras Sukan & Principal), `/sijil?s=…` = claim dan pengesahan QR, admin › Sijil = status, cetak PDF, nama pelulus.
+Ikon aksi: [game-icons.net](https://game-icons.net) (CC BY 3.0) dan Material Design Icons (Apache 2.0). Fon: Barlow Condensed & Archivo (OFL).
