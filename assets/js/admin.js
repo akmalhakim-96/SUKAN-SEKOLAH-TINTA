@@ -636,7 +636,7 @@
       var h = S.rumah(r.rumah);
       return '<li class="res" style="' + S.hv(r.rumah) + '"><span class="res-pos">' + esc(r.kedudukan) + '</span><img src="' + h.logo + '" alt="">' +
         '<div class="res-who"><strong>' + esc(h.permata) + '</strong><span>' + esc(a.jenis === 'individu' && r.nama ? r.nama : 'Rumah ' + h.warna) + (r.catatan ? ' · ' + esc(r.catatan) : '') + '</span>' +
-        (r.rekodBaru ? S.rekodBaruHTML() : '') + '</div>' +
+        (r.rekodBaru ? S.rekodBaruHTML(r) : '') + '</div>' +
         '<span class="res-pts">+' + esc(r.mata) + '</span></li>';
     }).join('') + '</ol>' + S.notaRekodHTML(a) + '</details>';
     if (a.status_keputusan === 'SEMENTARA' && !a.dikunci) {
@@ -989,6 +989,7 @@
       '<p class="lbl">Acara berpasukan</p>' + inputs('ber', t.berpasukan) +
       '<div class="mata-row two"><label><span>Markah penuh perbarisan</span><input type="number" min="1" name="penuh" value="' + esc(t.perbarisanPenuh || 200) + '" required></label>' +
       '<label><span>Had acara setiap murid (0 = tiada had)</span><input type="number" min="0" name="had" value="' + esc(t.hadAcara || 0) + '" required></label></div>' +
+      '<div class="mata-row two"><label><span>Bonus pecah rekod sekolah (0 = tiada)</span><input type="number" inputmode="numeric" min="0" name="bonus" value="' + esc(t.bonusRekod || 0) + '" required></label></div>' +
       '<label for="god-tetapan" class="lbl">Password God Master</label><input id="god-tetapan" class="fld" type="password" autocomplete="off" value="' + esc(godTetapan) + '" required>' +
       '<button type="submit" class="btn btn-dark mt">Simpan & kira semula</button></form></div>';
 
@@ -1154,7 +1155,7 @@
       var t = {
         individu: [n('ind0'), n('ind1'), n('ind2'), n('ind3')],
         berpasukan: [n('ber0'), n('ber1'), n('ber2'), n('ber3')],
-        perbarisanPenuh: n('penuh'), hadAcara: n('had')
+        perbarisanPenuh: n('penuh'), hadAcara: n('had'), bonusRekod: n('bonus')
       };
       API.tetapanMata(kod, godTetapan, t).then(function (r) {
         godTetapan = ''; setFlash('ok', r.mesej || 'Disimpan.'); return muat().then(render);

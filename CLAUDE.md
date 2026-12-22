@@ -88,6 +88,9 @@ token Telegram. Semua dalam Apps Script Script Properties. Data contoh mesti nam
   Sheet Admin (nama sebenar dalam Sheet sahaja, BUKAN dalam repo). Info papar rekod sahaja. Keputusan yang pecah
   rekod lama ditanda "🏅 Rekod baharu sekolah" + rekod lama dicoret + baris Telegram. Padanan ikut nama acara +
   jantina + kategori (NO ACARA pilihan). Rumah 2026 (VOLTRA/MECHA/TECHNO/CYBORG) dipapar seperti asal.
+- Bonus pecah rekod (permintaan Sir Akmal): rumah yang memecahkan rekod sekolah dapat mata tambahan (TETAPAN "BONUS PECAH REKOD", ditetapkan di
+  web admin › Tetapan dengan God Master; 0 = tiada). Satu bonus setiap acara, hanya bila RASMI; pinda/padam menariknya balik sendiri; menyamai rekod
+  tidak dikira. Ibu bapa yang pasang notifikasi untuk murid itu dapat notifikasi + popup TAHNIAH (berpasukan: semua ahli).
 - Paparan TV: link terus sport.sekolahtinta.my/#tv, SESIAPA boleh buka (keputusan Sir Akmal, kunci localStorage dibuang).
   Butang admin › Ringkasan › "Buka paparan TV" kekal; tiada butang TV dalam menu ibu bapa. TV gelap premium + butang "Skrin penuh" jelas.
   Acara berlangsung → panggung besar + jam detik (MULA_<no> dalam Script Properties, a.mulaPada), papan markah kecil.

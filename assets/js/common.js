@@ -304,7 +304,7 @@
   // ---------- Rekod sekolah: tanda keputusan yang memecahkan rekod lama ----------
   var URUTAN_R = ['BIRU', 'KUNING', 'MERAH', 'HIJAU'];
   function rumahRekod(id) { return URUTAN_R.indexOf(id) >= 0 ? rumah(id).permata : id; }   // rekod 2026: nama rumah lama
-  function rekodBaruHTML() { return '<span class="rek-baru">🏅 Rekod baharu sekolah</span>'; }
+  function rekodBaruHTML(r) { return '<span class="rek-baru">🏅 Rekod baharu sekolah</span>' + (r && r.bonus ? ' <span class="rek-baru">+' + esc(r.bonus) + ' mata bonus</span>' : ''); }
   function adaRekodBaru(a) { return !!(a && (a.keputusan || []).some(function (k) { return k.rekodBaru; })); }
   function notaRekodHTML(a) {
     if (!a || !a.rekod) return '';

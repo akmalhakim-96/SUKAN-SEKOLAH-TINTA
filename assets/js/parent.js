@@ -275,7 +275,7 @@
     if (!list.length) return '';
     return list.map(function (a) {
       return '<div class="tk' + (S.adaRekodBaru(a) ? ' tk-rekod' : '') + '" data-id="tk-' + esc(a.no) + '"><div class="tk-kepala"><strong>' + esc(S.tajukAcara(a)) + '</strong><span>' + esc(S.subAcara(a)) + '</span></div>' +
-        (S.adaRekodBaru(a) ? '<p class="tk-rekod-teks">🏅 Rekod baharu sekolah! Rekod lama: <s>' + esc(a.rekod.catatan) + '</s></p>' : '') +
+        (S.adaRekodBaru(a) ? '<p class="tk-rekod-teks">🏅 Rekod baharu sekolah!' + (a.rekod ? ' Rekod lama: <s>' + esc(a.rekod.catatan) + '</s>' : '') + '</p>' : '') +
         (a.jenis === 'perbarisan' ? podiumHTML(a, 4) : podiumHTML(a)) + '</div>';
     }).join('');
   }
@@ -779,7 +779,7 @@
         return '<li class="res" style="' + S.hv(r.rumah) + '"><span class="res-pos">' + esc(r.kedudukan) + '</span>' +
           '<img src="' + h.logo + '" alt="">' +
           '<div class="res-who"><strong>' + esc(h.permata) + '</strong><span>' + esc(siapa) + (r.catatan ? ' · ' + esc(r.catatan) : '') + '</span>' +
-          (r.rekodBaru ? S.rekodBaruHTML() : '') + '</div>' +
+          (r.rekodBaru ? S.rekodBaruHTML(r) : '') + '</div>' +
           '<span class="res-pts">+' + esc(r.mata) + '</span></li>';
       }).join('') + '</ol>' + S.notaRekodHTML(a) +
       '<button type="button" class="btn btn-ghost btn-sm" style="margin-top:10px" data-share="acara" data-no="' + esc(a.no) + '">Kongsi keputusan</button>';
@@ -875,6 +875,7 @@
       '<div><dt>Individu</dt><dd>' + ind.map(function (m, x) { return 'Tempat ' + (x + 1) + ': ' + esc(m); }).join(' · ') + '</dd></div>' +
       '<div><dt>Pasukan</dt><dd>' + ber.map(function (m, x) { return 'Tempat ' + (x + 1) + ': ' + esc(m); }).join(' · ') + '</dd></div>' +
       '<div><dt>Perbarisan</dt><dd>Markah penuh ' + esc(t.perbarisanPenuh || 200) + ', masuk terus ke jumlah mata rumah</dd></div>' +
+      (t.bonusRekod > 0 ? '<div><dt>Pecah rekod sekolah</dt><dd>+' + esc(t.bonusRekod) + ' mata bonus untuk rumah</dd></div>' : '') +
       '</dl></div>';
 
     var sos = i.sosial || {}, NAMA_SOS = { facebook: 'Facebook', instagram: 'Instagram', tiktok: 'TikTok', youtube: 'YouTube' };
@@ -1127,7 +1128,7 @@
   var IKON_KAMERA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l1.5-2h7L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/></svg>';
 
   // ---------- Panggilan: popup bila acara anak dipanggil ----------
-  var acaraAnak = {}, paksaNo = null;   // "NAMA|KELAS" → [no acara]
+  var acaraAnak = {}, paksaNo = null, paksaRekod = null;   // "NAMA|KELAS" → [no acara]
   function anakIkut() { return window.Amaran ? window.Amaran.anak() : []; }
   function muatAcaraAnak() {
     var anak = anakIkut();
@@ -1154,10 +1155,29 @@
     });
     window.Panggilan.semak(calon, paksaNo);
     paksaNo = null;
+    semakTahniah(anak);
+  }
+  // Tahniah: anak yang diikuti memecahkan rekod sekolah (keputusan RASMI sahaja; sekali bagi setiap rekod)
+  function semakTahniah(anak) {
+    if (document.body.classList.contains('mod-tv')) return;
+    var list = [];
+    DATA.acara.forEach(function (a) {
+      var r = (a.keputusan || []).filter(function (k) { return k.rekodBaru; })[0];
+      if (!r) return;
+      var siapa = anak.filter(function (k) {
+        return k.rumah === r.rumah && (a.jenis === 'individu' ? API.norm(r.nama) === API.norm(k.nama) : (acaraAnak[k.nama + '|' + k.kelas] || []).indexOf(a.no) >= 0);
+      });
+      if (siapa.length) list.push({ kunci: a.no + '|' + r.catatan + '|' + siapa.map(function (k) { return k.nama; }).join('&'), no: a.no, acara: S.tajukAcara(a), sub: S.katNama(a.kategori),
+        rumah: r.rumah, nama: siapa.map(function (k) { return k.nama; }), catatan: r.catatan, lama: a.rekod ? a.rekod.catatan : '', bonus: r.bonus || 0 });
+    });
+    window.Panggilan.tahniah(list, paksaRekod);
+    paksaRekod = null;
   }
   function dariNotifikasi() {
     var no = window.Panggilan && window.Panggilan.noDariAlamat();
     if (no) { paksaNo = no; return true; }
+    no = window.Panggilan && window.Panggilan.noDariAlamat('rekod');
+    if (no) { paksaRekod = no; return true; }
     return false;
   }
 
@@ -1294,7 +1314,7 @@
           var h = S.rumah(r.rumah);
           return r.kedudukan + '. ' + h.permata + (a.jenis === 'individu' && r.nama ? ': ' + r.nama : '') + (r.catatan ? ' (' + r.catatan + ')' : '') +
             (r.rekodBaru ? ' 🏅 REKOD BAHARU SEKOLAH' : '');
-        }).join('\n') + (S.adaRekodBaru(a) ? '\nRekod lama: ' + a.rekod.catatan + (a.rekod.tahun ? ' (' + a.rekod.tahun + ')' : '') : ''));
+        }).join('\n') + (S.adaRekodBaru(a) && a.rekod ? '\nRekod lama: ' + a.rekod.catatan + (a.rekod.tahun ? ' (' + a.rekod.tahun + ')' : '') : ''));
     }
   });
   document.addEventListener('submit', function (e) {

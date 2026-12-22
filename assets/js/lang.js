@@ -49,6 +49,7 @@
     'Sementara': 'Provisional', 'Rasmi': 'Official', 'Keputusan': 'Results', 'Keputusan Terkini': 'Latest Results', 'Semua keputusan': 'All results', 'Kongsi keputusan': 'Share results',
     'Kalah mati': 'Knockout', 'Separuh akhir': 'Semi-final', 'Separuh akhir 1': 'Semi-final 1', 'Separuh akhir 2': 'Semi-final 2', 'Tempat ketiga': 'Third place', 'Akhir': 'Final', 'Juara': 'Champion',
     'Menang SA 1': 'Winner SF 1', 'Menang SA 2': 'Winner SF 2', 'Kalah SA 1': 'Loser SF 1', 'Kalah SA 2': 'Loser SF 2',
+    'TAHNIAH!': 'CONGRATULATIONS!', 'Terima kasih': 'Thank you', '🏅 Rekod baharu sekolah!': '🏅 New school record!', 'Tahniah! Rekod baharu sekolah 🏅': 'Congratulations! New school record 🏅', 'Pecah rekod sekolah': 'School record broken', 'Bonus pecah rekod sekolah (0 = tiada)': 'School record bonus (0 = none)', 'Bonus pecah rekod tidak sah.': 'Invalid school record bonus.',
     '🏅 Rekod baharu sekolah': '🏅 New school record', 'Rekod baharu sekolah': 'New school record', '🏅 Rekod baharu': '🏅 New record', 'Rekod baharu': 'New record', '🏅 Rekod': '🏅 Record',
     '🏅 Rekod baharu sekolah! Rekod lama:': '🏅 New school record! Previous record:', '🏅 Rekod lama:': '🏅 Previous record:', 'Rekod lama:': 'Previous record:', 'Rekod sekolah:': 'School record:', 'Rekod sekolah': 'School records',
     'Info ringkas': 'Quick info', 'Info lanjut': 'More info',
@@ -260,6 +261,9 @@
     ['tekan untuk besarkan', 'tap to enlarge'], ['Lihat semua ›', 'View all ›'], ['(\\d+) gambar sudah masuk dalam galeri\\.', '$1 photo{s1} added to the gallery.'], ['(\\d+) gambar diterima\\. Gambar akan .+', '$1 photo{s1} received. They will appear in the gallery once the school has checked them.'], ['Rangkaian bermasalah \\((.+)\\)', 'Network problem ($1)'], ['Ralat sistem: (.+)', 'System error: $1'],
     // Sijil ke Google Drive
     ['Menyimpan sijil ke Google Drive: (\\d+/\\d+)\\. Jangan tutup halaman ini\\.', 'Saving certificates to Google Drive: $1. Do not close this page.'], ['(\\d+) sijil disimpan ke Google Drive\\.', '$1 certificate{s1} saved to Google Drive.'], ['(\\d+/\\d+) sijil disimpan', '$1 certificates saved'],
+    // Pecah rekod sekolah
+    ['\\+(\\d+) mata bonus', '+$1 bonus point{s1}'], ['\\+(\\d+) mata bonus untuk rumah', '+$1 bonus point{s1} for the house'],
+    ['(.+) memecahkan rekod sekolah (.+) dengan catatan (.+?)\\.( Rumah (\\w+) dapat bonus (\\d+) mata\\.)?', function (m, t) { return m[1] + ' broke the school record in ' + m[2].split(' · ').map(t).join(' · ') + ' with ' + m[3] + '.' + (m[4] ? ' ' + m[5] + ' House earns ' + m[6] + ' bonus points.' : ''); }],
     // Notifikasi telefon (sw.js)
     ['Kumpul peserta: (.+)', 'Gather athletes: {1}'], ['(.+), sila lapor di khemah (\\w+) \\(Rumah ' + W + '\\) sekarang\\. (.+)', '$1, please report to the $2 tent ({3} House) now. {4}'], ['(.+), sila lapor di khemah rumah masing-masing sekarang\\. (.+)', '$1, please report to your house tent now. {2}'],
     ['Rumah ' + W + ' · (\\d+) peserta: (.+)\\. Hantar ke khemah (\\w+) sekarang\\. (.+)', '{1} House · $2 athlete{s2}: $3. Send them to the $4 tent now. {5}'], ['Jika telefon berbunyi, amaran sudah sedia untuk (.+?)\\.( Tiada tindakan lain diperlukan\\.)?', 'If your phone made a sound, alerts are ready for $1. Nothing else to do.'],

@@ -35,7 +35,7 @@ Kunci lain (`TG_OFFSET`, `TG_MSG_<no>`, `LENGKAP_<no>`, `ADA_SEMENTARA`, `SEMAK_
   "dikemaskini": "2027-03-14T02:43:00Z",
   "info": { "tarikh": "…", "masa": "…", "lokasi": "…", "petaUrl": "https://…",
             "pakaian": { "BIRU": "…", "KUNING": "…", "MERAH": "…", "HIJAU": "…" }, "nota": ["…"] },
-  "tetapanMata": { "individu": [10,7,5,3], "berpasukan": [20,14,10,6], "perbarisanPenuh": 200, "hadAcara": 3 },
+  "tetapanMata": { "individu": [10,7,5,3], "berpasukan": [20,14,10,6], "perbarisanPenuh": 200, "hadAcara": 3, "bonusRekod": 0 },
   "rumah": [ { "id": "BIRU", "mata": 237, "kedudukan": 1 } ],
   "sementara": 1,
   "acara": [ {
@@ -56,7 +56,7 @@ Kunci lain (`TG_OFFSET`, `TG_MSG_<no>`, `LENGKAP_<no>`, `ADA_SEMENTARA`, `SEMAK_
 
 `acara[].rekod` = rekod sekolah acara itu (tab REKOD). `rekodBaru: true` pada baris keputusan terbaik yang
 memecahkan rekod lama (masa lebih rendah / jarak & tinggi lebih jauh). `rekod[]` (Info) hanya senarai rekod;
-`baru` diisi bila juara RASMI memecahkannya.
+`baru` diisi bila juara RASMI memecahkannya. `bonus` pada baris itu = mata bonus rumah (`tetapanMata.bonusRekod`), sudah termasuk dalam `mata`.
 
 **Hanya keputusan RASMI dipaparkan** (keputusan Sir Akmal). Dalam `awam`, acara yang keputusannya masih
 SEMENTARA atau DITOLAK dihantar dengan `keputusan: null` tanpa `status_keputusan`, dan `sementara` sentiasa 0.
