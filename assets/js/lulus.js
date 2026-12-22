@@ -1,11 +1,12 @@
 /* Halaman kelulusan sijil (/lulus): Penyelaras Sukan dan Principal sahaja.
-   Kali pertama: kod sekali guna daripada Sir → tetapkan password sendiri → tandatangan sekali.
+   Kali pertama: kod sekali guna daripada Sir → tetapkan password sendiri → isi nama & tandatangan sendiri,
+   sahkan dalam popup.
    Selepas itu: semak senarai, Lulus atau Tolak (boleh banyak sekali gus). */
 (function () {
   'use strict';
   var API = window.SukanAPI, S = window.Sukan, J = window.Sijil, $ = S.$, $$ = S.$$, esc = S.esc;
   var PERANAN = [['PENYELARAS', 'Penyelaras Sukan'], ['PRINCIPAL', 'Principal']], KUNCI = 'sukan_lulus';
-  var sesi = '', peranan = '', aktif = false, D = null, pilih = {}, tolak = null, ubahTtd = false, sibuk = false, mesej = null, garis = [];
+  var sesi = '', peranan = '', aktif = false, D = null, pilih = {}, tolak = null, ubahTtd = false, sibuk = false, mesej = null, garis = [], namaTaip = '', sah = '';
   try { peranan = localStorage.getItem(KUNCI + '_p') || ''; sesi = sessionStorage.getItem(KUNCI) || ''; } catch (e) { /* abaikan */ }
 
   function namaP(p) { return (PERANAN.filter(function (x) { return x[0] === p; })[0] || ['', ''])[1]; }
@@ -16,7 +17,13 @@
     if (e.message === 'SESI_TAMAT') { simpanSesi(''); D = null; mesej = ['bad', 'Sesi tamat. Masuk semula.']; } else mesej = ['bad', e.message];
     render(); window.scrollTo(0, 0);
   }
-  function muat() { return API.lulusData(sesi).then(function (d) { D = d; pilih = {}; tolak = null; sibuk = false; render(); }); }
+  function perluTtd() { return !D.ttd || !D.nama || ubahTtd; }
+  // Isi borang dengan nama & tandatangan yang sudah disimpan (jika ada)
+  function isiBorang() {
+    namaTaip = D.nama || '';
+    garis = (D.ttd || '').split('M').filter(Boolean).map(function (g) { return g.split('L').map(function (t) { return t.split(' ').map(Number); }); });
+  }
+  function muat() { return API.lulusData(sesi).then(function (d) { D = d; if (perluTtd()) isiBorang(); pilih = {}; tolak = null; sibuk = false; render(); }); }
 
   // ---------- Log masuk ----------
   function viewMasuk() {
@@ -38,10 +45,12 @@
 
   // ---------- Tandatangan ----------
   function viewTtd() {
-    return '<div class="card"><h2 class="mb-s">Tandatangan anda</h2><p class="note mb">Tandatangan dalam kotak ini dengan jari atau tetikus. Buat sekali sahaja; ia dicetak pada setiap sijil yang anda luluskan.</p>' +
+    return '<div class="card"><h2 class="mb-s">Nama & tandatangan anda</h2><p class="note mb">Isi sekali sahaja. Kedua-duanya dicetak pada setiap sijil yang anda luluskan.</p>' +
+      '<label for="l-nama" class="lbl">Nama penuh</label><input id="l-nama" class="fld lulus-nama" maxlength="60" autocomplete="name" autocapitalize="characters" spellcheck="false" value="' + esc(namaTaip) + '">' +
+      '<p class="lbl">Tandatangan dalam kotak ini</p>' +
       '<canvas id="ttd" class="ttd-kotak" width="800" height="260" aria-label="Kotak tandatangan"></canvas>' +
-      '<div class="actions"><button type="button" class="btn btn-dark" data-ttd-simpan' + (sibuk ? ' disabled' : '') + '>Simpan tandatangan</button><button type="button" class="btn btn-ghost" data-ttd-padam>Padam</button>' +
-      (D.ttd ? '<button type="button" class="btn btn-ghost" data-ttd-batal>Batal</button>' : '') + '</div></div>';
+      '<div class="actions"><button type="button" class="btn btn-dark" data-ttd-semak>Semak & simpan</button><button type="button" class="btn btn-ghost" data-ttd-padam>Padam</button>' +
+      (D.ttd && D.nama ? '<button type="button" class="btn btn-ghost" data-ttd-batal>Batal</button>' : '') + '</div></div>';
   }
   function laluan(jarak) {
     return garis.map(function (g) {
@@ -61,7 +70,7 @@
   }
   function sediaTtd() {
     var k = $('#ttd'); if (!k) return;
-    garis = [];
+    lukisTtd();
     var lukisKini = false, titik = function (e) {
       var b = k.getBoundingClientRect(), had = function (v, m) { return Math.max(0, Math.min(m, Math.round(v))); };
       return [had((e.clientX - b.left) / b.width * 400, 400), had((e.clientY - b.top) / b.height * 130, 130)];
@@ -77,9 +86,8 @@
     var k = D.kira, lain = peranan === 'PRINCIPAL' ? 'Menunggu Penyelaras Sukan: ' + k.penyelaras : 'Menunggu Principal: ' + k.principal;
     var html = '<div class="card"><h2>' + (D.menunggu.length ? D.menunggu.length + ' sijil menunggu kelulusan anda' : 'Tiada sijil menunggu') + '</h2>' +
       '<p class="note">' + lain + ' · Dirilis: ' + k.dirilis + (k.ditolak ? ' · Ditolak: ' + k.ditolak : '') + '</p>' +
-      (D.nama ? '' : '<div class="flash flash-bad">Nama anda belum diisi. Minta admin isi di web admin › Sijil sebelum meluluskan.</div>') +
       '<div class="actions">' + (D.menunggu.length ? '<button type="button" class="btn btn-ghost btn-sm" data-semua>' + (dipilih().length === D.menunggu.length ? 'Buang semua pilihan' : 'Pilih semua') + '</button>' : '') +
-      '<button type="button" class="btn btn-ghost btn-sm" data-segar>Muat semula</button><button type="button" class="btn btn-ghost btn-sm" data-ttd-ubah>Tukar tandatangan</button></div></div>';
+      '<button type="button" class="btn btn-ghost btn-sm" data-segar>Muat semula</button><button type="button" class="btn btn-ghost btn-sm" data-ttd-ubah>Tukar nama atau tandatangan</button></div></div>';
     var acara = {}, urut = [];
     D.menunggu.forEach(function (s) { if (!acara[s.no]) { acara[s.no] = []; urut.push(s.no); } acara[s.no].push(s); });
     urut.sort(function (a, b) { return a - b; }).forEach(function (no) {
@@ -105,8 +113,20 @@
   }
   function render() {
     $('#lulus-keluar').hidden = !D;
-    $('#lulus-app').innerHTML = flash() + (!sesi || !D ? viewMasuk() : (!D.ttd || ubahTtd ? viewTtd() : viewSenarai()));
+    $('#lulus-app').innerHTML = flash() + (!sesi || !D ? viewMasuk() : (perluTtd() ? viewTtd() : viewSenarai()));
     sediaTtd(); kemasBar();
+  }
+  // Popup pengesahan: nama & tandatangan seperti rupanya pada sijil
+  function popupSah() {
+    var j = 3, d = $('#lulus-dialog');
+    namaTaip = namaTaip.replace(/\s+/g, ' ').trim().toUpperCase();
+    if (namaTaip.length < 3) { mesej = ['bad', 'Isi nama penuh anda dahulu.']; render(); $('#l-nama').focus(); return; }
+    do { sah = laluan(j); j += 2; } while (sah.length > 6000 && j < 40);
+    if (sah.length < 60) { mesej = ['bad', 'Kotak tandatangan masih kosong.']; render(); return; }
+    d.innerHTML = '<h2 class="mb-s">Betulkah nama dan tandatangan ini?</h2><p class="note">Beginilah ia dicetak pada sijil. Semak ejaan nama.</p>' +
+      '<div class="sah-kad"><svg viewBox="0 0 400 130" role="img" aria-label="Tandatangan anda"><path d="' + sah + '"/></svg><strong>' + esc(namaTaip) + '</strong><span>' + (peranan === 'PRINCIPAL' ? 'Principal' : 'Sports Coordinator') + '</span></div>' +
+      '<div class="actions"><button type="button" class="btn btn-dark" data-ttd-simpan>Ya, betul. Simpan</button><button type="button" class="btn btn-ghost" data-tutup>Ubah semula</button></div>';
+    d.showModal();
   }
   function putus(tindakan, sebab) {
     sibuk = true; kemasBar();
@@ -128,13 +148,15 @@
     else if (ada('tukar-peranan')) { peranan = ''; aktif = false; render(); }
     else if (ada('tukar-mod')) { aktif = !aktif; render(); }
     else if (ada('ttd-padam')) { garis = []; lukisTtd(); }
-    else if (ada('ttd-ubah')) { ubahTtd = true; render(); }
+    else if (ada('ttd-ubah')) { ubahTtd = true; isiBorang(); render(); }
+    else if (ada('ttd-semak')) popupSah();
     else if (ada('ttd-batal')) { ubahTtd = false; render(); }
     else if (ada('ttd-simpan')) {
-      var d = '', j = 3; do { d = laluan(j); j += 2; } while (d.length > 6000 && j < 40);
-      if (d.length < 60) { mesej = ['bad', 'Kotak tandatangan masih kosong.']; render(); return; }
-      sibuk = true; b.disabled = true;
-      API.lulusTtd(sesi, d).then(function (r) { ubahTtd = false; mesej = ['ok', r.mesej]; return muat(); }).catch(ralat);
+      b.disabled = true; b.textContent = 'Menyimpan…';
+      API.lulusTtd(sesi, sah, namaTaip).then(function (r) {
+        if (!r.nama) throw new Error('Kod.gs versi baharu belum dipasang dalam Apps Script.');
+        ubahTtd = false; mesej = ['ok', r.mesej]; return muat();
+      }).catch(ralat).then(function () { $('#lulus-dialog').close(); });
     }
     else if (ada('segar')) { b.disabled = true; muat().catch(ralat); }
     else if (ada('semua')) { var isi = dipilih().length !== D.menunggu.length; pilih = {}; if (isi) D.menunggu.forEach(function (s) { pilih[s.t] = 1; }); render(); }
@@ -146,7 +168,7 @@
     else if (ada('tolak-batal')) { tolak = null; kemasBar(); }
     else if (ada('tolak-ya')) { if (!tolak.trim()) { $('#l-sebab').focus(); return; } putus('TOLAK', tolak); }
   });
-  document.addEventListener('input', function (e) { if (e.target.id === 'l-sebab') tolak = e.target.value; });
+  document.addEventListener('input', function (e) { if (e.target.id === 'l-sebab') tolak = e.target.value; else if (e.target.id === 'l-nama') namaTaip = e.target.value; });
   document.addEventListener('change', function (e) { var t = e.target.getAttribute('data-t'); if (t) { pilih[t] = e.target.checked; kemasBar(); } });
   document.addEventListener('submit', function (e) {
     e.preventDefault();
@@ -156,7 +178,7 @@
       p = API.lulusAktif(peranan, $('#l-kod').value, kata);
     } else p = API.lulusMasuk(peranan, kata);
     sibuk = true; var b = $('button[type=submit]', e.target); b.disabled = true; b.textContent = 'Sebentar…';
-    p.then(function (r) { simpanSesi(r.sesi); aktif = false; return muat(); }).catch(ralat);
+    p.then(function (r) { simpanSesi(r.sesi); ubahTtd = aktif; aktif = false; return muat(); }).catch(ralat);
   });
 
   if (sesi) muat().catch(ralat); else render();

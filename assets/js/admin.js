@@ -847,11 +847,11 @@
       '<form id="sijil-form"><label for="sj-tarikh" class="lbl">Tarikh pada sijil (kosong = tarikh acara)</label><input id="sj-tarikh" class="fld" type="date" name="tarikh" value="' + esc(SJ.tetap.tarikh) + '">' +
       baris.map(function (p) {
         var o = pl[p[0]];
-        return '<label for="sj-' + p[0] + '" class="lbl">Nama ' + p[1] + '</label><input id="sj-' + p[0] + '" class="fld" name="' + p[0] + '" maxlength="80" autocomplete="off" value="' + esc(o.nama) + '">' +
-          '<p class="note">' + (o.aktif ? '✅ Password ditetapkan' : (o.kod ? '⏳ Kod sekali guna belum digunakan' : '⚠️ Belum ada password')) + ' · ' + (o.ttd ? '✅ tandatangan ada' : '⚠️ tandatangan belum ada') + '</p>';
+        return '<p class="lbl">' + p[1] + '</p>' + (o.nama ? '<p class="sj-pelulus">' + esc(o.nama) + '</p>' : '') + '<p class="note">' + (o.aktif ? '✅ Password ditetapkan' : (o.kod ? '⏳ Kod sekali guna belum digunakan' : '⚠️ Belum ada password')) + ' · ' + (o.ttd ? '✅ tandatangan ada' : '⚠️ tandatangan belum ada') + '</p>';
       }).join('') +
+      '<p class="note">Pelulus isi nama dan tandatangan sendiri di halaman kelulusan.</p>' +
       '<label for="god-sijil" class="lbl">Password God Master</label><input id="god-sijil" class="fld" type="password" autocomplete="off" required>' +
-      '<div class="actions"><button type="submit" class="btn btn-dark">Simpan nama & tarikh</button></div>' +
+      '<div class="actions"><button type="submit" class="btn btn-dark">Simpan tarikh</button></div>' +
       '<p class="lbl">Kod sekali guna (kali pertama atau lupa password)</p><p class="note">Password lama pelulus itu terus tidak sah. Isi God Master di atas dahulu.</p><div class="actions">' +
       baris.map(function (p) { return '<button type="button" class="btn btn-ghost btn-sm" data-sj-kod="' + p[0] + '">Jana kod ' + p[1] + '</button>'; }).join('') + '</div></form>' +
       (sjKod ? '<div class="flash flash-ok"><p>Kod sekali guna <b>' + esc(sjKod.siapa) + '</b> (sah 7 hari):</p><p class="sj-kod">' + esc(sjKod.kod) + '</p><p>Beri terus kepada beliau atau hantar melalui emel. Kod ini tidak dipapar lagi.</p>' +
@@ -1097,7 +1097,7 @@
         KOD_STATUS = r.kod || KOD_STATUS; setFlash('ok', r.mesej || 'Disimpan.'); render();
       }).catch(function (er) { setFlash('bad', er.message); render(); });
     } else if (f.id === 'sijil-form') {
-      API.sijilTetap(kod, $('#god-sijil').value, { tarikh: f.elements.tarikh.value, penyelaras: f.elements.PENYELARAS.value, principal: f.elements.PRINCIPAL.value }).then(function (r) {
+      API.sijilTetap(kod, $('#god-sijil').value, f.elements.tarikh.value).then(function (r) {
         SJ = r; setFlash('ok', r.mesej); render();
       }).catch(function (er) { setFlash('bad', er.message); render(); });
     } else if (f.id === 'info-guru-form') {

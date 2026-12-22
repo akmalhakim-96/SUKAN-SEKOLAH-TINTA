@@ -3251,9 +3251,13 @@ function lulusData_(b) {
 function lulusTtd_(b) {
   const p = perananSesi_(b.sesi), d = String(b.ttd || '');
   if (d.length < 20 || d.length > 6000 || !/^(?:[ML]\d{1,3} \d{1,3})+$/.test(d)) throw ralat_('Tandatangan tidak sah atau terlalu panjang. Cuba tandatangan semula.');
+  // Pelulus isi nama sendiri; dicetak pada sijil bersama tandatangan
+  const nama = String(b.nama || '').replace(/[<>\s]+/g, ' ').trim().toUpperCase();
+  if (nama.length < 3 || nama.length > 60) throw ralat_('Isi nama penuh anda (3 hingga 60 aksara).');
   const o = bacaPelulus_(p); o.ttd = d; tulisPelulus_(p, o);
-  log_(PELULUS[p] + ' (web)', 'Simpan tandatangan sijil', '');
-  return { ok: true, mesej: 'Tandatangan disimpan.' };
+  const tetap = sijilTetap_(); tetap[p] = nama; setProp_('SIJIL_TETAP', JSON.stringify(tetap));
+  log_(PELULUS[p] + ' (web)', 'Simpan nama & tandatangan sijil', nama);
+  return { ok: true, nama: nama, mesej: 'Nama dan tandatangan disimpan.' };
 }
 function lulusPutus_(b) {
   const p = perananSesi_(b.sesi), lulus = b.tindakan === 'LULUS';
@@ -3261,7 +3265,7 @@ function lulusPutus_(b) {
   const sebab = String(b.sebab || '').replace(/\s+/g, ' ').trim().slice(0, 200);
   if (!lulus && !sebab) throw ralat_('Tulis sebab ditolak.');
   if (lulus && !bacaPelulus_(p).ttd) throw ralat_('Simpan tandatangan anda dahulu.');
-  if (lulus && !sijilTetap_()[p]) throw ralat_('Nama ' + PELULUS[p] + ' belum diisi. Minta admin isi di web admin › Sijil.');
+  if (lulus && !sijilTetap_()[p]) throw ralat_('Isi nama anda dahulu.');
   const pilih = {}; (Array.isArray(b.t) ? b.t : []).forEach(t => { pilih[String(t)] = 1; });
   const lock = kunciKeputusan_();
   if (!lock.tryLock(20000)) throw ralat_('Sistem sibuk. Cuba lagi.');
@@ -3323,12 +3327,11 @@ function sijilAdmin_() {
 }
 function sijilTetapkan_(b) {
   semakGod_(b.godMaster);
-  const teks = v => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, 80);
   const tarikh = String(b.tarikh || '').trim();
   if (tarikh && !/^\d{4}-\d{2}-\d{2}$/.test(tarikh)) throw ralat_('Tarikh tidak sah.');
-  setProp_('SIJIL_TETAP', JSON.stringify({ tarikh: tarikh, PENYELARAS: teks(b.penyelaras), PRINCIPAL: teks(b.principal) }));
+  setProp_('SIJIL_TETAP', JSON.stringify(Object.assign(sijilTetap_(), { tarikh: tarikh })));
   log_('ADMIN (web)', 'Tetapan sijil (God Master)', tarikh || 'tarikh acara');
-  const o = sijilAdmin_(); o.mesej = 'Tetapan sijil disimpan.';
+  const o = sijilAdmin_(); o.mesej = 'Tarikh sijil disimpan.';
   return o;
 }
 /** Jana semula sijil satu acara selepas nama/kelas dibetulkan dalam master list. */
