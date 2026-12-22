@@ -368,6 +368,19 @@ img { display: block; }
 .facts dt { font-size: 14px; color: var(--muted); }
 .facts dd { margin: 0; font-weight: 600; }
 
+/* Cara mata dikira: jadual tempat 1–4 (lajur sama lebar, nombor sebaris) */
+.jadual-mata { width: 100%; max-width: 560px; table-layout: fixed; border-collapse: collapse; }
+.jadual-mata th, .jadual-mata td { padding: 12px 0; text-align: center; vertical-align: middle; }
+.jadual-mata tr > :first-child { width: 34%; text-align: left; font-size: 15px; font-weight: 600; color: var(--muted); }
+.jadual-mata tbody tr { border-top: 1px solid var(--garis, var(--line)); }
+.jadual-mata td { font-size: 19px; font-weight: 800; color: var(--brand-ink); font-variant-numeric: tabular-nums; }
+.jm-no { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; font-size: 15px; font-weight: 800; background: var(--brand-soft); color: var(--brand-ink); }
+.jm-1 { background: #F6C945; color: #3D2C00; }
+.jm-2 { background: #CBD2DC; color: #232B36; }
+.jm-3 { background: #DD9A5F; color: #371B00; }
+.jadual-mata .jm-penuh b { display: block; font-size: 17px; font-weight: 800; }
+.jadual-mata .jm-penuh small { display: block; margin-top: 2px; font-size: 14px; font-weight: 500; color: var(--muted); text-wrap: balance; }
+
 /* ---------- Carian ---------- */
 .search { display: flex; gap: 8px; }
 .search input {
