@@ -68,5 +68,5 @@ Lima Sheet dalam folder *Hari Sukan 2027* (ID tidak disimpan dalam repo):
 3. Sambung subdomain di Hostinger (GitHub Pages sudah dihidupkan).
 
 ## Sijil pencapaian
-`/lulus` = halaman kelulusan (Penyelaras Sukan & Principal), `/sijil?s=…` = claim dan pengesahan QR, admin › Sijil = status, cetak PDF, nama pelulus.
+`/lulus` = halaman kelulusan (Penyelaras Sukan & Principal), `/sijil?s=…` = claim dan pengesahan QR, admin › Sijil = status, cetak PDF, kod pelulus.
 Ikon aksi: [game-icons.net](https://game-icons.net) (CC BY 3.0) dan Material Design Icons (Apache 2.0). Fon: Barlow Condensed & Archivo (OFL).

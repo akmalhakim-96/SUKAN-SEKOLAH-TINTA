@@ -527,11 +527,11 @@
     lulusMasuk: function (p, kata) { return post({ action: 'lulusMasuk', peranan: p, kata: kata }); },
     lulusAktif: function (p, kodSekali, kata) { return post({ action: 'lulusAktif', peranan: p, kodSekali: kodSekali, kata: kata }); },
     lulusData: function (sesi) { return post({ action: 'lulusData', sesi: sesi }); },
-    lulusTtd: function (sesi, ttd) { return post({ action: 'lulusTtd', sesi: sesi, ttd: ttd }); },
+    lulusTtd: function (sesi, ttd, nama) { return post({ action: 'lulusTtd', sesi: sesi, ttd: ttd, nama: nama }); },
     lulusPutus: function (sesi, tindakan, t, sebab) { return post({ action: 'lulusPutus', sesi: sesi, tindakan: tindakan, t: t, sebab: sebab || '' }); },
     sijilAdmin: function (kod) { return post({ action: 'sijilAdmin', kod: kod }); },
     sijilJana: function (kod, no) { return post({ action: 'sijilJana', kod: kod, no: no }); },
-    sijilTetap: function (kod, god, o) { return post({ action: 'sijilTetap', kod: kod, godMaster: god, tarikh: o.tarikh, penyelaras: o.penyelaras, principal: o.principal }); },
+    sijilTetap: function (kod, god, tarikh) { return post({ action: 'sijilTetap', kod: kod, godMaster: god, tarikh: tarikh }); },
     lulusKod: function (kod, god, p) { return post({ action: 'lulusKod', kod: kod, godMaster: god, peranan: p }); },
     lulusEmel: function (kod, p, kodSekali, emel) { return post({ action: 'lulusEmel', kod: kod, peranan: p, kodSekali: kodSekali, emel: emel }); }
   };

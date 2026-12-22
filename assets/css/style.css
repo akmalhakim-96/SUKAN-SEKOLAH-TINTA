@@ -2421,3 +2421,10 @@ body.mod-tv .tv-br .br-p b { font-size: clamp(12px, 8cqi, 1.15rem); }
 }
 @media (max-width: 345px) { .br-p b { letter-spacing: -.02em; } .br-p.menang b::after { content: '✓'; } }
 @media (max-width: 345px) { .top .logo-chip { padding: 4px 6px; } .top .logo-chip img { height: 30px; } .top .brand { gap: 8px; } .top-inner { gap: 8px; } }
+.lulus-nama { text-transform: uppercase; font-weight: 700; }
+.sj-pelulus { margin: 2px 0; font-weight: 700; overflow-wrap: anywhere; }
+.sah-kad { margin: 4px 0 16px; padding: 14px 18px; border: 1px solid var(--line); border-radius: 12px; background: #fff; color: #0B1838; }
+.sah-kad svg { display: block; width: min(100%, 320px); height: auto; border-bottom: 1.5px solid #0B1838; }
+.sah-kad path { fill: none; stroke: #12235A; stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
+.sah-kad strong { display: block; margin-top: 8px; font-family: var(--font-head); font-size: 16px; overflow-wrap: anywhere; }
+.sah-kad span { font-size: 14px; color: var(--muted); }

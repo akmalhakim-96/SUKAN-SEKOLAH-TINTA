@@ -332,7 +332,7 @@ SEMAKAN PENYERTAAN dan laporan Telegram harian.
 Jika nama diubah selepas itu, amaran dan borang terkini dihantar.
 
 ## Sijil pencapaian
-Tab `SIJIL` dicipta sendiri. Selepas tampal Kod.gs dan deploy versi baharu: web admin › Sijil → isi nama pelulus & tarikh (God Master) → jana kod sekali guna
+Tab `SIJIL` dicipta sendiri. Selepas tampal Kod.gs dan deploy versi baharu: web admin › Sijil → isi tarikh jika perlu (God Master) → jana kod sekali guna
 untuk setiap pelulus → tekan **Hantar ke emel** (atau beri kod dan pautan `/lulus` sendiri).
 
 **Kebenaran emel (sekali sahaja, SEBELUM deploy):** tampal `Kod.gs` dan `appsscript.json` → pilih fungsi `ujiEmel` › **Run** › **Allow** (contoh emel sampai ke
