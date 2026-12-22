@@ -2271,6 +2271,10 @@ body.laman-rata:not(.no-tabbar) .pentas {
   .top .gems-inline { display: none; }
   .top .brand-title { font-size: 15px; white-space: nowrap; }
 }
+@media (max-width: 380px) {
+  .top .brand-title { font-size: 13px; }
+  .top .suis-bahasa button { min-width: 34px; padding: 0 6px; }
+}
 /* =========================================================
    SIJIL PENCAPAIAN: claim (ibu bapa), sijil.html, lulus.html, admin › Sijil
    ========================================================= */
