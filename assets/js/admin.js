@@ -821,7 +821,7 @@
     return '<p class="lbl">Google Drive, ikut kelas</p><p class="note">' + ada + '/' + l.length + ' sijil disimpan</p>' + (sjDriveTeks ? '<p class="note" role="status">' + esc(sjDriveTeks) + '</p>' : '') +
       (SJ.folder ? '<a class="btn btn-ghost btn-sm" href="' + esc(SJ.folder) + '" target="_blank" rel="noopener">Buka folder sijil</a><p class="note">Folder ini peribadi: hanya akaun Google Sir boleh buka.</p>' : '');
   }
-  function sjDirilis() { return SJ.sijil.filter(function (s) { return s.status === 'DIRILIS'; }); }
+  function sjDirilis() { var l = SJ.sijil.filter(function (s) { return s.status === 'DIRILIS'; }); window.Sijil.pasangCap(l, SJ.cap); return l; }
   function viewSijil() {
     if (!SJ) { muatSijil(); return '<p class="empty">Memuatkan sijil…</p>'; }
     if (SJ.ralat) return '<div class="flash flash-bad">' + esc(SJ.ralat) + '</div><button type="button" class="btn btn-ghost" data-sj-segar>Cuba lagi</button>';
@@ -853,7 +853,7 @@
         (tolak ? '<span class="pill pill-bad">Ditolak</span>' : '') + S.chevron() + '</summary><ul class="sj-senarai">' +
         x.l.sort(function (p, q) { return p.kedudukan - q.kedudukan || (p.nama < q.nama ? -1 : 1); }).map(function (s) {
           return '<li>' + houseLogo(s.rumah) + '<span><strong>' + esc(s.kedudukan) + '. ' + esc(s.nama) + '</strong><small>' + esc([s.kod, s.kelas || 'kelas tiada'].join(' · ')) + '</small>' +
-            (s.sebab ? '<small class="sj-sebab">' + esc(s.sebab) + '</small>' : '') + '</span><span class="pill ' + SJ_ST[s.status][1] + '">' + SJ_ST[s.status][0] + '</span></li>';
+            (s.sebab ? '<small class="sj-sebab">' + esc(s.sebab) + '</small>' : '') + '<button type="button" class="btn btn-ghost btn-sm" data-sj-lihat="' + esc(s.t) + '">Lihat sijil</button></span><span class="pill ' + SJ_ST[s.status][1] + '">' + SJ_ST[s.status][0] + '</span></li>';
         }).join('') + x.kurang.map(function (k) {
           return '<li>' + houseLogo(k.rumah) + '<span><strong>' + esc(k.kedudukan) + '. Tiada nama</strong><small class="sj-sebab">' + (a && a.jenis === 'berpasukan' ? 'Tiada ahli pasukan yang Sah dalam Sheet rumah.' : 'Nama peserta tidak diisi dalam keputusan.') + '</small></span></li>';
         }).join('') + '</ul><p class="note">Nama atau kelas salah: betulkan di master list, kemudian tekan Jana semula. Pemenang salah: pinda di tab Keputusan (God Master).</p>' +
@@ -868,9 +868,10 @@
         return '<p class="lbl">' + p[1] + '</p>' + (o.nama ? '<p class="sj-pelulus">' + esc(o.nama) + '</p>' : '') + '<p class="note">' + (o.aktif ? '✅ Password ditetapkan' : (o.kod ? '⏳ Kod sekali guna belum digunakan' : '⚠️ Belum ada password')) + ' · ' + (o.ttd ? '✅ tandatangan ada' : '⚠️ tandatangan belum ada') + '</p>';
       }).join('') +
       '<p class="note">Pelulus isi nama dan tandatangan sendiri di halaman kelulusan.</p>' +
+      '<div class="actions"><button type="button" class="btn btn-ghost btn-sm" data-sj-contoh>Pratonton sijil contoh</button></div>' +
       '<label for="god-sijil" class="lbl">Password God Master</label><input id="god-sijil" class="fld" type="password" autocomplete="off" required>' +
       '<div class="actions"><button type="submit" class="btn btn-dark">Simpan tarikh</button></div>' +
-      '<p class="lbl">Kod sekali guna (kali pertama atau lupa password)</p><p class="note">Password lama pelulus itu terus tidak sah. Isi God Master di atas dahulu.</p><div class="actions">' +
+      '<p class="lbl">Kod sekali guna (kali pertama atau lupa password)</p><p class="note">Pelulus bermula semula: password, nama dan tandatangan lama dipadam. Sijil yang sudah lulus tidak berubah. Isi God Master di atas dahulu.</p><div class="actions">' +
       baris.map(function (p) { return '<button type="button" class="btn btn-ghost btn-sm" data-sj-kod="' + p[0] + '">Jana kod ' + p[1] + '</button>'; }).join('') + '</div></form>' +
       (sjKod ? '<div class="flash flash-ok"><p>Kod sekali guna <b>' + esc(sjKod.siapa) + '</b> (sah 7 hari):</p><p class="sj-kod">' + esc(sjKod.kod) + '</p><p>Beri terus kepada beliau atau hantar melalui emel. Kod ini tidak dipapar lagi.</p>' +
         '<label for="sj-emel" class="lbl">Emel ' + esc(sjKod.siapa) + '</label><div class="sj-cetak"><input id="sj-emel" class="fld" type="email" maxlength="120" autocomplete="off" placeholder="nama@contoh.com" required value="' + esc(sjKod.emel) + '">' +
@@ -879,7 +880,31 @@
     return html;
   }
   function sjTajuk(s) { return S.tajukAcara({ nama: s.acara, jantina: s.jantina, jenis: '' }) + ' ' + S.katPendek(s.kategori); }
+  function sjPapar(s, oleh, nota, tera) {
+    var d = $('#sj-dialog');
+    d.innerHTML = '<p class="note">' + esc(nota) + '</p><canvas class="sj-kanvas" role="img" aria-label="Pratonton sijil"></canvas><button type="button" class="btn btn-dark sj-penuh" data-sj-tutup>Tutup</button>';
+    d.showModal();
+    window.Sijil.siap().then(function () { var c = $('canvas', d); window.Sijil.lukis(c, s, oleh, 2); if (tera) window.Sijil.tera(c, tera); }).catch(function (e) { $('.note', d).textContent = e.message; });
+  }
+  // Sijil sebenar: tandatangan hanya daripada pelulus yang sudah menekan Lulus
+  function sjLihat(t) {
+    var s = SJ.sijil.filter(function (x) { return x.t === t; })[0], siap = s.status === 'DIRILIS', oleh = {};
+    ['PENYELARAS', 'PRINCIPAL'].forEach(function (p) {
+      var id = s.cap && s.cap[p], o = SJ.cap && SJ.cap[id] || SJ.pelulus[p];
+      oleh[p] = { nama: o.nama, ttd: siap || (id && id.indexOf('kini:') !== 0) ? o.ttd : '' };
+    });
+    var x = {}; Object.keys(s).forEach(function (k) { if (k !== 'oleh') x[k] = s[k]; });
+    sjPapar(x, oleh, siap ? 'Sijil sebenar yang sudah dirilis.' : 'Belum dirilis. Tandatangan keluar selepas pelulus menekan Lulus.', siap ? '' : 'NOT RELEASED');
+  }
+  function sjContoh() {
+    var pl = SJ.pelulus, ada = pl.PENYELARAS.ttd && pl.PRINCIPAL.ttd;
+    sjPapar({ kod: 'HS27/00', t: '00000000000000000000000000000000', no: 0, acara: '100M', jantina: 'P', kategori: 'C', kedudukan: 1, nama: 'NAMA MURID CONTOH', kelas: '5 CONTOH', rumah: 'BIRU', tarikh: SJ.tetap.tarikh || (DATA && DATA.info && DATA.info.tarikhISO) || '' },
+      pl, ada ? 'Contoh sahaja, dengan nama dan tandatangan pelulus yang terkini.' : 'Contoh sahaja. Nama atau tandatangan pelulus belum lengkap.', 'SAMPLE');
+  }
   function sjKlik(t) {
+    if (t.hasAttribute('data-sj-lihat')) { sjLihat(t.getAttribute('data-sj-lihat')); return true; }
+    if (t.hasAttribute('data-sj-contoh')) { sjContoh(); return true; }
+    if (t.hasAttribute('data-sj-tutup')) { $('#sj-dialog').close(); return true; }
     if (t.hasAttribute('data-sj-segar')) { SJ = null; render(); return true; }
     if (t.hasAttribute('data-sj-tapis')) { sjTapis = t.getAttribute('data-sj-tapis'); render(); return true; }
     if (t.hasAttribute('data-sj-jana')) {
@@ -890,7 +915,7 @@
     if (t.hasAttribute('data-sj-kod')) {
       var p = t.getAttribute('data-sj-kod'), god = $('#god-sijil').value;
       if (!god.trim()) { $('#god-sijil').focus(); return true; }
-      if (!window.confirm('Jana kod baharu? Password lama pelulus ini terus tidak sah.')) return true;
+      if (!window.confirm('Jana kod baharu? Password, nama dan tandatangan lama pelulus ini akan dipadam. Sijil yang sudah lulus tidak berubah.')) return true;
       t.disabled = true;
       API.lulusKod(kod, god, p).then(function (r) {
         sjKod = { p: p, siapa: p === 'PRINCIPAL' ? 'Principal' : 'Penyelaras Sukan', kod: r.kod, emel: (SJ && SJ.pelulus && SJ.pelulus[p].emel) || '' };
