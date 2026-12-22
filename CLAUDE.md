@@ -121,7 +121,7 @@ token Telegram. Semua dalam Apps Script Script Properties. Data contoh mesti nam
 - Sijil pencapaian tempat 1–4 (permintaan Sir Akmal): keputusan RASMI → sijil dijana sendiri (tab SIJIL, kod HS27/01…; berpasukan = setiap
   ahli yang Sah). Kelulusan dua peringkat di `/lulus`: Penyelaras Sukan dahulu, kemudian Principal; sijil & tandatangan hanya keluar selepas
   KEDUA-DUA lulus. Sir TIDAK meluluskan; Telegram hanya maklum status. Pelulus tetapkan password sendiri (hash dalam Script Properties)
-  guna kod sekali guna yang Sir jana di admin › Sijil (God Master). NAMA pelulus & tandatangan JANGAN dalam repo.
+  guna kod sekali guna yang Sir jana di admin › Sijil (God Master); butang "Hantar ke emel" (rupa ikut emel Kod Khas Dismissal Card; alamat dalam Script Properties SIJIL_EMEL, JANGAN dalam repo). NAMA pelulus & tandatangan JANGAN dalam repo.
   Ditolak → admin betulkan nama/kelas di master list → "Jana semula"; keputusan dipinda → sijil lama BATAL, perlu lulus semula.
   Ibu bapa: butang "Claim sijil" dalam kad anak (hasil carian) + notifikasi; tiada bahagian sijil berasingan. QR → `sijil?s=<token>` (sah/tidak sah).
   Reka bentuk sijil (assets/js/sijil.js): teks English, sporty, gambar ikut acara, warna ikut kedudukan, baris PAJSK kecil italic di bawah sekali.

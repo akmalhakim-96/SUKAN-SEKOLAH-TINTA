@@ -900,6 +900,7 @@ function doPost(e) {
       case 'sijilJana': semakAdmin_(b); return json_(sijilJana_(b));
       case 'sijilTetap': semakAdmin_(b); return json_(sijilTetapkan_(b));
       case 'lulusKod': semakAdmin_(b); return json_(lulusKod_(b));
+      case 'lulusEmel': semakAdmin_(b); return json_(lulusEmel_(b));
       default: return json_({ ralat: 'Tindakan tidak dikenali.' });
     }
   } catch (err) {
@@ -3173,6 +3174,53 @@ function lulusKod_(b) {
   tgHantar_('🔑 Password kelulusan sijil <b>' + PELULUS[p] + '</b> direset (God Master). Kod sekali guna baharu dijana, sah 7 hari.');
   return { ok: true, kod: kod, mesej: 'Kod sekali guna untuk ' + PELULUS[p] + ' sudah dijana. Salin sekarang; ia tidak dipapar lagi.' };
 }
+function emelPelulus_() {
+  try { return JSON.parse(prop_('SIJIL_EMEL') || '{}') || {}; } catch (e) { return {}; }
+}
+/** Emel kod sekali guna, rupa sama seperti emel "Kod Khas Dismissal Card" sekolah. */
+function emelKod_(kepada, p, nama, kod, tamat, ujian) {
+  const jawatan = PELULUS[p], pautan = WEB_LULUS.replace('https://', '');
+  const sah = Utilities.formatDate(new Date(tamat), 'Asia/Kuala_Lumpur', 'd/M/yyyy, h:mm a');
+  const salam = 'Assalamualaikum dan salam sejahtera ' + (nama || 'Tuan/Puan') + ',';
+  const langkah = [
+    'Tekan jawatan anda: ' + jawatan + (p === 'PENYELARAS' ? ' (Sports Coordinator).' : '.'),
+    'Tekan "Kali pertama atau lupa password" (First time or forgot password).',
+    'Masukkan Kod Khas, kemudian tetapkan password anda sendiri (minimum 8 aksara).',
+    'Tandatangan sekali sahaja, kemudian semak dan luluskan sijil.'];
+  const sulit = 'Kod ini sulit dan untuk ' + jawatan + ' sahaja. Jangan kongsi dengan orang lain.';
+  const teks = salam + '\n\nBerikut ialah Kod Khas untuk kelulusan Sijil Hari Sukan 2027 sebagai ' + jawatan + '.\n\nKod Khas anda: ' + kod +
+    '\nSah sehingga ' + sah + ', sekali guna sahaja.\n\nCara meluluskan sijil:\n1. Layari ' + WEB_LULUS + '\n' +
+    langkah.map((l, i) => (i + 2) + '. ' + l).join('\n') + '\n\n' + sulit + '\n\nTerima kasih.\n\nUnit Kokurikulum\nSekolah Tinta';
+  const html = '<div style="background:#f3f6fc;padding:24px 12px;font-family:Arial,Helvetica,sans-serif"><div style="max-width:560px;margin:0 auto;background:#ffffff;border-radius:16px;overflow:hidden;border:1px solid #e3e9f6">' +
+    '<div style="background:#071a5c;padding:18px 22px;color:#ffffff"><img src="https://sport.sekolahtinta.my/assets/img/ikon-192.png" width="44" height="44" alt="" style="vertical-align:middle;border-radius:50%;background:#fff;margin-right:12px"><span style="font-size:18px;font-weight:bold;vertical-align:middle">Sijil Hari Sukan 2027</span></div>' +
+    '<div style="padding:22px;font-size:15px;line-height:1.6;color:#14203f">' + esc_(salam) + '<br><br>Berikut ialah Kod Khas untuk kelulusan <b>Sijil Hari Sukan 2027</b> sebagai <b>' + jawatan + '</b>.<br><br>Cara meluluskan sijil:<br>1. Layari <a href="' + WEB_LULUS + '" style="color:#0a3fd0">' + pautan + '</a><br>' +
+    langkah.map((l, i) => (i + 2) + '. ' + esc_(l)).join('<br>') + '<br><br>Terima kasih.<br><br><b>Unit Kokurikulum</b><br>Sekolah Tinta</div>' +
+    '<div style="margin:0 22px 22px;padding:18px;border-radius:14px;background:#eaf1ff;text-align:center"><div style="font-size:12px;letter-spacing:2px;color:#4a5679;font-weight:bold">KOD KHAS</div>' +
+    '<div style="font-size:30px;font-weight:bold;letter-spacing:4px;color:#071a5c;margin:6px 0;font-family:Consolas,Menlo,monospace">' + esc_(kod) + '</div><div style="font-size:12.5px;color:#4a5679;margin-bottom:14px">Sah sehingga ' + sah + ' · sekali guna</div>' +
+    '<a href="' + WEB_LULUS + '" style="display:inline-block;background:#0a3fd0;color:#ffffff;text-decoration:none;font-weight:bold;padding:12px 26px;border-radius:12px">Buka halaman kelulusan</a></div>' +
+    '<div style="padding:14px 22px;background:#fff6dc;font-size:12.5px;color:#6b5200">🔒 ' + sulit + '</div></div></div>';
+  MailApp.sendEmail({ to: kepada, subject: (ujian ? '[UJIAN] ' : '') + 'Kod Khas Kelulusan Sijil Hari Sukan 2027 – Sekolah Tinta', body: teks, htmlBody: html, name: 'Sekolah Tinta' });
+}
+/** Admin: hantar kod yang baru dijana ke emel pelulus. Kod mesti masih sah, jadi hanya orang yang menjananya (God Master) boleh hantar. */
+function lulusEmel_(b) {
+  const p = perananSah_(b.peranan), o = bacaPelulus_(p), kepada = String(b.emel || '').trim(), kod = String(b.kodSekali || '');
+  if (kepada.length > 120 || !/^[^\s@,;<>"]+@[^\s@,;<>"]+\.[^\s@,;<>"]+$/.test(kepada)) throw ralat_('Alamat emel tidak sah.');
+  const gagal = hadCubaan_(p);
+  if (!o.kod || Date.now() > o.tamat || hashKata_(kod, o.garam) !== o.kod) { gagal(); throw ralat_('Kod ini sudah digunakan atau tamat tempoh. Jana kod baharu.'); }
+  try { emelKod_(kepada, p, sijilTetap_()[p], kod, o.tamat); } catch (e) {
+    console.warn('Emel kod pelulus: ' + e);
+    throw ralat_(/permission|authori[sz]|kebenaran/i.test(String(e)) ? 'Kebenaran emel belum diberi. Dalam Apps Script, pilih fungsi ujiEmel › Run › Allow.' : 'Emel gagal dihantar. Semak alamat dan cuba lagi.');
+  }
+  const emel = emelPelulus_(); emel[p] = kepada;
+  setProp_('SIJIL_EMEL', JSON.stringify(emel));
+  log_('ADMIN (web)', 'Kod sekali guna pelulus sijil dihantar melalui emel', PELULUS[p]);
+  tgHantar_('📧 Kod kelulusan sijil dihantar melalui emel kepada <b>' + PELULUS[p] + '</b>.');
+  return { ok: true, emel: kepada };
+}
+/** Run sekali dalam editor Apps Script (sebelum deploy): beri kebenaran emel dan hantar contoh ke emel sendiri. */
+function ujiEmel() {
+  emelKod_(Session.getEffectiveUser().getEmail(), 'PENYELARAS', '', 'CONTOH2345', Date.now() + 7 * 86400000, true);
+}
 function lulusAktif_(b) {
   const p = perananSah_(b.peranan), gagal = hadCubaan_(p), o = bacaPelulus_(p);
   const kod = String(b.kodSekali || '').replace(/[\s-]/g, '').toUpperCase(), kata = String(b.kata || '');
@@ -3269,8 +3317,8 @@ function sijilAdmin_() {
   // Tempat RASMI yang tiada penerima (nama kosong / tiada ahli pasukan yang Sah)
   const kurang = bacaKeputusan_().filter(k => k.status === 'RASMI' && !k.dikunci && peta[k.no] && peta[k.no].jenis !== 'perbarisan' &&
     k.kedudukan <= 4 && !ada[k.no + '|' + k.kedudukan + '|' + k.rumah]).map(k => ({ no: k.no, kedudukan: k.kedudukan, rumah: k.rumah }));
-  const pl = {};
-  Object.keys(PELULUS).forEach(p => { const o = bacaPelulus_(p); pl[p] = { nama: tetap[p], ttd: o.ttd || '', aktif: !!o.hash, kod: !!o.kod && Date.now() < o.tamat }; });
+  const pl = {}, emel = emelPelulus_();
+  Object.keys(PELULUS).forEach(p => { const o = bacaPelulus_(p); pl[p] = { nama: tetap[p], ttd: o.ttd || '', aktif: !!o.hash, kod: !!o.kod && Date.now() < o.tamat, emel: emel[p] || '' }; });
   return { ok: true, sijil: senarai, batal: semua.length - senarai.length, kurang: kurang, tetap: tetap, pelulus: pl };
 }
 function sijilTetapkan_(b) {

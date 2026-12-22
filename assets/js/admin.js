@@ -854,7 +854,10 @@
       '<div class="actions"><button type="submit" class="btn btn-dark">Simpan nama & tarikh</button></div>' +
       '<p class="lbl">Kod sekali guna (kali pertama atau lupa password)</p><p class="note">Password lama pelulus itu terus tidak sah. Isi God Master di atas dahulu.</p><div class="actions">' +
       baris.map(function (p) { return '<button type="button" class="btn btn-ghost btn-sm" data-sj-kod="' + p[0] + '">Jana kod ' + p[1] + '</button>'; }).join('') + '</div></form>' +
-      (sjKod ? '<div class="flash flash-ok"><p>Kod sekali guna <b>' + esc(sjKod.siapa) + '</b> (sah 7 hari):</p><p class="sj-kod">' + esc(sjKod.kod) + '</p><p>Beri terus kepada beliau. Kod ini tidak dipapar lagi.</p></div>' : '') + '</div>';
+      (sjKod ? '<div class="flash flash-ok"><p>Kod sekali guna <b>' + esc(sjKod.siapa) + '</b> (sah 7 hari):</p><p class="sj-kod">' + esc(sjKod.kod) + '</p><p>Beri terus kepada beliau atau hantar melalui emel. Kod ini tidak dipapar lagi.</p>' +
+        '<label for="sj-emel" class="lbl">Emel ' + esc(sjKod.siapa) + '</label><div class="sj-cetak"><input id="sj-emel" class="fld" type="email" maxlength="120" autocomplete="off" placeholder="nama@contoh.com" required value="' + esc(sjKod.emel) + '">' +
+        '<button type="button" class="btn btn-dark" data-sj-emel' + (sjKod.hantar ? ' disabled' : '') + '>' + (sjKod.hantar ? 'Menghantar…' : 'Hantar ke emel') + '</button></div>' +
+        (sjKod.ralat ? '<p class="sj-sebab" role="alert">' + esc(sjKod.ralat) + '</p>' : '') + (sjKod.siap ? '<p role="status"><b>' + esc('✅ Dihantar ke ' + sjKod.siap) + '</b></p>' : '') + '</div>' : '') + '</div>';
     return html;
   }
   function sjTajuk(s) { return S.tajukAcara({ nama: s.acara, jantina: s.jantina, jenis: '' }) + ' ' + S.katPendek(s.kategori); }
@@ -872,9 +875,18 @@
       if (!window.confirm('Jana kod baharu? Password lama pelulus ini terus tidak sah.')) return true;
       t.disabled = true;
       API.lulusKod(kod, god, p).then(function (r) {
-        sjKod = { siapa: p === 'PRINCIPAL' ? 'Principal' : 'Penyelaras Sukan', kod: r.kod };
+        sjKod = { p: p, siapa: p === 'PRINCIPAL' ? 'Principal' : 'Penyelaras Sukan', kod: r.kod, emel: (SJ && SJ.pelulus && SJ.pelulus[p].emel) || '' };
         return API.sijilAdmin(kod).then(function (x) { SJ = x; }).catch(function () { /* kod tetap dipapar */ });
       }).then(function () { render(); var k = $('.sj-kod'); if (k) k.scrollIntoView({ block: 'center' }); }).catch(function (e) { setFlash('bad', e.message); render(); });
+      return true;
+    }
+    if (t.hasAttribute('data-sj-emel')) {
+      var em = $('#sj-emel'), k0 = sjKod;
+      if (!em.reportValidity()) return true;
+      k0.emel = em.value.trim(); k0.hantar = true; k0.ralat = k0.siap = ''; t.disabled = true; t.textContent = 'Menghantar…';
+      API.lulusEmel(kod, k0.p, k0.kod, k0.emel).then(function (r) { k0.siap = r.emel; if (SJ && SJ.pelulus) SJ.pelulus[k0.p].emel = r.emel; })
+        .catch(function (e) { k0.ralat = e.message === 'Tindakan tidak dikenali.' ? 'Kod.gs versi baharu belum dipasang dalam Apps Script.' : e.message; })
+        .then(function () { k0.hantar = false; if (tab === 'sijil' && sjKod === k0) render(); });
       return true;
     }
     if (t.hasAttribute('data-sj-pdf')) {
