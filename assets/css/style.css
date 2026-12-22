@@ -725,8 +725,16 @@ body.no-tabbar { padding-bottom: 32px; }
 .tn-label { position: relative; display: inline-block; padding: 5px 16px 5px 14px; background: #F2BC2B; color: #0B1838; font: italic 800 19px/1.15 'Tahniah BC', sans-serif; letter-spacing: .06em; text-transform: uppercase; clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%); }
 .tn-angka { position: relative; display: block; width: max-content; max-width: 100%; margin: 12px 0 0 -4px; padding: 0 14px 0 4px; overflow: hidden; font: italic 800 min(124px, calc((min(100vw, 432px) - 104px) / var(--tn-pjg, 2.5)))/.95 'Tahniah BC', sans-serif; font-variant-numeric: tabular-nums; white-space: nowrap; color: #F2BC2B; background: linear-gradient(180deg, #FFF0AE, #F2BC2B 55%, #D08F14); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
 .tn-lama { position: relative; margin: 6px 0 0; font: 600 18px/1.3 'Tahniah BC', sans-serif; color: #B9C5E2; }
-.tn-lama span { position: relative; display: inline-block; white-space: nowrap; }
-.tn-lama span::after { content: ''; position: absolute; left: -2px; right: -2px; top: 52%; height: 2px; background: #F2BC2B; transform-origin: left; }
+.tn-lama b { font-weight: 600; color: #fff; }
+.tn-lama span:first-child { position: relative; display: inline-block; white-space: nowrap; }
+.tn-lama span:first-child::after { content: ''; position: absolute; left: -2px; right: -2px; top: 52%; height: 2px; background: #F2BC2B; transform-origin: left; }
+.tahniah section { position: relative; overflow: hidden; }
+.tn-dulu { display: none; position: absolute; inset: 0; z-index: 2; flex-direction: column; justify-content: center; align-items: flex-start; padding: 24px; color: #fff; background: linear-gradient(155deg, #26324F, #0B1838 70%); box-shadow: 6px 0 0 #F2BC2B; }
+.tn-dulu .tn-label { background: #C4CCD6; }
+.tn-dulu .tn-angka { background-image: linear-gradient(180deg, #fff, #C4CCD6 55%, #8A96A6); }
+.tn-dulu small { margin-top: 20px; font: 600 17px/1.2 'Tahniah BC', sans-serif; color: #9FB0D3; }
+.tn-pemegang { margin-top: 4px; font: italic 800 30px/1.1 'Tahniah BC', sans-serif; }
+.tn-dulu p { margin: 8px 0 0; font: 600 19px/1.2 'Tahniah BC', sans-serif; color: #C4CCD6; }
 .tn-jalur { position: absolute; left: -6%; right: -6%; bottom: -34px; height: 62px; background: #fff; transform: rotate(-5deg); }
 .tn-jalur::before, .tn-jalur::after { content: ''; position: absolute; left: 0; right: 0; }
 .tn-jalur::before { top: -17px; height: 12px; background: linear-gradient(90deg, #FFF0AE, #F2BC2B 40%, #B87406); }
@@ -748,16 +756,24 @@ body.no-tabbar { padding-bottom: 32px; }
 @media (prefers-reduced-motion: no-preference) {
   .tahniah[open] { animation: tn-masuk .5s cubic-bezier(.2,.8,.2,1) both; }
   .tahniah[open]::backdrop { animation: tn-pudar .35s ease both; }
-  .tn-label { animation: tn-kiri .5s .2s cubic-bezier(.2,.8,.2,1) both; }
-  .tn-laju i { animation: tn-laju .75s .25s cubic-bezier(.3,.1,.2,1) both; }
-  .tn-laju i:nth-child(2) { animation-delay: .34s; } .tn-laju i:nth-child(3) { animation-delay: .42s; } .tn-laju i:nth-child(4) { animation-delay: .5s; }
-  .tn-angka { animation: tn-kiri .6s .35s cubic-bezier(.16,.9,.2,1) both; }
-  .tn-lama { animation: tn-pudar .4s .7s ease both; }
-  .tn-lama span::after { animation: tn-coret .45s 1.75s cubic-bezier(.6,0,.2,1) both; }
-  .tn-jalur { animation: tn-jalur .65s .1s cubic-bezier(.2,.8,.2,1) both; }
-  .tn-bawah > * { animation: tn-naik .5s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(.9s + var(--i, 0) * .12s); }
-  .tn-serpih i { animation: tn-serpih 1.5s 1.7s cubic-bezier(.12,.7,.3,1) both; }
+  /* Babak 2 (rekod baharu) bermula selepas babak rekod lama: --m */
+  .tn-dua { --m: 3.2s; }
+  .tn-label { animation: tn-kiri .5s calc(var(--m, 0s) + .2s) cubic-bezier(.2,.8,.2,1) both; }
+  .tn-laju i { animation: tn-laju .75s calc(var(--m, 0s) + var(--l, .25s)) cubic-bezier(.3,.1,.2,1) both; }
+  .tn-laju i:nth-child(2) { --l: .34s; } .tn-laju i:nth-child(3) { --l: .42s; } .tn-laju i:nth-child(4) { --l: .5s; }
+  .tn-angka { animation: tn-kiri .6s calc(var(--m, 0s) + .35s) cubic-bezier(.16,.9,.2,1) both; }
+  .tn-lama { animation: tn-pudar .4s calc(var(--m, 0s) + .7s) ease both; }
+  .tn-lama span:first-child::after { animation: tn-coret .45s calc(var(--m, 0s) + 1.75s) cubic-bezier(.6,0,.2,1) both; }
+  .tn-jalur { animation: tn-jalur .65s calc(var(--m, 0s) + .1s) cubic-bezier(.2,.8,.2,1) both; }
+  .tn-bawah > * { animation: tn-naik .5s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--m, 0s) + .9s + var(--i, 0) * .12s); }
+  .tn-serpih i { animation: tn-serpih 1.5s calc(var(--m, 0s) + 1.7s) cubic-bezier(.12,.7,.3,1) both; }
+  /* Babak 1: rekod lama & pemegangnya, kemudian menyapu keluar */
+  .tn-dulu { --m: 0s; display: flex; animation: tn-sapu .6s 3.1s cubic-bezier(.7,0,.25,1) both; }
+  .tn-dulu > small { animation: tn-naik .5s .75s cubic-bezier(.2,.8,.2,1) both; }
+  .tn-dulu .tn-pemegang { animation: tn-naik .5s .85s cubic-bezier(.2,.8,.2,1) both; }
+  .tn-dulu p { animation: tn-naik .5s 1s cubic-bezier(.2,.8,.2,1) both; }
 }
+@keyframes tn-sapu { to { transform: translateX(-125%) skewX(-10deg); visibility: hidden; } }
 @keyframes tn-masuk { from { transform: translateY(36px) scale(.96); opacity: 0; } }
 @keyframes tn-pudar { from { opacity: 0; } }
 @keyframes tn-kiri { from { transform: translateX(-70px); opacity: 0; } }

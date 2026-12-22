@@ -95,7 +95,8 @@
     if (baru.length) papar(baru, !paksa || baru.some(function (p) { return !o[p.kunci]; }));
   }
 
-  /* Popup TAHNIAH pecah rekod sekolah. senarai: [{ kunci, no, acara, sub, rumah, nama: [..], catatan, lama, bonus }].
+  /* Popup TAHNIAH pecah rekod sekolah. senarai: [{ kunci, no, acara, sub, rumah, nama: [..], catatan, lama, pemegang: {nama, rumah, tahun}, bonus }].
+     Dua babak (permintaan Sir Akmal): rekod lama + pemegangnya dahulu, kemudian barulah rekod baharu.
      Panggilan SILA BERSEDIA didahulukan: jika sedang dibuka, tahniah keluar selepas ia ditutup. */
   var KUNCI_T = 'sukan_tahniah_v1', tungguT = null;
   function serpih() {   // serpihan emas & warna rumah: sekali sahaja
@@ -116,7 +117,7 @@
     el.textContent = dari.toFixed(tp) + b[3];
     requestAnimationFrame(function gerak(t) {
       if (mula === null) mula = t;
-      var x = Math.min(1, Math.max(0, (t - mula - 750) / 950)), e = 1 - Math.pow(1 - x, 3);
+      var x = Math.min(1, Math.max(0, (t - mula - 750 - (el.closest('.tn-dua') ? 3200 : 0)) / 950)), e = 1 - Math.pow(1 - x, 3);
       el.textContent = x === 1 ? akhir : (dari + (ke - dari) * e).toFixed(tp) + b[3];
       if (x < 1 && el.isConnected) requestAnimationFrame(gerak);
     });
@@ -138,12 +139,16 @@
     }
     var i = 0, urut = function () { return ' style="--i:' + (i++) + '"'; };
     d.innerHTML = baru.map(function (p, n) {
-      var h = S.rumah(p.rumah), pjg = String(p.catatan).length;
+      var h = S.rumah(p.rumah);
       i = 0;
-      return '<section style="' + S.hv(p.rumah) + '"><div class="tn-atas"><div class="tn-laju" aria-hidden="true"><i></i><i></i><i></i><i></i></div>' +
+      var g = p.pemegang || {}, asal = [g.rumah, g.tahun].filter(Boolean).map(function (x) { return '<span>' + esc(x) + '</span>'; }).join(' · ');
+      var saiz = function (t) { return ' style="--tn-pjg:' + Math.max(2.4, String(t).length * 0.5) + '"'; };
+      var dulu = !p.lama ? '' : '<div class="tn-dulu" aria-hidden="true"><span class="tn-label">Rekod lama</span><strong class="tn-angka"' + saiz(p.lama) + '>' + esc(p.lama) + '</strong>' +
+        (g.nama ? '<small>Dipegang oleh</small><b class="tn-pemegang">' + esc(g.nama) + '</b>' : '') + (asal ? '<p>' + asal + '</p>' : '') + '</div>';
+      return '<section class="' + (p.lama ? 'tn-dua' : '') + '" style="' + S.hv(p.rumah) + '">' + dulu + '<div class="tn-atas"><div class="tn-laju" aria-hidden="true"><i></i><i></i><i></i><i></i></div>' +
         '<span class="tn-label">Rekod baharu sekolah</span>' +
-        '<strong class="tn-angka" style="--tn-pjg:' + Math.max(2.4, pjg * 0.5) + '" data-lama="' + esc(p.lama) + '">' + esc(p.catatan) + '</strong>' +
-        (p.lama ? '<p class="tn-lama">Rekod lama: <span>' + esc(p.lama) + '</span></p>' : '') +
+        '<strong class="tn-angka"' + saiz(p.catatan) + ' data-lama="' + esc(p.lama) + '">' + esc(p.catatan) + '</strong>' +
+        (p.lama ? '<p class="tn-lama">Rekod lama: <span>' + esc(p.lama) + '</span>' + (g.nama ? '<br><b>' + esc(g.nama) + '</b>' : '') + (asal ? (g.nama ? ' · ' : '<br>') + asal : '') + '</p>' : '') +
         '<div class="tn-serpih" aria-hidden="true">' + serpih() + '</div><div class="tn-jalur" aria-hidden="true"></div></div>' +
         '<div class="tn-bawah"><h2' + (n ? '' : ' id="tahniah-tajuk"') + urut() + '>Tahniah!</h2>' +
         '<ul class="tn-nama"' + urut() + '>' + p.nama.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' +
@@ -153,7 +158,7 @@
     }).join('') + '<button type="button" class="tn-ok" data-faham>Terima kasih</button>';
     if (d.showModal) d.showModal(); else d.setAttribute('open', '');
     d.scrollTop = 0;
-    if (S.GERAK) Array.prototype.forEach.call(d.querySelectorAll('.tn-angka'), kiraAngka);
+    if (S.GERAK) Array.prototype.forEach.call(d.querySelectorAll('.tn-atas .tn-angka'), kiraAngka);
     baru.forEach(function (p) { o[p.kunci] = Date.now(); });
     try { localStorage.setItem(KUNCI_T, JSON.stringify(o)); } catch (e) { /* abaikan */ }
   }

@@ -1177,7 +1177,8 @@
         return k.rumah === r.rumah && (a.jenis === 'individu' ? API.norm(r.nama) === API.norm(k.nama) : (acaraAnak[k.nama + '|' + k.kelas] || []).indexOf(a.no) >= 0);
       });
       if (siapa.length) list.push({ kunci: a.no + '|' + r.catatan + '|' + siapa.map(function (k) { return k.nama; }).join('&'), no: a.no, acara: S.tajukAcara(a), sub: S.katNama(a.kategori),
-        rumah: r.rumah, nama: siapa.map(function (k) { return k.nama; }), catatan: r.catatan, lama: a.rekod ? a.rekod.catatan : '', bonus: r.bonus || 0 });
+        rumah: r.rumah, nama: siapa.map(function (k) { return k.nama; }), catatan: r.catatan, lama: a.rekod ? a.rekod.catatan : '',
+        pemegang: a.rekod ? { nama: a.rekod.nama || '', rumah: a.rekod.rumah ? S.rumahRekod(a.rekod.rumah) : '', tahun: a.rekod.tahun || '' } : null, bonus: r.bonus || 0 });
     });
     window.Panggilan.tahniah(list, paksaRekod);
     paksaRekod = null;
