@@ -177,7 +177,7 @@
 
     // Tandatangan: hanya jika dihantar oleh pelayan (sijil yang diluluskan)
     [['PRINCIPAL', 'Principal', 492], ['PENYELARAS', 'Sports Coordinator', 725]].forEach(function (p) {
-      var o = (pelulus || {})[p[0]] || {};
+      var o = (s.oleh || pelulus || {})[p[0]] || {};
       if (o.ttd) {
         c.save(); c.translate(p[2] + 8, 646); c.scale(0.47, 0.47); c.strokeStyle = '#12235A'; c.lineWidth = 5; c.lineCap = c.lineJoin = 'round';
         c.stroke(new Path2D(o.ttd)); c.restore();
@@ -253,6 +253,18 @@
   }
   function namaFail(s) { return ('Sijil ' + s.kod.replace('/', '-') + ' ' + namaOrang(s.nama).replace(/[^A-Za-z0-9 ]+/g, ' ')).replace(/\s+/g, ' ').trim() + '.pdf'; }
 
+  /* Tera besar menyerong merentasi sijil: pratonton yang bukan sijil sebenar. */
+  function tera(canvas, teks) {
+    var c = canvas.getContext('2d'), w = canvas.width, h = canvas.height;
+    c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.translate(w / 2, h / 2); c.rotate(-0.42);
+    c.font = '900 ' + Math.round(Math.min(w / 6, w * 1.25 / teks.length)) + 'px Archivo, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.globalAlpha = 0.3; c.fillStyle = '#D3203B'; c.fillText(teks, 0, 0); c.restore();
+  }
+  /* Setiap sijil membawa nama & tandatangan pelulus semasa ia diluluskan (cap), bukan yang terkini. */
+  function pasangCap(senarai, cap) {
+    if (cap) senarai.forEach(function (s) { if (s.cap) s.oleh = { PENYELARAS: cap[s.cap.PENYELARAS], PRINCIPAL: cap[s.cap.PRINCIPAL] }; });
+  }
+
   /* Simpan sijil DIRILIS ke Google Drive, satu demi satu (pelayan menyusun ikut kelas). Yang tertinggal disambung bila halaman dibuka semula.
      o: { senarai() → sijil belum disimpan, pelulus(), hantar(t, base64) → Promise, papar(teks, siap) } */
   function keDrive(o) {
@@ -279,5 +291,5 @@
     };
   }
 
-  window.Sijil = { keDrive: keDrive, siap: siap, lukis: lukis, pdf: pdf, simpan: simpan, namaFail: namaFail, namaAcara: namaAcara, namaOrang: namaOrang, kategori: kategori, tarikh: tarikh, TEMPAT: TEMPAT, RUMAH: RUMAH };
+  window.Sijil = { tera: tera, pasangCap: pasangCap, keDrive: keDrive, siap: siap, lukis: lukis, pdf: pdf, simpan: simpan, namaFail: namaFail, namaAcara: namaAcara, namaOrang: namaOrang, kategori: kategori, tarikh: tarikh, TEMPAT: TEMPAT, RUMAH: RUMAH };
 })();

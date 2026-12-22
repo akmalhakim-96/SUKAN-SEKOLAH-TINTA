@@ -2428,3 +2428,4 @@ body.mod-tv .tv-br .br-p b { font-size: clamp(12px, 8cqi, 1.15rem); }
 .sah-kad path { fill: none; stroke: #12235A; stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
 .sah-kad strong { display: block; margin-top: 8px; font-family: var(--font-head); font-size: 16px; overflow-wrap: anywhere; }
 .sah-kad span { font-size: 14px; color: var(--muted); }
+.sj-senarai li .btn { margin-top: 6px; }

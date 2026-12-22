@@ -25,11 +25,11 @@
   }
   var teksDrive = '';
   var simpanDrive = J.keDrive({
-    senarai: function () { return D && D.simpan || []; }, pelulus: function () { return D.pelulusSiap; },
+    senarai: function () { return D && D.simpan || []; }, pelulus: function () { return D.pelulus; },
     hantar: function (t, pdf) { return API.sijilFail({ sesi: sesi }, t, pdf); },
     papar: function (teks) { teksDrive = teks; var el = $('#lulus-drive'); if (el) { el.textContent = teks; el.hidden = !teks; } }
   });
-  function muat() { return API.lulusData(sesi).then(function (d) { D = d; if (perluTtd()) isiBorang(); pilih = {}; tolak = null; sibuk = false; render(); simpanDrive(); }); }
+  function muat() { return API.lulusData(sesi).then(function (d) { D = d; J.pasangCap(d.simpan || [], d.cap); if (perluTtd()) isiBorang(); pilih = {}; tolak = null; sibuk = false; render(); simpanDrive(); }); }
 
   // ---------- Log masuk ----------
   function viewMasuk() {
@@ -142,7 +142,9 @@
     var s = D.menunggu.filter(function (x) { return x.t === t; })[0], d = $('#lulus-dialog');
     d.innerHTML = '<p class="note">Pratonton. Tandatangan dicetak selepas kedua-dua pelulus meluluskan.</p><canvas class="sj-kanvas"></canvas><button type="button" class="btn btn-dark sj-penuh" data-tutup>Tutup</button>';
     d.showModal();
-    J.siap().then(function () { J.lukis($('canvas', d), s, D.pelulus, 2); }).catch(function (e) { $('.note', d).textContent = e.message; });
+    // Pratonton: nama sahaja (penyelaras yang sudah lulus: nama semasa dia meluluskan)
+    var nama = function (p) { var c = D.cap && s.cap && D.cap[s.cap[p]]; return { nama: (c || D.pelulus[p]).nama }; }, oleh = { PENYELARAS: nama('PENYELARAS'), PRINCIPAL: nama('PRINCIPAL') };
+    J.siap().then(function () { J.lukis($('canvas', d), s, oleh, 2); }).catch(function (e) { $('.note', d).textContent = e.message; });
   }
 
   document.addEventListener('click', function (e) {

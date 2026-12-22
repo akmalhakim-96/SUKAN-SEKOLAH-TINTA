@@ -2208,6 +2208,7 @@ function resetUjian() {
     senaraiAcara_().forEach(a => { if (a.status !== 'akan') { sh.getRange(a.baris, 10).setValue('akan'); bilS++; } });
     const pr = PropertiesService.getScriptProperties();
     Object.keys(pr.getProperties()).forEach(k => {
+      if (/^CAP_/.test(k)) pr.deleteProperty(k);   // cap pelulus pada sijil ujian
       if (/^TG_MSG_/.test(k)) {
         try { tg_('editMessageReplyMarkup', { chat_id: prop_('TELEGRAM_CHAT_ID'), message_id: Number(pr.getProperty(k)), reply_markup: { inline_keyboard: [] } }); } catch (e) { /* abaikan */ }
         pr.deleteProperty(k);
@@ -2956,7 +2957,7 @@ function putusGambar_(jenis, id, siapa) {
 //     Tandatangan hanya keluar pada sijil yang DIRILIS. Halaman: /lulus (pelulus), /sijil?s=<token> (sijil & pengesahan QR).
 //     Script Properties: LULUS_PENYELARAS / LULUS_PRINCIPAL (hash password & tandatangan; password tidak disimpan),
 //     SIJIL_TETAP (tarikh & nama pelulus), SIJIL_TANDA (cap keputusan setiap acara), SIJIL_SEMAK,
-//     SIJIL_FOLDER (folder Drive peribadi), SIJIL_BUANG.
+//     SIJIL_FOLDER (folder Drive peribadi), SIJIL_BUANG, CAP_<id> (nama & tandatangan semasa lulus).
 // =====================================================================
 const TAB_SIJIL = 'SIJIL';
 const LAJUR_SIJIL = ['KOD', 'TOKEN', 'NO ACARA', 'ACARA', 'JANTINA', 'KATEGORI', 'KEDUDUKAN', 'NAMA', 'KELAS', 'RUMAH', 'TARIKH',
@@ -3105,12 +3106,31 @@ function noTanpaMata_() {
 function sijilKeluar_(s, tetap, tarikhUtama) {
   return { kod: s.kod, t: s.t, no: s.no, acara: s.acara, jantina: s.jantina, kategori: s.kategori, kedudukan: s.kedudukan,
     nama: s.nama, kelas: s.kelas, rumah: s.rumah, tarikh: tetap.tarikh || s.tarikh || tarikhUtama || '',
-    bukanMurid: !!noTanpaMata_()[s.no] };
+    bukanMurid: !!noTanpaMata_()[s.no], cap: capSijil_(s) };
 }
 function tarikhUtama_() { try { return info_().tarikhISO || ''; } catch (e) { return ''; } }
-function pelulusSijil_(tetap) {
+/**
+ * Nama & tandatangan DIREKOD semasa pelulus menekan Lulus, supaya sijil yang sudah lulus tidak berubah apabila pelulus
+ * direset atau bertukar. Disimpan sekali bagi setiap versi: Script Property CAP_<id>; lajur "… PADA" = "<masa>#<id>".
+ */
+function rekodCap_(p, tetap) {
+  const o = { nama: tetap[p], ttd: bacaPelulus_(p).ttd || '' };
+  const id = b64u_(sha256_(baitTeks_(o.nama + '|' + o.ttd))).slice(0, 10);
+  if (!prop_('CAP_' + id)) setProp_('CAP_' + id, JSON.stringify(o));
+  return id;
+}
+/** { PENYELARAS: id, PRINCIPAL: id }; belum lulus (atau rekod lama tanpa id) → "kini:<peranan>" = nama & tandatangan semasa. */
+function capSijil_(s) {
+  return { PENYELARAS: s.penyelaras.split('#')[1] || 'kini:PENYELARAS', PRINCIPAL: s.principal.split('#')[1] || 'kini:PRINCIPAL' };
+}
+/** { id: {nama, ttd} } bagi semua cap yang dirujuk oleh senarai sijil. */
+function petaCap_(senarai, tetap) {
   const o = {};
-  Object.keys(PELULUS).forEach(p => { o[p] = { nama: tetap[p], ttd: bacaPelulus_(p).ttd || '' }; });
+  senarai.forEach(s => { const c = capSijil_(s); Object.keys(c).forEach(p => {
+    if (o[c[p]]) return;
+    if (/^kini:/.test(c[p])) o[c[p]] = { nama: tetap[p], ttd: bacaPelulus_(p).ttd || '' };
+    else try { o[c[p]] = JSON.parse(prop_('CAP_' + c[p])) || { nama: '', ttd: '' }; } catch (e) { o[c[p]] = { nama: '', ttd: '' }; }
+  }); });
   return o;
 }
 function sijilAwam_(t) {
@@ -3119,8 +3139,8 @@ function sijilAwam_(t) {
   if (!s) return { sah: false, sebab: 'tiada' };
   if (s.status === ST_SIJIL.BATAL) return { sah: false, sebab: 'batal' };
   if (s.status !== ST_SIJIL.SIAP) return { sah: false, sebab: 'belum' };
-  const tetap = sijilTetap_();
-  return { sah: true, sijil: sijilKeluar_(s, tetap, tarikhUtama_()), pelulus: pelulusSijil_(tetap), dirilis: s.principal };
+  const tetap = sijilTetap_(), c = capSijil_(s), peta = petaCap_([s], tetap);
+  return { sah: true, sijil: sijilKeluar_(s, tetap, tarikhUtama_()), pelulus: { PENYELARAS: peta[c.PENYELARAS], PRINCIPAL: peta[c.PRINCIPAL] }, dirilis: s.principal.split('#')[0] };
 }
 /** { "NAMA|RUMAH": [{t, no, kedudukan}] } sijil DIRILIS, untuk butang "Claim sijil" dalam carian. Cache 5 minit. */
 function indeksSijil_() {
@@ -3177,9 +3197,19 @@ function lulusKod_(b) {
   const abjad = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   const kod = sha256_(baitTeks_(Utilities.getUuid() + Utilities.getUuid())).slice(0, 10).map(x => abjad[x % 32]).join('');
   const garam = Utilities.getUuid();
-  tulisPelulus_(p, { v: (lama.v || 0) + 1, garam: garam, kod: hashKata_(kod, garam), tamat: Date.now() + 7 * 86400000, ttd: lama.ttd || '' });
+  // Pelulus bermula dari kosong: password, nama dan tandatangan lama dipadam. Sijil yang sudah lulus kekal dengan cap asalnya.
+  const lock = kunciKeputusan_();
+  if (!lock.tryLock(20000)) throw ralat_('Sistem sibuk. Cuba lagi.');
+  try {
+    const tetap = sijilTetap_(), medan = p === 'PRINCIPAL' ? 'principal' : 'penyelaras', semua = bacaSijil_();
+    const tanpaCap = semua.filter(s => s[medan] && s[medan].indexOf('#') < 0);   // diluluskan sebelum cap direkod
+    if (tanpaCap.length) { const id = rekodCap_(p, tetap); tanpaCap.forEach(s => { s[medan] += '#' + id; }); simpanSijil_(semua); }
+    tetap[p] = '';
+    setProp_('SIJIL_TETAP', JSON.stringify(tetap));
+    tulisPelulus_(p, { v: (lama.v || 0) + 1, garam: garam, kod: hashKata_(kod, garam), tamat: Date.now() + 7 * 86400000, ttd: '' });
+  } finally { lock.releaseLock(); }
   log_('ADMIN (web)', 'Kod sekali guna pelulus sijil (God Master)', PELULUS[p]);
-  tgHantar_('🔑 Password kelulusan sijil <b>' + PELULUS[p] + '</b> direset (God Master). Kod sekali guna baharu dijana, sah 7 hari.');
+  tgHantar_('🔑 Password kelulusan sijil <b>' + PELULUS[p] + '</b> direset (God Master); nama dan tandatangan lama dipadam. Kod sekali guna baharu dijana, sah 7 hari.');
   return { ok: true, kod: kod, mesej: 'Kod sekali guna untuk ' + PELULUS[p] + ' sudah dijana. Salin sekarang; ia tidak dipapar lagi.' };
 }
 function emelPelulus_() {
@@ -3251,10 +3281,10 @@ function lulusData_(b) {
   const p = perananSesi_(b.sesi), semua = bacaSijil_(), tetap = sijilTetap_(), tu = tarikhUtama_();
   const kira = st => semua.filter(s => s.status === st).length;
   // Sijil DIRILIS yang belum ada dalam Drive: pelayar pelulus melukis PDF dan menghantarnya (sijilFail_)
-  const simpan = semua.filter(s => s.status === ST_SIJIL.SIAP && !s.fail).map(s => sijilKeluar_(s, tetap, tu));
-  return { ok: true, simpan: simpan, pelulusSiap: simpan.length ? pelulusSijil_(tetap) : null, peranan: p, nama: tetap[p], ttd: bacaPelulus_(p).ttd || '',
+  const simpan = semua.filter(s => s.status === ST_SIJIL.SIAP && !s.fail), menunggu = semua.filter(s => s.status === ST_SIJIL[p]);
+  return { ok: true, simpan: simpan.map(s => sijilKeluar_(s, tetap, tu)), cap: petaCap_(simpan.concat(menunggu), tetap), peranan: p, nama: tetap[p], ttd: bacaPelulus_(p).ttd || '',
     pelulus: { PENYELARAS: { nama: tetap.PENYELARAS }, PRINCIPAL: { nama: tetap.PRINCIPAL } },
-    menunggu: semua.filter(s => s.status === ST_SIJIL[p]).map(s => sijilKeluar_(s, tetap, tu)),
+    menunggu: menunggu.map(s => sijilKeluar_(s, tetap, tu)),
     kira: { penyelaras: kira(ST_SIJIL.PENYELARAS), principal: kira(ST_SIJIL.PRINCIPAL), dirilis: kira(ST_SIJIL.SIAP), ditolak: kira(ST_SIJIL.TOLAK) } };
 }
 /** Tandatangan = laluan SVG ringkas (kotak 400 × 130), dilukis dengan jari. */
@@ -3281,7 +3311,7 @@ function lulusPutus_(b) {
   if (!lock.tryLock(20000)) throw ralat_('Sistem sibuk. Cuba lagi.');
   let kena;
   try {
-    const semua = bacaSijil_(), kini = new Date().toISOString();
+    const semua = bacaSijil_(), kini = new Date().toISOString() + (lulus ? '#' + rekodCap_(p, sijilTetap_()) : '');
     kena = semua.filter(s => pilih[s.t] === 1 && s.status === ST_SIJIL[p]);
     if (!kena.length) throw ralat_('Tiada sijil yang menunggu kelulusan anda dalam pilihan ini. Muat semula halaman.');
     kena.forEach(s => {
@@ -3397,7 +3427,7 @@ function sijilAdmin_() {
     k.kedudukan <= 4 && !ada[k.no + '|' + k.kedudukan + '|' + k.rumah]).map(k => ({ no: k.no, kedudukan: k.kedudukan, rumah: k.rumah }));
   const pl = {}, emel = emelPelulus_();
   Object.keys(PELULUS).forEach(p => { const o = bacaPelulus_(p); pl[p] = { nama: tetap[p], ttd: o.ttd || '', aktif: !!o.hash, kod: !!o.kod && Date.now() < o.tamat, emel: emel[p] || '' }; });
-  return { ok: true, sijil: senarai, batal: semua.length - senarai.length, kurang: kurang, tetap: tetap, pelulus: pl, folder: pautanFolderSijil_() };
+  return { ok: true, sijil: senarai, batal: semua.length - senarai.length, kurang: kurang, tetap: tetap, pelulus: pl, cap: petaCap_(semua.filter(s => s.status !== ST_SIJIL.BATAL), tetap), folder: pautanFolderSijil_() };
 }
 function sijilTetapkan_(b) {
   semakGod_(b.godMaster);
