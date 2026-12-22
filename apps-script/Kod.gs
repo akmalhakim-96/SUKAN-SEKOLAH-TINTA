@@ -108,6 +108,7 @@ function tetapan_() {
     berpasukan: [1, 2, 3, 4].map(i => n('MATA BERPASUKAN ' + i, 0)),
     perbarisanPenuh: n('PERBARISAN MARKAH PENUH', 200),
     hadAcara: n('HAD ACARA SETIAP MURID', 0),
+    bonusRekod: Math.max(0, n('BONUS PECAH REKOD', 0)),   // mata tambahan rumah yang pecah rekod sekolah (0 = tiada)
     autoMinit: n('AUTO RASMI (MINIT)', 30),
     autoSedia: Math.max(0, Math.min(5, n('AUTO SEDIA (ACARA)', 1))),
     padanan: n('PADANAN NAMA AUTO (%)', 90) / 100,
@@ -264,6 +265,7 @@ function bacaKeputusan_() {
 }
 function tulisKeputusan_(list) {
   setProp_('SIJIL_SEMAK', '1');   // sijil disemak semula oleh tiapMinit
+  setProp_('REKOD_SEMAK', '1');   // bonus rekod & ucapan tahniah: semakRekod_
   const sh = tab_(TAB.KEPUTUSAN);
   list.sort((a, b) => a.no - b.no || a.kedudukan - b.kedudukan);
   const lama = sh.getLastRow() - 1;
@@ -968,15 +970,18 @@ function dataPenuh_() {
     if (ks.length) {
       const ditolak = ks.some(k => k.status === 'DITOLAK' || k.dikunci);
       const rasmi = !ditolak && ks.every(k => k.status === 'RASMI');
+      const pecah = pemecahRekod_(rekodNo[a.no], ks);
       o.keputusan = ks.map(k => {
-        const mata = mataUntuk_(a, k, t);
+        const bonus = k === pecah ? bonusRekod_(a, t) : 0;
+        const mata = mataUntuk_(a, k, t) + bonus;
         if (rasmi && jumlah[k.rumah] != null) jumlah[k.rumah] += mata;   // SEMENTARA & DITOLAK tidak dikira
         const r = { kedudukan: k.kedudukan, rumah: k.rumah, nama: a.jenis === 'individu' ? k.nama : '', catatan: k.catatan, mata: mata };
         if (a.jenis === 'perbarisan') r.markah = Number(k.markah) || 0;
+        if (k === pecah) r.rekodBaru = true;   // dipapar sebagai "Rekod baharu sekolah"
+        if (bonus) r.bonus = bonus;            // sudah termasuk dalam mata
         return r;
       });
-      const pecah = pemecahRekod_(rekodNo[a.no], o.keputusan);
-      if (pecah) pecah.rekodBaru = true;   // dipapar sebagai "Rekod baharu sekolah"
+      if (pecah && rekodNo[a.no].tahun === TAHUN_SUKAN) delete o.rekod;   // tab REKOD sudah dikemas kini: tiada "rekod lama"
       o.status_keputusan = rasmi ? 'RASMI' : 'SEMENTARA';
       o.dikunci = ditolak;
       o.dihantar = (!rasmi && !ditolak && ks[0].dihantar instanceof Date) ? ks[0].dihantar.toISOString() : null;
@@ -995,7 +1000,7 @@ function dataPenuh_() {
   const d = {
     dikemaskini: new Date().toISOString(),
     info: info,
-    tetapanMata: { individu: t.individu, berpasukan: t.berpasukan, perbarisanPenuh: t.perbarisanPenuh, hadAcara: t.hadAcara },
+    tetapanMata: { individu: t.individu, berpasukan: t.berpasukan, perbarisanPenuh: t.perbarisanPenuh, hadAcara: t.hadAcara, bonusRekod: t.bonusRekod },
     rumah: rumah, sementara: sementara, acara: senarai,
     peraturan: peraturan_(), rekod: rekod_(acara, kumpul, senaraiRekod)
   };
@@ -1485,7 +1490,9 @@ function peraturan_() {
 function ukuran_(s) {
   s = String(s == null ? '' : s).trim().replace(',', '.');
   if (!s) return NaN;
-  let m = s.match(/^(\d+):(\d+(?:\.\d+)?)/);
+  let m = s.match(/^(\d+)[:.](\d{1,2})[:.](\d+)/);   // 1:11.12, juga taipan 1.11.12 / 1:11:12
+  if (m) return Number(m[1]) * 60 + Number(m[2]) + Number('0.' + m[3]);
+  m = s.match(/^(\d+):(\d+(?:\.\d+)?)/);
   if (m) return Number(m[1]) * 60 + Number(m[2]);
   m = s.match(/\d+(?:\.\d+)?/);
   return m ? Number(m[0]) : NaN;
@@ -1509,16 +1516,21 @@ function arahRekod_(nama, arah) {
   if (/RENDAH|CEPAT|KECIL|LOW/.test(arah)) return 'RENDAH';
   return /LOMPAT|LONTAR|LEMPAR|REJAM|JUMP|THROW/.test(bersih_(nama)) ? 'TINGGI' : 'RENDAH';
 }
-/** Adakah catatan `baru` lebih baik daripada rekod `lama`? Lompat tinggi: 1.25 (m) dan 120 (cm) dibanding betul. */
-function pecahRekod_(baru, lama, arah) {
+const TAHUN_SUKAN = '2027';
+/**
+ * Banding catatan dengan rekod: 'PECAH', 'SAMA', 'TIDAK' atau 'JANGGAL' (lebih baik dua kali ganda: hampir pasti
+ * salah taip, cth. 1.55 untuk 15.5, jadi tiada bonus). Lompat tinggi: 1.25 (m) dan 120 (cm) dibanding betul.
+ */
+function bandingRekod_(baru, lama, arah) {
   let b = ukuran_(baru), l = ukuran_(lama);
-  if (isNaN(b) || isNaN(l) || b <= 0) return false;
+  if (isNaN(b) || isNaN(l) || b <= 0 || l <= 0) return 'TIDAK';
   if (arah === 'TINGGI') {
     if (b < 10 && l >= 50) b *= 100;
     else if (l < 10 && b >= 50) l *= 100;
-    return b > l + 1e-9;
   }
-  return b < l - 1e-9;
+  if (Math.abs(b - l) < 1e-6) return 'SAMA';
+  const nisbah = arah === 'TINGGI' ? b / l : l / b;
+  return nisbah < 1 ? 'TIDAK' : (nisbah > 2 ? 'JANGGAL' : 'PECAH');
 }
 function bacaRekod_(acara) {
   const sh = tab_(TAB.REKOD);
@@ -1550,13 +1562,20 @@ function bacaRekod_(acara) {
 }
 /** Rekod mengikut nombor acara (yang dipadankan sahaja). */
 function rekodIkutAcara_(senarai) { const p = {}; senarai.forEach(x => { if (x.no != null && !p[x.no]) p[x.no] = x; }); return p; }
-/** Baris keputusan terbaik yang memecahkan rekod (atau null). */
+/**
+ * Baris keputusan terbaik yang memecahkan rekod (atau null): satu pemecah rekod bagi setiap acara. Menyamai rekod tidak dikira,
+ * kecuali tab REKOD sudah dikemas kini dengan rekod tahun ini (pemecahnya kekal, bonus tidak hilang).
+ */
 function pemecahRekod_(rek, baris) {
   if (!rek) return null;
-  const pecah = (baris || []).filter(k => k.catatan && pecahRekod_(k.catatan, rek.catatan, rek.arah))
-    .sort((x, y) => x.kedudukan - y.kedudukan);
+  const pecah = (baris || []).filter(k => {
+    const h = k.catatan ? bandingRekod_(k.catatan, rek.catatan, rek.arah) : '';
+    return h === 'PECAH' || (h === 'SAMA' && rek.tahun === TAHUN_SUKAN);
+  }).sort((x, y) => x.kedudukan - y.kedudukan);
   return pecah[0] || null;
 }
+/** Mata bonus rumah bila rekod sekolah dipecahkan (TETAPAN "BONUS PECAH REKOD"). Acara tanpa mata & perbarisan: tiada. */
+function bonusRekod_(a, t) { return a.tanpaMata || a.jenis === 'perbarisan' ? 0 : t.bonusRekod; }
 /** Senarai Info "Rekod sekolah": rekod sahaja; "baru" bila juara RASMI memecahkannya. */
 function rekod_(acara, kumpul, senarai) {
   senarai = senarai || bacaRekod_(acara);
@@ -1566,17 +1585,90 @@ function rekod_(acara, kumpul, senarai) {
     const o = { acara: x.acara, catatan: x.catatan, nama: x.nama, rumah: x.rumah, tahun: x.tahun, baru: null };
     const rasmi = (kumpul[x.no] || []).filter(k => k.status === 'RASMI');
     const p = a && rasmi.length === (kumpul[x.no] || []).length ? pemecahRekod_(x, rasmi) : null;
-    if (p) o.baru = { catatan: p.catatan, nama: a.jenis === 'individu' ? p.nama : 'Pasukan ' + PERMATA[p.rumah], rumah: p.rumah };
+    if (p && x.tahun !== TAHUN_SUKAN) o.baru = { catatan: p.catatan, nama: a.jenis === 'individu' ? p.nama : 'Pasukan ' + PERMATA[p.rumah], rumah: p.rumah };
     return o;
   });
 }
 /** Baris Telegram bila keputusan memecahkan rekod sekolah. */
-function notaRekodTg_(a, baris) {
+function notaRekodTg_(a, baris, t) {
   let rek = null;
   try { rek = rekodIkutAcara_(bacaRekod_(senaraiAcara_()))[a.no]; } catch (e) { console.warn('Rekod: ' + e.message); }
   const p = pemecahRekod_(rek, baris);
+  const janggal = rek && !p ? baris.filter(k => k.catatan && bandingRekod_(k.catatan, rek.catatan, rek.arah) === 'JANGGAL')[0] : null;
+  if (janggal) return '\n\n⚠️ Catatan ' + esc_(janggal.catatan) + ' nampak tersalah taip (rekod sekolah ' + esc_(rek.catatan) + '). Tidak dikira sebagai pecah rekod.';
+  const bonus = p ? bonusRekod_(a, t) : 0;
   return p ? '\n\n🏅 <b>PECAH REKOD SEKOLAH</b>: ' + esc_(p.catatan) + ' (' + PERMATA[p.rumah] + (p.nama ? ' · ' + esc_(p.nama) : '') +
-    ')\nRekod lama: ' + esc_(rek.catatan) + (rek.tahun ? ' (' + esc_(rek.tahun) + ')' : '') : '';
+    ')' + (rek.tahun === TAHUN_SUKAN ? '' : '\nRekod lama: ' + esc_(rek.catatan) + (rek.tahun ? ' (' + esc_(rek.tahun) + ')' : '')) +
+    (bonus ? '\nBonus rumah: +' + bonus + ' mata' : '') : '';
+}
+
+/**
+ * Setiap minit selepas keputusan ditulis (dan setiap 10 minit, jika tab REKOD/TETAPAN diubah terus dalam Sheet):
+ * salin bonus ke lajur O tab KEPUTUSAN supaya tab MARKAH sama dengan web, dan ucap tahniah kepada ibu bapa pemecah rekod.
+ * Bonus sentiasa dikira semula daripada keputusan RASMI, jadi pinda/padam menariknya balik sendiri. Dipanggil dalam kunci.
+ */
+function semakRekod_() {
+  const cache = CacheService.getScriptCache();
+  if (prop_('REKOD_SEMAK') === '0' && cache.get('rekod_semak')) return;
+  const acara = senaraiAcara_(), peta = petaAcara_(acara), t = tetapan_(), rekodNo = rekodIkutAcara_(bacaRekod_(acara));
+  const semua = bacaKeputusan_(), kumpul = {};
+  semua.forEach(k => { (kumpul[k.no] = kumpul[k.no] || []).push(k); });
+  const pecah = [];
+  Object.keys(rekodNo).forEach(no => {
+    const k = peta[no] ? pemecahRekod_(rekodNo[no], kumpul[no]) : null;
+    if (k) pecah.push({ a: peta[no], k: k, rek: rekodNo[no], bonus: bonusRekod_(peta[no], t) });
+  });
+  tulisBonus_(semua, pecah);
+
+  // Setiap pemecah rekod diucap SEKALI sahaja (walaupun keputusan dipinda kemudian disahkan semula)
+  let tanda = {};
+  try { tanda = JSON.parse(prop_('REKOD_NOTIS') || '{}') || {}; } catch (e) { tanda = {}; }
+  const baru = pecah.filter(x => {
+    if (kumpul[x.a.no].some(k => k.status !== 'RASMI' || k.dikunci)) return false;
+    const cap = b64u_(sha256_(baitTeks_([x.k.rumah, bersih_(x.k.nama), x.k.catatan].join('|')))).slice(0, 8);
+    if ((tanda[x.a.no] || []).indexOf(cap) >= 0) return false;
+    tanda[x.a.no] = (tanda[x.a.no] || []).concat([cap]).slice(-5);
+    return x.k.disahkan instanceof Date && Date.now() - x.k.disahkan.getTime() < 6 * 3600000;   // bukan keputusan lama
+  });
+  setProp_('REKOD_NOTIS', JSON.stringify(tanda));
+  setProp_('REKOD_SEMAK', '0');
+  cache.put('rekod_semak', '1', 600);
+  if (baru.length) notisRekod_(baru);
+}
+/** Lajur O (BONUS REKOD) tab KEPUTUSAN + formula MARKAH. Ditulis hanya bila berubah. */
+function tulisBonus_(semua, pecah) {
+  const sh = tab_(TAB.KEPUTUSAN), n = sh.getLastRow() - 1;
+  if (sh.getMaxColumns() < 15) sh.insertColumnsAfter(sh.getMaxColumns(), 15 - sh.getMaxColumns());
+  if (sh.getRange(1, 15).getValue() !== 'BONUS REKOD') sh.getRange(1, 15).setValue('BONUS REKOD').setFontWeight('bold');
+  if (n > 0) {
+    const ikut = {};
+    pecah.forEach(x => { if (x.bonus) ikut[x.a.no + '|' + x.k.kedudukan + '|' + x.k.rumah + '|' + x.k.nama] = x.bonus; });
+    const julat = sh.getRange(2, 15, n, 1), lama = julat.getValues();
+    const nilai = sh.getRange(2, 1, n, 5).getValues().map(r => [r[0] === '' ? '' : ikut[Number(r[0]) + '|' + Number(r[2]) + '|' + bersih_(r[3]) + '|' + String(r[4])] || '']);
+    if (nilai.some((r, i) => r[0] !== lama[i][0])) julat.setValues(nilai);
+  }
+  const m = tab_(TAB.MARKAH).getRange('C5:D8'), f = m.getFormulas();
+  const lajurO = s => s + '+' + s.slice(1).replace('KEPUTUSAN!$I:$I', 'KEPUTUSAN!$O:$O');
+  if (f.every(r => r.every(s => /^=SUMIFS\(KEPUTUSAN!\$I:\$I[,;][^()]*\)$/.test(s)))) m.setFormulas(f.map(r => r.map(lajurO)));
+}
+/** Tahniah kepada telefon yang mengikuti nama murid pemecah rekod (berpasukan: setiap ahli yang Sah). */
+function notisRekod_(senarai) {
+  if (!prop_('VAPID_PRIVATE') || !prop_('VAPID_PUBLIC')) return;
+  const peserta = bacaPeserta_(), M = master_(), ikut = {};
+  senarai.forEach(x => penerimaSijil_(x.a, [x.k], peserta, M).forEach(p => {
+    const k = p.nama + '|' + p.kelas;
+    (ikut[k] = ikut[k] || []).push(x);
+  }));
+  const bil = tolakNotis_(ikut, anak => senarai.map(x => {
+    const nama = anak.filter(k => ikut[k].indexOf(x) >= 0).map(k => namaPendek_(k.split('|')[0]));
+    return !nama.length ? null : {
+      tajuk: 'Tahniah! Rekod baharu sekolah 🏅',
+      isi: nama.join(' & ') + ' memecahkan rekod sekolah ' + tajukAwam_(x.a) + ' dengan catatan ' + x.k.catatan + '.' +
+        (x.bonus ? ' Rumah ' + PERMATA[x.k.rumah] + ' dapat bonus ' + x.bonus + ' mata.' : ''),
+      tag: 'rekod-' + x.a.no, url: './index.html#rekod-' + x.a.no, t: Date.now()
+    };
+  }).filter(Boolean));
+  log_('SISTEM', 'Tahniah pecah rekod', senarai.map(x => 'Acara ' + x.a.no).join(', ') + ': ' + bil + ' telefon');
 }
 
 /** Carian ibu bapa: sekurang-kurangnya 3 huruf, paling banyak 5 murid. */
@@ -1735,13 +1827,15 @@ function hantarKeputusan_(b) {
 
     if (pinda) {
       tutupMesejTelegram_(no, 'Keputusan ini telah dipinda oleh admin dengan God Master.');
-      tgHantar_('<b>Keputusan dipinda</b> (God Master) · Acara ' + no + ' ' + esc_(tajuk_(a)) + '\n' + senaraiTg_(a, baru, t) + notaRekodTg_(a, baru) + '\nTerus RASMI.');
+      const nota = notaRekodTg_(a, baru, t);
+      const tarik = !nota && /PECAH REKOD/.test(notaRekodTg_(a, lama, t)) ? '\n\nRekod baharu dan bonus rumah <b>ditarik balik</b>.' : '';
+      tgHantar_('<b>Keputusan dipinda</b> (God Master) · Acara ' + no + ' ' + esc_(tajuk_(a)) + '\n' + senaraiTg_(a, baru, t) + nota + tarik + '\nTerus RASMI.');
       return { ok: true, mesej: 'Keputusan dipinda dan terus RASMI (God Master).' };
     }
     const tamat = new Date(kini.getTime() + t.autoMinit * 60000);
     const cap = Math.floor(kini.getTime() / 1000);
     if (semula) tutupMesejTelegram_(no, 'Keputusan ini telah dibetulkan dan dihantar semula.');
-    const id = tgHantar_('<b>Keputusan SEMENTARA' + (semula ? ' · DIHANTAR SEMULA</b> (selepas ditolak)' : '</b>') + ' · Acara ' + no + '\n' + esc_(tajuk_(a)) + '\n' + senaraiTg_(a, baru, t) + notaRekodTg_(a, baru) +
+    const id = tgHantar_('<b>Keputusan SEMENTARA' + (semula ? ' · DIHANTAR SEMULA</b> (selepas ditolak)' : '</b>') + ' · Acara ' + no + '\n' + esc_(tajuk_(a)) + '\n' + senaraiTg_(a, baru, t) + notaRekodTg_(a, baru, t) +
       '\n\nDihantar ' + jam_(kini) + '. Auto RASMI ' + jam_(tamat) + ' jika tiada tindakan.',
       [[{ text: 'Lulus', callback_data: 'L|' + no + '|' + cap }, { text: 'Gagal', callback_data: 'G|' + no + '|' + cap }]]);
     if (id) setProp_('TG_MSG_' + no, id);
@@ -1888,8 +1982,10 @@ function ubahTetapan_(b) {
   };
   const ind = empat(x.individu, 'individu'), ber = empat(x.berpasukan, 'berpasukan');
   const penuh = Number(x.perbarisanPenuh), had = Number(x.hadAcara);
+  const bonus = x.bonusRekod == null ? null : Number(x.bonusRekod);   // null: web versi lama, jangan ubah
   if (!(penuh >= 1)) throw ralat_('Markah penuh perbarisan tidak sah.');
   if (!(had >= 0) || had % 1) throw ralat_('Had acara tidak sah.');
+  if (bonus !== null && !(bonus >= 0)) throw ralat_('Bonus pecah rekod tidak sah.');
   const lock = kunciKeputusan_();
   if (!lock.tryLock(20000)) throw ralat_('Sistem sibuk. Cuba lagi.');
   try {
@@ -1903,10 +1999,15 @@ function ubahTetapan_(b) {
     ber.forEach((n, i) => tulis('MATA BERPASUKAN ' + (i + 1), n));
     tulis('PERBARISAN MARKAH PENUH', penuh);
     tulis('HAD ACARA SETIAP MURID', had);
+    if (bonus !== null) {
+      if (baris['BONUS PECAH REKOD']) tulis('BONUS PECAH REKOD', bonus);
+      else sh.appendRow(['BONUS PECAH REKOD', bonus, 'Mata tambahan kepada rumah yang memecahkan rekod sekolah (tab REKOD). 0 = tiada bonus.']);
+      setProp_('REKOD_SEMAK', '1');
+    }
     buangCache_();
     log_('ADMIN (web)', 'Ubah nilai mata (God Master)',
       'Individu ' + sebelum.individu.join('/') + ' → ' + ind.join('/') + '; berpasukan ' + sebelum.berpasukan.join('/') + ' → ' + ber.join('/') +
-      '; perbarisan ' + sebelum.perbarisanPenuh + ' → ' + penuh + '; had ' + sebelum.hadAcara + ' → ' + had);
+      '; perbarisan ' + sebelum.perbarisanPenuh + ' → ' + penuh + '; had ' + sebelum.hadAcara + ' → ' + had + (bonus === null ? '' : '; bonus rekod ' + sebelum.bonusRekod + ' → ' + bonus));
     return { ok: true, mesej: 'Nilai mata dikemas kini. Semua markah dikira semula.' +
       (had !== sebelum.hadAcara ? ' Had acara baharu disemak dalam Sheet rumah dalam 15 minit.' : '') };
   } finally {
@@ -2180,6 +2281,7 @@ function tiapMinit() {
     try { ringkasanGaleri_(); } catch (e) { console.error('ringkasanGaleri_: ' + e.stack); }
     try { semakKodBaharu_(); } catch (e) { console.error('semakKodBaharu_: ' + e.stack); }
     try { autoRasmi_(); } catch (e) { console.error('autoRasmi_: ' + e.stack); }
+    try { semakRekod_(); } catch (e) { console.error('semakRekod_: ' + e.stack); }
     try { semakSijil_(); } catch (e) { console.error('semakSijil_: ' + e.stack); }
     try { buangFailSijil_(); } catch (e) { console.error('buangFailSijil_: ' + e.stack); }
   } finally {
@@ -2236,7 +2338,7 @@ function resetUjian() {
         pr.deleteProperty(k);
       }
     });
-    buangProp_('ADA_SEMENTARA');
+    buangProp_('ADA_SEMENTARA'); buangProp_('REKOD_NOTIS');
     const shJ = admin_().getSheetByName(TAB_SIJIL);   // sijil ujian (nombor kembali HS27/01)
     if (shJ && shJ.getLastRow() > 1) shJ.getRange(2, 1, shJ.getLastRow() - 1, LAJUR_SIJIL.length).clearContent();
     buangProp_('SIJIL_TANDA'); buangProp_('SIJIL_BUANG');
@@ -3356,20 +3458,25 @@ function notisSijil_(senarai) {
   if (!prop_('VAPID_PRIVATE') || !prop_('VAPID_PUBLIC')) return;
   const ikut = {};
   senarai.forEach(s => { const k = s.nama + '|' + s.kelas; (ikut[k] = ikut[k] || []).push(s); });
+  tolakNotis_(ikut, anak => {
+    const semua = anak.reduce((l, k) => l.concat(ikut[k]), []);
+    return [{ tajuk: 'Sijil anak anda sudah sedia', isi: anak.map(k => namaPendek_(k.split('|')[0])).join(' & ') + ' · ' + semua.length + ' sijil. Tekan untuk lihat dan muat turun.',
+      tag: 'sijil', url: semua.length === 1 ? './sijil.html?s=' + semua[0].t : './index.html#cari', t: Date.now() }];
+  });
+}
+/** Hantar mesej kepada telefon yang mengikuti mana-mana kunci "NAMA|KELAS" dalam ikut. bina(anak[]) → [mesej]. Pulangkan bilangan telefon. */
+function tolakNotis_(ikut, bina) {
   const sasaran = bacaLanggan_().map(x => ({ s: x, anak: x.anak.filter(k => ikut[k]) })).filter(x => x.anak.length);
-  if (!sasaran.length) return;
   const cache = CacheService.getScriptCache();
   sasaran.forEach(x => {
-    const semua = x.anak.reduce((l, k) => l.concat(ikut[k]), []);
-    const n = { tajuk: 'Sijil anak anda sudah sedia', isi: x.anak.map(k => namaPendek_(k.split('|')[0])).join(' & ') + ' · ' + semua.length + ' sijil. Tekan untuk lihat dan muat turun.',
-      tag: 'sijil', url: semua.length === 1 ? './sijil.html?s=' + semua[0].t : './index.html#cari', t: Date.now() };
-    const k = 'notis_' + x.s.id;
+    const baru = bina(x.anak), tag = baru.map(n => n.tag), k = 'notis_' + x.s.id;
     let lama = [];
     try { lama = JSON.parse(cache.get(k) || '[]'); } catch (e) { lama = []; }
-    cache.put(k, JSON.stringify(lama.filter(m => m.tag !== 'uji' && m.tag !== 'sijil').concat([n]).slice(-5)), 1200);
+    cache.put(k, JSON.stringify(lama.filter(m => m.tag !== 'uji' && tag.indexOf(m.tag) < 0).concat(baru).slice(-5)), 1200);
   });
   const minta = sasaran.map(x => mintaPush_(x.s.endpoint));
   for (let i = 0; i < minta.length; i += 50) UrlFetchApp.fetchAll(minta.slice(i, i + 50));
+  return sasaran.length;
 }
 
 // ---------- Admin: tab Sijil ----------

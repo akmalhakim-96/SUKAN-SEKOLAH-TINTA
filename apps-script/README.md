@@ -251,7 +251,14 @@ dalam SENARAI ACARA (cth. "LOMPAT JAUH", L, C). Masa: `12.42s` atau `1:09.00`; j
 
 Bila keputusan memecahkan rekod: lencana **🏅 Rekod baharu sekolah** di keputusan (ibu bapa, guru, TV, admin),
 rekod lama dicoret, dan mesej Telegram kepada Sir ada baris "PECAH REKOD SEKOLAH". Info › Rekod sekolah
-menunjukkan rekod baharu selepas keputusan RASMI. Selepas Hari Sukan, kemas kini lajur REKOD/NAMA/TAHUN sendiri.
+menunjukkan rekod baharu selepas keputusan RASMI. Selepas Hari Sukan, kemas kini lajur REKOD/NAMA/TAHUN sendiri
+(tulis TAHUN 2027 supaya bonus rumah kekal).
+
+**Bonus pecah rekod**: web admin › Tetapan › "Bonus pecah rekod sekolah" (God Master; TETAPAN `BONUS PECAH REKOD`, 0 = tiada).
+Satu bonus bagi setiap acara, kepada rumah pemecah rekod terbaik. Menyamai rekod tidak dikira. Dikira hanya bila RASMI dan
+ditarik balik sendiri jika keputusan dipinda atau dipadam. Acara tanpa mata: ucapan sahaja, tiada bonus. Catatan yang lebih baik
+dua kali ganda daripada rekod dianggap salah taip (amaran Telegram). `semakRekod_()` (setiap minit) menyalin bonus ke lajur O
+KEPUTUSAN untuk tab MARKAH dan menghantar notifikasi tahniah sekali kepada ibu bapa yang mengikuti nama murid itu.
 
 ## Tab INFO (maklumat untuk ibu bapa)
 

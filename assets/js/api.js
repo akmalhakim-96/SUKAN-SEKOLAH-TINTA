@@ -103,7 +103,8 @@
       if (!rasmi && !a.dikunci) sementara++;
       var jadual = a.jenis === 'berpasukan' ? t.berpasukan : t.individu;
       a.keputusan.forEach(function (k) {
-        k.mata = a.jenis === 'perbarisan' ? (Number(k.markah) || 0) : (Number(jadual[k.kedudukan - 1]) || 0);
+        k.bonus = k.rekodBaru && !a.tanpaMata && a.jenis !== 'perbarisan' ? Number(t.bonusRekod) || 0 : 0;
+        k.mata = (a.jenis === 'perbarisan' ? (Number(k.markah) || 0) : (Number(jadual[k.kedudukan - 1]) || 0)) + k.bonus;
         if (rasmi) jumlah[k.rumah] = (jumlah[k.rumah] || 0) + k.mata;   // hanya keputusan RASMI dikira
       });
     });
@@ -156,8 +157,8 @@
     DEMO.acara.forEach(function (a) { if (a.status === 'berlangsung' && !a.mulaPada) a.mulaPada = new Date(Date.now() - 240000).toISOString(); });
     var acara = salin(DEMO.acara);
     acara.forEach(function (a) { if (DEMO.bracket && DEMO.bracket[a.no]) a.bracket = susunBracket(DEMO.bracket[a.no]); });
+    var rekod = tandaRekod(acara);   // sebelum kiraSemua: bonus pecah rekod
     var m = kiraSemua(acara, DEMO.tetapanMata);
-    var rekod = tandaRekod(acara);
     return {
       dikemaskini: new Date().toISOString(),
       info: Object.assign(salin(DEMO.info), { undian: undianInfoDemo() }),
@@ -169,10 +170,12 @@
       rekod: rekod
     };
   }
-  // ---- Rekod sekolah (sama seperti pecahRekod_/pemecahRekod_ dalam Kod.gs) ----
+  // ---- Rekod sekolah (sama seperti bandingRekod_/pemecahRekod_ dalam Kod.gs) ----
   function ukuran(s) {
     s = String(s == null ? '' : s).trim().replace(',', '.');
-    var m = s.match(/^(\d+):(\d+(?:\.\d+)?)/);
+    var m = s.match(/^(\d+)[:.](\d{1,2})[:.](\d+)/);
+    if (m) return Number(m[1]) * 60 + Number(m[2]) + Number('0.' + m[3]);
+    m = s.match(/^(\d+):(\d+(?:\.\d+)?)/);
     if (m) return Number(m[1]) * 60 + Number(m[2]);
     m = s.match(/\d+(?:\.\d+)?/);
     return m ? Number(m[0]) : NaN;
@@ -180,8 +183,9 @@
   function pecahRekod(baru, lama, arah) {
     var b = ukuran(baru), l = ukuran(lama);
     if (isNaN(b) || isNaN(l) || b <= 0) return false;
-    if (arah === 'TINGGI') { if (b < 10 && l >= 50) b *= 100; else if (l < 10 && b >= 50) l *= 100; return b > l + 1e-9; }
-    return b < l - 1e-9;
+    if (arah === 'TINGGI') { if (b < 10 && l >= 50) b *= 100; else if (l < 10 && b >= 50) l *= 100; }
+    var nisbah = arah === 'TINGGI' ? b / l : l / b;   // lebih 2 kali ganda = salah taip
+    return Math.abs(b - l) >= 1e-6 && nisbah > 1 && nisbah <= 2;
   }
   function tandaRekod(acara) {
     return (DEMO.rekod || []).map(function (x) {

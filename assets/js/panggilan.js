@@ -95,9 +95,43 @@
     if (baru.length) papar(baru, !paksa || baru.some(function (p) { return !o[p.kunci]; }));
   }
 
-  // No acara daripada pautan notifikasi (#sedia-12), kemudian bersihkan alamat
-  function noDariAlamat() {
-    var m = /#sedia-(\d+)/.exec(location.hash);
+  /* Popup TAHNIAH pecah rekod sekolah. senarai: [{ kunci, no, acara, sub, rumah, nama: [..], catatan, lama, bonus }].
+     Panggilan SILA BERSEDIA didahulukan: jika sedang dibuka, tahniah keluar selepas ia ditutup. */
+  var KUNCI_T = 'sukan_tahniah_v1', tungguT = null;
+  function tahniah(senarai, paksa) {
+    var o; try { o = JSON.parse(localStorage.getItem(KUNCI_T) || '{}') || {}; } catch (e) { o = {}; }
+    var baru = senarai.filter(function (p) { return !o[p.kunci] || String(p.no) === String(paksa); });
+    var d = document.getElementById('tahniah'), sedia = document.getElementById('panggilan');
+    if (!baru.length || (d && d.open)) return;
+    if (sedia && sedia.open) {
+      if (!tungguT) { tungguT = function () { tungguT = null; tahniah(senarai, paksa); }; sedia.addEventListener('close', tungguT, { once: true }); }
+      return;
+    }
+    if (!d) {
+      d = document.createElement('dialog');
+      d.id = 'tahniah'; d.className = 'panggil tahniah'; d.setAttribute('aria-labelledby', 'tahniah-tajuk');
+      document.body.appendChild(d);
+      d.addEventListener('click', function (e) { if (e.target.closest('[data-faham]') || e.target === d) d.close(); });
+    }
+    d.innerHTML = '<div class="panggil-kepala"><span class="tahniah-pingat" aria-hidden="true">🏅</span>' +
+      '<div><span class="panggil-label">Rekod baharu sekolah</span><h2 id="tahniah-tajuk">TAHNIAH!</h2></div></div>' +
+      baru.map(function (p) {
+        var h = S.rumah(p.rumah);
+        return '<section class="panggil-kad" style="' + S.hv(p.rumah) + '">' +
+          '<div class="panggil-acara"><span>Acara ' + esc(p.no) + '</span><strong>' + esc(p.acara) + '</strong><small>' + esc(p.sub) + '</small></div>' +
+          '<ul class="panggil-nama">' + p.nama.map(function (n) { return '<li>' + esc(n) + '</li>'; }).join('') + '</ul>' +
+          '<div class="tahniah-rekod"><b>' + esc(p.catatan) + '</b>' + (p.lama ? '<small>Rekod lama: <s>' + esc(p.lama) + '</s></small>' : '') + '</div>' +
+          '<div class="panggil-lapor"><img src="' + h.logo + '" alt=""><p><b>' + esc(h.permata) + '</b>' +
+          (p.bonus ? '<br><span>+' + esc(p.bonus) + ' mata bonus</span>' : '') + '</p></div></section>';
+      }).join('') + '<button type="button" class="btn btn-dark panggil-ok" data-faham>Terima kasih</button>';
+    if (d.showModal) d.showModal(); else d.setAttribute('open', '');
+    baru.forEach(function (p) { o[p.kunci] = Date.now(); });
+    try { localStorage.setItem(KUNCI_T, JSON.stringify(o)); } catch (e) { /* abaikan */ }
+  }
+
+  // No acara daripada pautan notifikasi (#sedia-12, #rekod-12), kemudian bersihkan alamat
+  function noDariAlamat(jenis) {
+    var m = new RegExp('#' + (jenis || 'sedia') + '-(\\d+)').exec(location.hash);
     if (!m) return null;
     try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* abaikan */ }
     return m[1];
@@ -110,5 +144,5 @@
     });
   }
 
-  window.Panggilan = { semak: semak, papar: papar, bunyi: bunyi, noDariAlamat: noDariAlamat, tutup: tutup };
+  window.Panggilan = { semak: semak, tahniah: tahniah, papar: papar, bunyi: bunyi, noDariAlamat: noDariAlamat, tutup: tutup };
 })();
