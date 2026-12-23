@@ -201,6 +201,29 @@
       '<a class="btn btn-wa" href="' + WA_URUS_SETIA + '" target="_blank" rel="noopener">💬 Hubungi urus setia (WhatsApp)</a></div>';
   }
 
+  // ---------- Guru rumah ini (ketua dahulu) & muat turun PDF ----------
+  function kadGuruRumah(id) {
+    var l = ((DATA.info || {}).guru || {})[id] || [], h = S.rumah(id);
+    return '<div class="card"><div class="card-head"><h2>Guru rumah ' + esc(h.warna) + '</h2>' + (l.length ? '<span class="updated">' + l.length + ' orang</span>' : '') + '</div>' +
+      (l.length ? S.guruSenarai(l, true) : '<p class="placeholder">Akan dikemas kini.</p>') + '</div>';
+  }
+  function kadPdf() {
+    return '<div class="card"><h2 class="mb-s">Muat turun senarai (PDF)</h2><div class="g-pdf">' +
+      '<button type="button" class="btn btn-ghost" data-pdf="murid">📄 Senarai murid rumah</button>' +
+      '<button type="button" class="btn btn-ghost" data-pdf="peserta">🏃 Senarai peserta sukan</button></div>' +
+      '<p id="g-pdf-mesej" class="note" role="status">Senarai murid disusun ikut kelas. Senarai peserta disusun ikut acara.</p></div>';
+  }
+  function muatPdf(b) {
+    var jenis = b.getAttribute('data-pdf'), m = $('#g-pdf-mesej');
+    if (jenis === 'peserta' && !guru.ahli.some(function (x) { return x.acara.length; })) {
+      m.textContent = 'Belum ada peserta didaftarkan. Daftar dalam Google Sheet rumah dahulu.'; return;
+    }
+    b.disabled = true; m.textContent = 'Menyediakan PDF…';
+    window.SenaraiPDF[jenis](guru.rumah, guru.ahli, DATA).then(function (f) { return window.Sijil.simpan(f.blob, f.nama); })
+      .then(function () { m.textContent = 'PDF siap.'; }, function (e) { m.textContent = 'PDF gagal: ' + e.message; })
+      .then(function () { b.disabled = false; });
+  }
+
   // ---------- Papan pemuka rumah ----------
   function renderGuru() {
     var id = guru.rumah, h = S.rumah(id), ahli = guru.ahli || [];
@@ -228,6 +251,7 @@
         ? '<a class="btn btn-dark g-sheet" href="' + esc(guru.sheetUrl) + '" target="_blank" rel="noopener">Buka Google Sheet rumah ' + h.warna + '</a>'
         : (API.demo ? '<button type="button" class="btn btn-dark g-sheet" disabled>Buka Google Sheet (mod contoh)</button>' : '')) +
       '<p class="note">Daftar atau tukar peserta dalam Google Sheet rumah ' + h.warna + '. Nama disemak secara automatik dan paparan ini dikemas kini.</p></div>';
+    html += kadGuruRumah(id) + kadPdf();
     html += kadInfoGuru(id, ahli, acaraKuota);
     html += '<div id="g-amaran"></div>';
 
@@ -286,6 +310,7 @@
       S.$$('[data-gf]').forEach(function (b) { b.setAttribute('aria-pressed', b === t); });
       renderAhli();
     } else if (t.id === 'g-lagi') { gHad += 50; renderAhli(); }
+    else if (t.hasAttribute('data-pdf')) muatPdf(t);
     else if (t.id === 'g-am-hidup') hidupAmGuru();
     else if (t.id === 'g-am-mati') matiAmGuru();
     else if (t.id === 'guru-keluar') {

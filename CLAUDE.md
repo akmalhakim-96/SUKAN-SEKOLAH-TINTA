@@ -123,6 +123,9 @@ token Telegram. Semua dalam Apps Script Script Properties. Data contoh mesti nam
   pakaian rumah), butang WhatsApp urus setia (wa.link/u0ponx). Tarikh tutup, masa berkumpul & pakaian ditetapkan di
   web admin › Tetapan › "Info untuk guru" (kod admin sahaja; disimpan tab INFO: TUTUP PENDAFTARAN, MASA BERKUMPUL, PAKAIAN <RUMAH>).
 
+- Web guru (permintaan Sir Akmal): kad "Guru rumah" (Ketua dahulu + tugas; dibaca live dari tab guru master list, JANGAN tulis nama dalam kod) dan
+  muat turun 2 PDF (assets/js/senarai-pdf.js, dijana dalam pelayar): senarai murid rumah ikut kelas, senarai peserta ikut acara. Rumah sendiri sahaja.
+
 - Sijil pencapaian tempat 1–4 (permintaan Sir Akmal): keputusan RASMI → sijil dijana sendiri (tab SIJIL, kod HS27/01…; berpasukan = setiap
   ahli yang Sah). Kelulusan dua peringkat di `/lulus`: Penyelaras Sukan dahulu, kemudian Principal; sijil & tandatangan hanya keluar selepas
   KEDUA-DUA lulus. Sir TIDAK meluluskan; Telegram hanya maklum status. Pelulus tetapkan password sendiri (hash dalam Script Properties)

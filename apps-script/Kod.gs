@@ -1033,7 +1033,7 @@ function awamJSON_() {
 // GURU RUMAH SUKAN (master list, tab "RUMAH SUKAN 2027") — awam, atas permintaan Sir Akmal
 // =====================================================================
 /**
- * Blok setiap rumah: sel bertulis BIRU/KUNING/MERAH/HIJAU, baris bawahnya tajuk NO | NAMA | JAWATAN,
+ * Blok setiap rumah: sel bertulis BIRU/KUNING/MERAH/HIJAU (boleh diikuti "(SAPPHIRE)" dll.), baris bawahnya tajuk NO | NAMA | JAWATAN,
  * kemudian senarai guru (berhenti pada baris kosong). Cari ikut tajuk, bukan kedudukan tetap.
  * Disimpan 10 minit dalam cache.
  */
@@ -1041,15 +1041,17 @@ const TAB_GURU_MASTER = 'RUMAH SUKAN 2027';
 /** Tab "RUMAH SUKAN 2027" dibaca sekali: guru setiap rumah + jawatankuasa. Cache 10 minit. */
 function masterGuru_() {
   const cache = CacheService.getScriptCache();
-  const c = cache.get('guru_v2');
+  const c = cache.get('guru_v3');
   if (c) return JSON.parse(c);
   const kosong = {}; RUMAH.forEach(h => { kosong[h] = []; });
   const id = prop_('MASTER_ID');
   if (!id) return { guru: kosong, ajk: [] };
-  const sh = SpreadsheetApp.openById(id).getSheetByName(TAB_GURU_MASTER);
+  const ss = SpreadsheetApp.openById(id);
+  // Nama tab boleh berubah sedikit (cth. "GURU RUMAH SUKAN 2027"): cari yang mengandungi nama ini
+  const sh = ss.getSheetByName(TAB_GURU_MASTER) || ss.getSheets().find(x => bersih_(x.getName()).indexOf(TAB_GURU_MASTER) >= 0);
   const v = sh ? sh.getDataRange().getDisplayValues() : [];
   const o = { guru: guruDariGrid_(v), ajk: ajkDariGrid_(v) };
-  cache.put('guru_v2', JSON.stringify(o), 600);
+  cache.put('guru_v3', JSON.stringify(o), 600);
   return o;
 }
 function guruRumah_() { return masterGuru_().guru; }
@@ -1079,26 +1081,53 @@ function ajkDariGrid_(v) {
   }
   return [];
 }
+/** Sel nama rumah: "BIRU" atau "BIRU (SAPPHIRE)" → 'BIRU'; selainnya ''. */
+function rumahDariSel_(x) {
+  const m = bersih_(x).match(/^([A-Z]+)(?: ?\(.*\))?$/);
+  return m && RUMAH.indexOf(m[1]) >= 0 ? m[1] : '';
+}
+/** Sel tugas (boleh beberapa baris, bernombor "1. …") → satu baris dipisah " / ". */
+function kemasTugas_(x) {
+  return String(x || '').split(/\n+/).map(t => t.replace(/^\s*\d+[.)]\s*/, '').replace(/\s+/g, ' ').trim()).filter(Boolean).join(' / ').slice(0, 200);
+}
 function guruDariGrid_(v) {
-  const o = {}; RUMAH.forEach(h => { o[h] = []; });
+  const o = {}, ketua = {}; RUMAH.forEach(h => { o[h] = []; });
   for (let i = 0; i < v.length - 1; i++) {
     for (let j = 0; j < v[i].length; j++) {
-      const h = bersih_(v[i][j]);
-      if (RUMAH.indexOf(h) < 0 || o[h].length) continue;
+      // Blok "KETUA RUMAH": tajuk RUMAH | KETUA, satu baris setiap rumah
+      if (bersih_(v[i][j]) === 'RUMAH' && bersih_(v[i][j + 1]) === 'KETUA') {
+        for (let k = i + 1; k < v.length && rumahDariSel_(v[k][j]); k++) {
+          ketua[rumahDariSel_(v[k][j])] = String(v[k][j + 1] || '').replace(/\s+/g, ' ').trim().slice(0, 60);
+        }
+        continue;
+      }
+      const h = rumahDariSel_(v[i][j]);
+      if (!h || o[h].length) continue;
       const tajuk = (v[i + 1] || []).map(bersih_);
       if (tajuk[j] !== 'NAMA') continue;
-      const jJ = tajuk.indexOf('JAWATAN', j);
+      const jJ = tajuk.findIndex((t, k) => k > j && k <= j + 2 && t.indexOf('JAWATAN') === 0);
       for (let k = i + 2; k < v.length; k++) {
         const nama = String(v[k][j] || '').replace(/\s+/g, ' ').trim();
         const no = String(v[k][j - 1] || '').trim();
         if (!nama && !no) break;
         if (!nama) continue;
-        if (RUMAH.indexOf(bersih_(nama)) >= 0 || bersih_(nama) === 'NAMA') break;
-        o[h].push({ nama: nama.slice(0, 60), jawatan: jJ > j ? String(v[k][jJ] || '').trim().slice(0, 40) : '' });
+        if (rumahDariSel_(nama) || bersih_(nama) === 'NAMA' || /^JUMLAH\b/.test(bersih_(nama))) break;
+        o[h].push({ nama: nama.slice(0, 60), jawatan: jJ > j ? kemasTugas_(v[k][jJ]) : '' });
         if (o[h].length >= 30) break;
       }
     }
   }
+  // Ketua rumah sentiasa di atas dan bertanda KETUA (daripada blok KETUA RUMAH; jika tiada, lajur JAWATAN)
+  RUMAH.forEach(h => {
+    const adalahKetua = g => /^KETUA(\s*\/|$)/i.test(g.jawatan);
+    if (ketua[h]) {
+      let g = o[h].find(x => sama_(x.nama, ketua[h]));
+      if (!g) { g = { nama: ketua[h], jawatan: '' }; o[h].push(g); }
+      o[h].forEach(x => { if (x !== g) x.jawatan = x.jawatan.replace(/^KETUA(\s*\/\s*|$)/i, ''); });
+      if (!adalahKetua(g)) g.jawatan = 'KETUA' + (g.jawatan ? ' / ' + g.jawatan : '');
+    }
+    o[h] = o[h].filter(adalahKetua).concat(o[h].filter(g => !adalahKetua(g)));
+  });
   return o;
 }
 

@@ -1448,6 +1448,14 @@ body.mod-tv .tv-br .br-m-k { font-size: .8rem; }
 .guru-senarai { list-style: none; margin: 0; padding: 0; font-size: 14px; line-height: 1.45; }
 .guru-jaw { font-size: 10px; font-weight: 800; padding: 1px 6px; border-radius: 999px; background: var(--h-main, #555); color: #fff; vertical-align: 1px; }
 .rd-fakta .guru-senarai { font-size: 15px; }
+.guru-tugas { font-size: 15px; }
+.guru-tugas li { padding: 9px 0; border-top: 1px solid var(--line); }
+.guru-tugas li:first-child { border-top: 0; }
+.guru-tugas .guru-nama { font-weight: 600; }
+.guru-tugas .ketua .guru-nama { font-family: var(--font-head); font-weight: 900; font-size: 19px; color: var(--brand-ink); }
+.guru-tugas .guru-jaw { background: var(--brand); color: var(--brand-fg); font-size: 11px; padding: 2px 9px; vertical-align: 2px; }
+.guru-tugas small { display: block; font-size: 13px; color: var(--muted); }
+.g-pdf { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; margin-bottom: 10px; }
 
 /* ===== Admin › Bracket ===== */
 .adm-br-pilih { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 14px; }
