@@ -147,7 +147,7 @@
       ketua: { BIRU: null, KUNING: null, MERAH: null, HIJAU: null },
       // Nama guru REKAAN (sebenar: master list, tab "RUMAH SUKAN 2027")
       guru: {
-        BIRU: [{ nama: 'CIKGU CONTOH BIRU', jawatan: 'KETUA' }, { nama: 'GURU REKAAN A', jawatan: '' }, { nama: 'GURU REKAAN B', jawatan: '' }],
+        BIRU: [{ nama: 'CIKGU CONTOH BIRU', jawatan: 'KETUA/LOGISTIK' }, { nama: 'GURU REKAAN A', jawatan: 'Hadiah & baju' }, { nama: 'GURU REKAAN B', jawatan: '' }],
         KUNING: [{ nama: 'CIKGU CONTOH KUNING', jawatan: 'KETUA' }, { nama: 'GURU REKAAN C', jawatan: '' }],
         MERAH: [{ nama: 'CIKGU CONTOH MERAH', jawatan: 'KETUA' }, { nama: 'GURU REKAAN D', jawatan: '' }, { nama: 'GURU REKAAN E / F', jawatan: '' }],
         HIJAU: [{ nama: 'CIKGU CONTOH HIJAU', jawatan: 'KETUA' }, { nama: 'GURU REKAAN G', jawatan: '' }]

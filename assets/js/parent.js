@@ -300,7 +300,7 @@
       '<div class="rd-stat"><div><strong>' + esc(baris.kedudukan) + '</strong><span>Kedudukan</span></div><div><strong>' + esc(baris.mata) + '</strong><span>Mata</span></div>' +
       '<div><strong>' + S.ikonPingat('emas') + pg.emas + '</strong><span>Emas</span></div><div><strong>' + S.ikonPingat('perak') + pg.perak + '</strong><span>Perak</span></div>' +
       '<div><strong>' + S.ikonPingat('gangsa') + pg.gangsa + '</strong><span>Gangsa</span></div></div>' +
-      '<dl class="facts rd-fakta">' + (i.guru && (i.guru[id] || []).length ? '<div><dt>Guru rumah</dt><dd>' + guruSenarai(i.guru[id]) + '</dd></div>'
+      '<dl class="facts rd-fakta">' + (i.guru && (i.guru[id] || []).length ? '<div><dt>Guru rumah</dt><dd>' + S.guruSenarai(i.guru[id]) + '</dd></div>'
         : (i.ketua && i.ketua[id] ? '<div><dt>Guru rumah</dt><dd>' + esc(i.ketua[id]) + '</dd></div>' : '')) +
       '<div><dt>Pakaian</dt><dd>' + (i.pakaian && i.pakaian[id] ? esc(i.pakaian[id]) : BELUM) + '</dd></div></dl>' +
       '<h3 class="rd-sub">Keputusan rumah ini</h3>' +
@@ -827,18 +827,13 @@
   }
 
   // ---------- Guru rumah sukan (dari master list) ----------
-  function guruSenarai(g) {
-    return '<ul class="guru-senarai">' + g.map(function (x) {
-      return '<li>' + esc(x.nama) + (x.jawatan ? ' <span class="guru-jaw">' + esc(x.jawatan) + '</span>' : '') + '</li>';
-    }).join('') + '</ul>';
-  }
   function guruRumahHTML(i) {
     var g = i.guru || {};
     if (!S.URUTAN_RUMAH.some(function (id) { return (g[id] || []).length; })) return '';
     return '<div class="card"><h2 class="mb">Guru rumah sukan</h2><div class="guru-grid">' + S.URUTAN_RUMAH.map(function (id) {
       var h = S.rumah(id), l = g[id] || [];
       return '<div class="guru-rumah" style="' + S.hv(id) + '"><div class="guru-kepala"><img src="' + h.logo + '" alt=""><div><strong>' + esc(h.permata) + '</strong><span>Rumah ' + esc(h.warna) + '</span></div></div>' +
-        (l.length ? guruSenarai(l) : '<p class="placeholder">Akan dikemas kini.</p>') + '</div>';
+        (l.length ? S.guruSenarai(l) : '<p class="placeholder">Akan dikemas kini.</p>') + '</div>';
     }).join('') + '</div></div>';
   }
 

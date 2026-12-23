@@ -343,7 +343,24 @@
       }).join('') + '</ul></div>';
   }
 
+  // ---------- Guru rumah sukan (master list, dibaca live) — ketua dahulu ----------
+  function pecahJawatan(x) {
+    var t = String((x && x.jawatan) || '').split(/\s*\/\s*/).filter(Boolean);
+    var k = /^KETUA$/i.test(t[0] || '');
+    return { ketua: k, tugas: k ? t.slice(1) : t };
+  }
+  /* tugas = true: papar juga tugas jawatankuasa setiap guru (web guru) */
+  function guruSenarai(g, tugas) {
+    return '<ul class="guru-senarai' + (tugas ? ' guru-tugas' : '') + '">' + g.map(function (x) {
+      var j = pecahJawatan(x);
+      return '<li' + (j.ketua ? ' class="ketua"' : '') + '><span class="guru-nama" data-asal>' + esc(x.nama) + '</span>' +
+        (j.ketua ? ' <span class="guru-jaw">KETUA</span>' : '') +
+        (tugas && j.tugas.length ? '<small data-asal>' + esc(j.tugas.join(' · ')) + '</small>' : '') + '</li>';
+    }).join('') + '</ul>';
+  }
+
   window.Sukan = {
+    guruSenarai: guruSenarai, pecahJawatan: pecahJawatan,
     ajkHTML: ajkHTML, KHAS: KHAS, undianKhasHTML: undianKhasHTML,
     rekodBaruHTML: rekodBaruHTML, notaRekodHTML: notaRekodHTML, adaRekodBaru: adaRekodBaru, rumahRekod: rumahRekod,
     bracketHTML: bracketHTML, menangBr: menangBr,

@@ -238,7 +238,8 @@ admin (Ringkasan) dalam masa 10 minit selepas Sheet dikemas kini.
 
 ## Guru rumah sukan
 
-Dibaca terus dari master list, tab **RUMAH SUKAN 2027** (blok BIRU / MERAH / HIJAU / KUNING dengan tajuk NO · NAMA · JAWATAN).
+Dibaca terus dari master list, tab yang namanya mengandungi **RUMAH SUKAN 2027** (blok BIRU / MERAH / HIJAU / KUNING dengan tajuk NO · NAMA · JAWATAN).
+Ketua diambil dari blok **RUMAH | KETUA**; jika tiada, dari JAWATAN yang bermula `KETUA`. Web guru papar guru rumah sendiri berserta tugas.
 Dipapar kepada umum di tab **Info** dan dalam butiran setiap rumah. Tambah/buang guru di Sheet itu; web dikemas kini dalam 10 minit.
 Blok COMMITTEE tidak dipapar.
 

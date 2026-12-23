@@ -147,6 +147,9 @@
     'Markah rumah': 'House points', 'Peringatan hari sukan': 'Sports day reminders', 'Masa berkumpul': 'Assembly time', 'Selepas cabutan': 'After the draw', '💬 Hubungi urus setia (WhatsApp)': '💬 Contact the secretariat (WhatsApp)',
     'Ahli': 'Members', 'Belum ada acara': 'No event yet', 'Acara cukup kuota': 'Events with enough athletes', 'Setiap murid': 'Every student', 'wajib masuk sekurang-kurangnya 1 acara': 'must join at least 1 event', '. Semua ahli sudah ada acara.': '. All members have an event.',
     'dalam Google Sheet perlu disemak. Lihat lajur STATUS (kuning atau merah).': 'in the Google Sheet need checking. See the STATUS column (yellow or red).', 'Buka Google Sheet (mod contoh)': 'Open Google Sheet (demo mode)', 'Ahli rumah': 'House members', 'Tapis ahli': 'Filter members', 'Cari ahli': 'Search members', 'Cari nama atau kelas': 'Search name or class',
+    'Muat turun senarai (PDF)': 'Download lists (PDF)', '📄 Senarai murid rumah': '📄 House student list', '🏃 Senarai peserta sukan': '🏃 Sports athlete list', 'Senarai murid disusun ikut kelas. Senarai peserta disusun ikut acara.': 'The student list is sorted by class. The athlete list is sorted by event.',
+    'Belum ada peserta didaftarkan. Daftar dalam Google Sheet rumah dahulu.': 'No athletes registered yet. Register them in the house Google Sheet first.', 'PDF siap.': 'PDF ready.', 'KETUA': 'HEAD',
+    'Senarai murid rumah sukan': 'Sports house student list', 'Senarai peserta sukan': 'Sports athlete list', 'Ketua rumah': 'House head', 'Kat.': 'Cat.', 'L/P': 'M/F', 'Bil.': 'No.', 'Tiada peserta lagi': 'No athletes yet',
     'Acara & kuota': 'Events & quota', 'Tiada acara': 'No event', 'Semua ahli sudah masuk sekurang-kurangnya satu acara.': 'All members have joined at least one event.', 'Tiada nama.': 'No names.',
 
     // ---------- Admin: umum & ringkasan ----------
@@ -268,6 +271,7 @@
     ['Kumpul peserta: (.+)', 'Gather athletes: {1}'], ['(.+), sila lapor di khemah (\\w+) \\(Rumah ' + W + '\\) sekarang\\. (.+)', '$1, please report to the $2 tent ({3} House) now. {4}'], ['(.+), sila lapor di khemah rumah masing-masing sekarang\\. (.+)', '$1, please report to your house tent now. {2}'],
     ['Rumah ' + W + ' · (\\d+) peserta: (.+)\\. Hantar ke khemah (\\w+) sekarang\\. (.+)', '{1} House · $2 athlete{s2}: $3. Send them to the $4 tent now. {5}'], ['Jika telefon berbunyi, amaran sudah sedia untuk (.+?)\\.( Tiada tindakan lain diperlukan\\.)?', 'If your phone made a sound, alerts are ready for $1. Nothing else to do.'],
     // Guru
+    ['Guru rumah ' + W, '{1} House teachers'], ['(\\d+) murid', '$1 student{s1}'], ['(\\d+) penyertaan', 'Entries: $1'], ['Dicetak (.+)', 'Printed {1}'], ['Muka (\\d+) / (\\d+)', 'Page $1 / $2'],
     ['Guru Rumah ' + W, '{1} House'], ['Guru (SAPPHIRE|TOPAZ|RUBY|EMERALD)', '$1 Teachers'], ['Guru Rumah', 'House Teachers'], ['Kumpulkan peserta rumah ' + W + ' di khemah sekarang\\.', 'Gather the {1} House athletes at the tent now.'], ['Tiada peserta rumah ' + W, 'No {1} House athletes'], ['✓ Amaran hidup untuk Rumah ' + W, '✓ Alerts on for {1} House'],
     ['Telefon anda berbunyi bila peserta Rumah ' + W + ' .+', 'Your phone alerts you when {1} House athletes are called, even when the website is closed.'], ['Siap! Telefon ini akan berbunyi bila peserta Rumah ' + W + ' dipanggil\\.', 'Done! This phone will alert you when {1} House athletes are called.'],
     ['(\\d+) acara belum cukup kuota', '$1 event{s1} short of athletes'], ['\\+(\\d+) lagi dalam senarai .+', '+$1 more in the "Events & quota" list below'], ['\\. (\\d+) murid belum ada acara: .+', '. $1 student{s1} without an event: see the "No event yet" list below.'], ['Buka Google Sheet rumah ' + W, 'Open the {1} House Google Sheet'],
@@ -289,7 +293,7 @@
   ].map(function (c) { return [new RegExp('^' + c[0] + '$'), c[1]]; });
 
   // Teks yang ditaip orang: jangan terjemah
-  var LANGKAU = 'script,style,code,textarea,[data-asal],[data-bahasa],.sl-tajuk strong,.sl-oleh,.gl-item span,.adm-gl-item figcaption b,.ajk li,.guru-jaw,.kid-name,.mem strong,.nm-pick,.panggil-nama,.penaja,.bullets,.sj-sebab b';
+  var LANGKAU = 'script,style,code,textarea,[data-asal],[data-bahasa],.sl-tajuk strong,.sl-oleh,.gl-item span,.adm-gl-item figcaption b,.ajk li,.kid-name,.mem strong,.nm-pick,.panggil-nama,.penaja,.bullets,.sj-sebab b';
   var HARI = { Ahad: 'Sunday', Isnin: 'Monday', Selasa: 'Tuesday', Rabu: 'Wednesday', Khamis: 'Thursday', Jumaat: 'Friday', Sabtu: 'Saturday', Aha: 'Sun', Isn: 'Mon', Sel: 'Tue', Rab: 'Wed', Kha: 'Thu', Jum: 'Fri', Sab: 'Sat' };
   var BULAN = { Januari: 'January', Februari: 'February', Mac: 'March', Mei: 'May', Jun: 'June', Julai: 'July', Ogos: 'August', Oktober: 'October', Disember: 'December', Ogo: 'Aug', Okt: 'Oct', Dis: 'Dec' };
   var RE_HARI = new RegExp('(^|[^A-Za-z])(' + Object.keys(HARI).join('|') + '), (?=\\d)', 'g');
