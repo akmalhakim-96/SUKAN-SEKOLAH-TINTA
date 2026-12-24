@@ -22,7 +22,7 @@
   // Undian bracket mesyuarat: Penyelaras Sukan sahaja (password undian, disimpan dalam sesi tab ini)
   var UD = null, udKod = '', udSibuk = false, udUbah = false, udMemuat = false, udDraf = { no: null, r: [] };
   try { udKod = sessionStorage.getItem('sukan_undian') || ''; } catch (e) { udKod = ''; }
-  var brNo = null, brDraf = null, brEdit = {}, brGod = '', brTimer = null, brSimpan = '';
+  var brNo = null, brDraf = null, brEdit = {}, brGod = '', brTimer = {}, brSimpan = '';
   var GALERI_ADM = null, galeriMuat = false, galeriHad = 60, buangTunggu = '';
 
   // ---------- Pembantu ----------
@@ -127,7 +127,7 @@
     udMemuat = true;
     API.undian(kod, udKod, { tindakan: 'masuk' }).then(function (r) { UD = r; }).catch(function (e) {
       udKod = ''; UD = null; try { sessionStorage.removeItem('sukan_undian'); } catch (x) { /* abaikan */ }
-      setFlash('ralat', e.message);
+      setFlash('bad', e.message);
     }).then(function () { udMemuat = false; if (tab === 'undian') render(); });
   }
   function udHantar(o, selepas) {
@@ -136,7 +136,7 @@
     API.undian(kod, udKod, o).then(function (r) {
       UD = r;
       return (r.mesej && /Bracket disimpan/.test(r.mesej)) || o.tindakan === 'batal' || o.tindakan === 'khas' ? muat() : null;
-    }).then(function () { if (selepas) selepas(); }).catch(function (e) { setFlash('ralat', e.message); })
+    }).then(function () { if (selepas) selepas(); }).catch(function (e) { setFlash('bad', e.message); })
       .then(function () { udSibuk = false; render(); });
   }
   function viewUndian() {
@@ -314,7 +314,7 @@
   function udKlik(t) {
     if (t.hasAttribute('data-ud-masuk')) {
       var v = ($('#ud-kod') || {}).value || '';
-      if (!v.trim()) { setFlash('ralat', 'Masukkan password undian.'); render(); return true; }
+      if (!v.trim()) { setFlash('bad', 'Masukkan password undian.'); render(); return true; }
       udKod = v.trim(); UD = null;
       try { sessionStorage.setItem('sukan_undian', udKod); } catch (e) { /* abaikan */ }
       render(); return true;
@@ -418,16 +418,20 @@
       (m.status === 'live' ? '<button type="button" class="btn btn-dark btn-sm" data-br-status="' + id + '|tamat">Tamat perlawanan</button>' : '') +
       (m.status === 'tamat' ? '<button type="button" class="btn btn-ghost btn-sm" data-br-status="' + id + '|live">Buka semula</button>' : '') + '</div></div>';
   }
+  // Satu simpanan pada satu masa. Skor yang ditekan semasa simpanan masih berjalan kekal dan dihantar selepas itu.
+  var brGilir = Promise.resolve();
   function brHantar(no, kodM, status) {
-    var a = cariAcara(no), m = a.bracket.perlawanan.filter(function (x) { return x.kod === kodM; })[0], v = brNilai(a, m);
-    clearTimeout(brTimer);
+    clearTimeout(brTimer[no + kodM]); delete brTimer[no + kodM];
     brSimpan = 'Menyimpan…'; var el = $('#br-simpan'); if (el) el.textContent = brSimpan;
-    return API.bracket(kod, { no: no, tindakan: 'skor', perlawanan: kodM, skorA: v.skorA, skorB: v.skorB, status: status || m.status,
-      catatan: v.catatan, pemenang: v.pemenang, godMaster: brGod }).then(function (r) {
-      delete brEdit[no + kodM];
-      brSimpan = 'Disimpan ✓ ' + new Date().toLocaleTimeString('ms-MY', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-      if (r.keputusanDihantar) setFlash('ok', r.mesej);
-      return muat().then(function () { if (!document.activeElement || !document.activeElement.hasAttribute('data-br-catatan')) render(); });
+    return brGilir = brGilir.then(function () {
+      var a = cariAcara(no), m = a.bracket.perlawanan.filter(function (x) { return x.kod === kodM; })[0], v = brNilai(a, m), hantar = JSON.stringify(v);
+      return API.bracket(kod, { no: no, tindakan: 'skor', perlawanan: kodM, skorA: v.skorA, skorB: v.skorB, status: status || (m.status === 'akan' ? 'live' : m.status),
+        catatan: v.catatan, pemenang: v.pemenang, godMaster: brGod }).then(function (r) {
+        if (JSON.stringify(brEdit[no + kodM]) === hantar) delete brEdit[no + kodM];
+        brSimpan = 'Disimpan ✓ ' + new Date().toLocaleTimeString('ms-MY', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        if (r.keputusanDihantar) setFlash('ok', r.mesej);
+        return muat().then(function () { if (!document.activeElement || !document.activeElement.hasAttribute('data-br-catatan')) render(); });
+      });
     }).catch(function (er) { brSimpan = ''; setFlash('bad', er.message); render(); });
   }
   function brKlik(t) {
@@ -437,8 +441,8 @@
       var v = brEdit[no + km] = brNilai(a, m);
       v[k] = Math.max(0, Number(v[k]) + d);
       t.parentNode.querySelector('output').textContent = v[k];
-      clearTimeout(brTimer);
-      brTimer = setTimeout(function () { brHantar(no, km, m.status === 'akan' ? 'live' : m.status); }, 700);
+      clearTimeout(brTimer[no + km]);   // satu pemasa setiap perlawanan: SF1 dan SF2 boleh ditekan serentak
+      brTimer[no + km] = setTimeout(function () { brHantar(no, km); }, 700);
       return true;
     }
     if (t.hasAttribute('data-br-status')) {
@@ -1142,12 +1146,12 @@
     if (el.hasAttribute('data-br-catatan')) {
       var p = el.getAttribute('data-br-catatan').split('|'), a = cariAcara(p[0]), m = a.bracket.perlawanan.filter(function (x) { return x.kod === p[1]; })[0];
       (brEdit[p[0] + p[1]] = brNilai(a, m)).catatan = el.value;
-      clearTimeout(brTimer);
-      brTimer = setTimeout(function () { if (m.status !== 'akan') brHantar(p[0], p[1]); }, 1500);
+      clearTimeout(brTimer[p[0] + p[1]]);
+      brTimer[p[0] + p[1]] = setTimeout(function () { if (m.status !== 'akan') brHantar(p[0], p[1]); }, 1500);
     }
   });
   document.addEventListener('change', function (e) {
-    if (e.target.hasAttribute('data-br-acara')) { brNo = e.target.value || null; brDraf = null; brEdit = {}; brGodPaksa = false; render(); return; }
+    if (e.target.hasAttribute('data-br-acara')) { brNo = e.target.value || null; brDraf = null; Object.keys(brEdit).forEach(function (k) { if (!brTimer[k]) delete brEdit[k]; }); brGodPaksa = false; render(); return; }
     if (e.target.hasAttribute('data-br-draf')) { brDraf[+e.target.getAttribute('data-br-draf')] = e.target.value; return; }
     var el = e.target;
     if (edit && el.tagName === 'SELECT' && el.hasAttribute('data-fld')) edit.baris[+el.getAttribute('data-pos')].nama = el.value;

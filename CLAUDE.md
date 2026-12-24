@@ -21,18 +21,19 @@ token Telegram. Semua dalam Apps Script Script Properties. Data contoh mesti nam
   lebih mudah dan guru boleh nampak). Web guru hanya untuk MELIHAT (belum ada acara, kuota, mata).
   Jangan tukar kepada pendaftaran melalui web.
 - God Master diperlukan untuk: ubah nilai mata, pinda keputusan, markah perbarisan, padam/reset.
-  Reset data ujian: menu Sheet Admin › Hari Sukan › Reset data ujian (resetUjian; God Master).
+  Reset data ujian: menu Sheet Admin › Hari Sukan › Reset data ujian (resetUjian; God Master); skor bracket dikosongkan, hasil undian kekal.
 - Master list (Sheet "RUMAH SUKAN 2027", tab SEMUA MURID) dibaca live. Sir Akmal akan kemas kini
   kelas/kategori di situ; cari lajur ikut tajuk (bermula "KELAS", "RUMAH 2027"), bukan ikut kedudukan.
 - Kategori: LT, A (Y1-2), B (Y3-4), C (Y5-6), D (Menengah).
-- Mata: individu 10/7/5/3, berpasukan 20/14/10/6, perbarisan markah penuh 200 masuk terus.
+- Mata (ditetapkan Sir Akmal dalam web admin, 24 Dis 2026): individu DAN berpasukan 40/30/20/10, perbarisan markah penuh 200 masuk terus,
+  bonus pecah rekod 10. Sumber sebenar ialah tab TETAPAN; jangan tulis nilai mata tetap dalam kod.
 - Keputusan: admin hantar → SEMENTARA → Telegram Sir Akmal (Lulus/Gagal) → auto RASMI 30 minit.
   Gagal → DITOLAK, tidak dikira. Admin betulkan dan HANTAR SEMULA tanpa God Master → SEMENTARA
   semula → Telegram Sir Lulus/Gagal (keputusan Sir Akmal). Pinda keputusan RASMI/SEMENTARA tetap perlu God Master.
 - Ibu bapa & guru hanya nampak keputusan dan mata RASMI. Admin nampak semua (SEMENTARA & DITOLAK).
 - God Master dipegang Sir Akmal seorang sahaja (nilai hanya dalam Script Properties GOD_MASTER).
-- Had MAKSIMUM acara setiap murid = 3 (keputusan Sir Akmal, 22 Dis 2026; individu & berpasukan dikira, 8x50m ibu bapa/guru tidak).
-  Diubah di web admin › Tetapan (TETAPAN "HAD ACARA SETIAP MURID", 0 = tiada had). Acara ke-4 DITOLAK automatik (STATUS merah,
+- Had MAKSIMUM acara setiap murid = 4 (ditukar Sir Akmal di Tetapan, 24 Dis 2026; asalnya 3; individu & berpasukan dikira, 8x50m ibu bapa/guru tidak).
+  Diubah di web admin › Tetapan (TETAPAN "HAD ACARA SETIAP MURID", 0 = tiada had). Acara yang melebihi had DITOLAK automatik (STATUS merah,
   tidak dikira, nama tidak dipadam); yang diterima dahulu kekal. Setiap murid WAJIB minimum 1 acara;
   ingatkan guru (PANDUAN Sheet rumah, web guru, laporan Telegram).
 - Tema 4 Jewels: Biru SAPPHIRE, Kuning TOPAZ, Merah RUBY, Hijau EMERALD (warna dalam common.js).
@@ -45,8 +46,11 @@ token Telegram. Semua dalam Apps Script Script Properties. Data contoh mesti nam
   seterusnya dalam jadual (ikut masa, hari sama) terus jadi "bersedia" + amaran ibu bapa & guru.
   Bilangan: TETAPAN "AUTO SEDIA (ACARA)" (lalai 1; 0 = tutup). Butang Sedia kekal untuk panggil awal manual.
 - Jadual ikut TARIKH + MASA (lajur TARIKH & MASA SENARAI ACARA; tarikh kosong = hari sukan utama, info TARIKH).
+  Sheet Admin berlokasi US: sel "04/02/2027" boleh bertukar jadi tarikh 2 April. tarikhDari_ membaca paparan sel sebagai hari/bulan/tahun;
+  catatan (skor "4-3", masa "1:11") ditulis sebagai teks biasa supaya tidak jadi tarikh.
   Jadual dikumpul ikut hari (pra-acara / hari sukan). Status BERLANGSUNG TIDAK ikut jam (keputusan Sir Akmal):
   hanya bila admin tekan Mula / Telegram /mula / bracket LIVE.
+  Mula satu acara menamatkan acara lain yang berlangsung, KECUALI bracket yang masih LIVE (beberapa gelanggang serentak).
 - Status acara "bersedia": admin tekan Sedia → kad kuning "Sila bersedia" di semua paparan.
   Sir juga boleh guna Telegram `/sedia 12` dan `/mula 12` (laluan sama, amaran ibu bapa ikut dihantar).
 - Telegram (pilihan C Sir Akmal): bot dalam GROUP urus setia. Semua ahli nampak mesej; Lulus/Gagal

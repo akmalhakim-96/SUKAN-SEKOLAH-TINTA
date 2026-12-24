@@ -134,6 +134,9 @@ function masaDari_(s) {
 /** Tarikh acara (lajur TARIKH) → 'yyyy-MM-dd'. Terima sel tarikh, 13/3/2027, 2027-03-13 atau "13 Mac 2027". */
 const BULAN_MS = { JAN: 1, FEB: 2, MAC: 3, MAR: 3, APR: 4, MEI: 5, MAY: 5, JUN: 6, JUL: 7, OGO: 8, AUG: 8, SEP: 9, OKT: 10, OCT: 10, NOV: 11, DIS: 12, DEC: 12 };
 function tarikhDari_(raw, papar) {
+  // Sheet berlokasi US menukar "04/02/2027" kepada 2 April. Ikut apa yang tertulis pada sel (hari/bulan/tahun).
+  const dmy = String(papar || '').trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  if (dmy && Number(dmy[1]) <= 31 && Number(dmy[2]) <= 12) return dmy[3] + '-' + dua_(Number(dmy[2])) + '-' + dua_(Number(dmy[1]));
   if (raw instanceof Date && !isNaN(raw)) return Utilities.formatDate(raw, admin_().getSpreadsheetTimeZone(), 'yyyy-MM-dd');
   const t = String(papar || raw || '').trim().toUpperCase();
   let m = t.match(/(\d{4})-(\d{1,2})-(\d{1,2})/);
@@ -282,6 +285,7 @@ function tulisKeputusan_(list) {
   const n = list.length;
   if (n + 1 > sh.getMaxRows()) sh.insertRowsAfter(sh.getMaxRows(), n + 1 - sh.getMaxRows());
   sh.getRange(2, 1, n, 1).setValues(list.map(k => [k.no]));
+  sh.getRange(2, 5, n, 2).setNumberFormat('@');   // teks biasa: "4-3" atau "1:11" tidak ditukar Sheet menjadi tarikh/masa
   sh.getRange(2, 3, n, 5).setValues(list.map(k => [k.kedudukan, k.rumah, k.nama || '', k.catatan || '',
     (k.markah === '' || k.markah == null) ? '' : k.markah]));
   sh.getRange(2, 10, n, 5).setValues(list.map(k => [k.status, k.dikunci ? true : '', k.dihantar || '', k.disahkan || '', k.oleh || '']));
@@ -1205,6 +1209,7 @@ function bacaBracket_() {
 }
 function tulisBaris_(sh, no, k, m) {
   const nilai = [[no, k, m.a || '', m.b || '', m.skorA === '' ? '' : m.skorA, m.skorB === '' ? '' : m.skorB, m.status || 'akan', m.pemenang || '', m.catatan || '', new Date()]];
+  sh.getRange(2, 9, sh.getMaxRows() - 1, 1).setNumberFormat('@');   // catatan "4-3" kekal teks, bukan tarikh
   if (m.baris) sh.getRange(m.baris, 1, 1, 10).setValues(nilai);
   else sh.appendRow(nilai[0]);
 }
@@ -1485,7 +1490,7 @@ function info_() {
     const pautan = /^https:\/\//i.test(val) ? val : null;
     if (k === 'TARIKH') {
       info.tarikh = val;
-      if (r[1] instanceof Date) info.tarikhISO = Utilities.formatDate(r[1], admin_().getSpreadsheetTimeZone(), 'yyyy-MM-dd');
+      info.tarikhISO = tarikhDari_(r[1], d[i][1]) || null;   // teks "27 Mac 2027" pun dibaca (kiraan hari di web)
     }
     else if (k === 'INFOPACK') info.infopack = pautan;
     else if (k === 'GALERI') info.galeri = pautan;
@@ -1806,7 +1811,9 @@ function tukarStatus_(no, status, siapa) {
   if (status === 'berlangsung') {
     const ada = {};
     bacaKeputusan_().forEach(k => { ada[k.no] = 1; });
-    acara.forEach(x => { if (x.status === 'berlangsung' && x.no !== a.no) sh.getRange(x.baris, 10).setValue(ada[x.no] ? 'selesai' : 'akan'); });
+    // Acara bracket yang masih LIVE di gelanggang lain kekal berlangsung (29 Jan: 3 gelanggang serentak)
+    const br = bacaBracket_(), live = no => !!br[no] && br[no].perlawanan.some(m => m.status === 'live');
+    acara.forEach(x => { if (x.status === 'berlangsung' && x.no !== a.no && !live(x.no)) sh.getRange(x.baris, 10).setValue(ada[x.no] ? 'selesai' : 'akan'); });
   }
   sh.getRange(a.baris, 10).setValue(status);
   // Masa mula sebenar acara (jam detik di paparan TV): disimpan bila acara mula berlangsung
@@ -2122,7 +2129,7 @@ function putuskan_(no, tindakan, cap) {
   log_('SIR AKMAL (Telegram)', tindakan === 'LULUS' ? 'Lulus keputusan' : 'Gagal keputusan', nama);
   return tindakan === 'LULUS'
     ? { pendek: 'Lulus. Keputusan RASMI.', teks: '<b>LULUS</b> · ' + esc_(nama) + '\nKeputusan kini RASMI (' + jam_(kini) + ').' }
-    : { pendek: 'Gagal. Keputusan dikunci.', teks: '<b>GAGAL</b> · ' + esc_(nama) + '\nKeputusan dikunci. Admin perlu semak semula dan pinda dengan password God Master.' };
+    : { pendek: 'Gagal. Keputusan ditolak.', teks: '<b>GAGAL</b> · ' + esc_(nama) + '\nKeputusan tidak dikira. Admin boleh betulkan dan hantar semula di web admin (tanpa God Master).' };
 }
 
 /** Keputusan SEMENTARA yang tidak ditolak menjadi RASMI selepas AUTO RASMI (MINIT). Dipanggil dalam kunci. */
@@ -2396,8 +2403,8 @@ function resetUjian() {
   let ui;
   try { ui = SpreadsheetApp.getUi(); } catch (e) { throw new Error('Jalankan dari Sheet Admin: menu Hari Sukan › Reset data ujian.'); }
   const jwp = ui.prompt('Reset data ujian',
-    'Semua KEPUTUSAN, SIJIL (termasuk folder kelas dalam Drive), markah perbarisan dan status acara akan dikosongkan (mata semua rumah kembali 0).\n' +
-    'Senarai acara, penyertaan murid dan tetapan TIDAK disentuh.\n\nMasukkan password God Master:', ui.ButtonSet.OK_CANCEL);
+    'Semua KEPUTUSAN, SIJIL (termasuk folder kelas dalam Drive), markah perbarisan, skor bracket dan status acara akan dikosongkan (mata semua rumah kembali 0).\n' +
+    'Senarai acara, penyertaan murid, hasil undian dan tetapan TIDAK disentuh.\n\nMasukkan password God Master:', ui.ButtonSet.OK_CANCEL);
   if (jwp.getSelectedButton() !== ui.Button.OK) return;
   try { semakGod_(jwp.getResponseText()); } catch (e) { ui.alert(e.message); return; }
   const buangGambar = prop_('GALERI_FOLDER') && ui.alert('Gambar ibu bapa',
@@ -2420,6 +2427,12 @@ function resetUjian() {
         pr.deleteProperty(k);
       }
     });
+    // Bracket: skor ujian dikosongkan, hasil undian (rumah di separuh akhir) kekal
+    const kosong = { skorA: '', skorB: '', status: 'akan', pemenang: '', catatan: '' }, br = bacaBracketMentah_(), shB = admin_().getSheetByName(TAB_BRACKET);
+    Object.keys(br).forEach(no => Object.keys(br[no]).forEach(k => {
+      const m = br[no][k];
+      if (m.status !== 'akan' || m.catatan) tulisBaris_(shB, Number(no), k, Object.assign({}, m, kosong));
+    }));
     buangProp_('ADA_SEMENTARA'); buangProp_('REKOD_NOTIS');
     const shJ = admin_().getSheetByName(TAB_SIJIL);   // sijil ujian (nombor kembali HS27/01)
     if (shJ && shJ.getLastRow() > 1) shJ.getRange(2, 1, shJ.getLastRow() - 1, LAJUR_SIJIL.length).clearContent();
