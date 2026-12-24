@@ -139,6 +139,7 @@ guru hanya boleh membukanya jika Sir Akmal sudah berkongsi Sheet itu dengan mere
 | `padamKeputusan` | `no`, `godMaster` | Perlu `godMaster`. Buang semua baris keputusan acara itu, status kembali `akan`, mata dikira semula; Telegram dimaklumkan |
 | `perbarisan` | `godMaster`, `markah{BIRU..}` | Perlu `godMaster` |
 | `kodLihat` | — | `{ "password": { "BIRU": "…", … } }` password 4 rumah sahaja (bukan undian/admin/God Master); dicatat dalam LOG |
+| `kodEmel` | `rumah`, `emel` | Emel password rumah itu (dibaca di pelayan) kepada satu alamat; had 30 setiap 10 minit; dicatat dalam LOG |
 | `tetapanMata` | `godMaster`, `tetapan{}` | Perlu `godMaster`; kira semula semua |
 
 `data` dalam jawapan `admin` sama seperti `awam` tetapi termasuk keputusan SEMENTARA (`status_keputusan:
