@@ -83,13 +83,14 @@
       html = '<div class="card live"><span class="live-label">' + (pertama ? 'Belum bermula · Acara pertama' : 'Rehat · Acara seterusnya') + '</span>' +
         '<p class="live-now">' + esc(namaPendek(next[0])) + '</p>' +
         (katPenuh(next[0]) ? '<p class="live-sub">' + esc(katPenuh(next[0])) + '</p>' : '') +
+        (S.tempatAcara(next[0]) ? '<p class="live-tempat">📍 ' + esc(S.tempatAcara(next[0])) + '</p>' : '') +
         (bila0 ? '<span class="live-bila">' + esc(bila0) + '</span>' : '');
       next = next.slice(1);
     }
     if (next.length) {
       html += '<div class="live-next"><span class="live-next-label">Seterusnya</span><ul>' + next.map(function (a) {
         var t = (hari0 !== undefined && S.hariAcara(a) === hari0 && a.masa) ? S.masaPapar(a.masa) : bilaAcara(a);
-        return '<li><time>' + (t ? esc(t) : 'Acara ' + a.no) + '</time><span>' + esc(namaPendek(a)) + (katPenuh(a) ? '<small>' + esc(katPenuh(a)) + '</small>' : '') + '</span></li>';
+        return '<li><time>' + (t ? esc(t) : 'Acara ' + a.no) + '</time><span>' + esc(namaPendek(a)) + ((katPenuh(a) || S.tempatAcara(a)) ? '<small>' + esc([katPenuh(a), S.tempatAcara(a) ? '📍 ' + S.tempatAcara(a) : ''].filter(Boolean).join(' · ')) + '</small>' : '') + '</span></li>';
       }).join('') + '</ul></div>';
     }
     return html + '</div>' + kadSedia(list);
