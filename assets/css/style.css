@@ -2461,7 +2461,7 @@ body.mod-tv .tv-br .br-p b { font-size: clamp(12px, 8cqi, 1.15rem); }
   .br-p { gap: 4px; padding: 5px 3px; }
   .br-logo { width: 16px; height: 16px; }
 }
-.live-next time { min-width: 80px; white-space: nowrap; }
+.live-next time { min-width: 80px; white-space: nowrap; flex: none; }
 
 @media (max-width: 430px) {
   /* Kepala selepas log masuk: ada butang bahasa + Log keluar, jadi baris kecil disorok */
