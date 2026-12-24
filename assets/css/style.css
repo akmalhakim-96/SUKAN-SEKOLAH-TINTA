@@ -253,6 +253,7 @@ img { display: block; }
 @media (prefers-reduced-motion: reduce) { .dot { animation: none !important; } }
 .live-now { font-family: var(--font-head); font-weight: 900; font-size: 28px; margin: 8px 0 2px; color: #fff; }
 .live-sub { font-size: 14px; color: #C8D3EE; }
+.live-tempat { font-size: 14px; color: #fff; font-weight: 600; margin: 4px 0 0; }
 .live-bila { display: inline-block; margin-top: 8px; padding: 5px 14px; border-radius: 999px; background: #FFD83D; color: #2A2000; font-weight: 800; font-size: 14px; font-variant-numeric: tabular-nums; }
 .live-next { margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,.15); }
 .live-next-label { font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: #FFD83D; }

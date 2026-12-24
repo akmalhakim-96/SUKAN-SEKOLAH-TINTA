@@ -149,8 +149,12 @@ function senaraiAcara_() {
   const sh = tab_(TAB.SENARAI);
   const n = sh.getLastRow() - 1;
   if (n < 1) return [];
-  const rg = sh.getRange(2, 1, n, 11);
+  const lebar = Math.max(11, sh.getLastColumn());
+  const rg = sh.getRange(2, 1, n, lebar);
   const v = rg.getValues(), d = rg.getDisplayValues();
+  // Lajur TEMPAT / LOKASI (pilihan, cari ikut tajuk): tempat acara dipapar di web
+  const tajuk = sh.getRange(1, 1, 1, lebar).getValues()[0].map(x => String(x).trim().toUpperCase());
+  const cTempat = tajuk.findIndex(x => /^(TEMPAT|LOKASI)/.test(x));
   const out = [];
   v.forEach((r, i) => {
     if (r[0] === '' || r[1] === '' || isNaN(Number(r[0]))) return;
@@ -162,7 +166,7 @@ function senaraiAcara_() {
       kategori: bersih_(r[3]).replace(/\s+/g, ''), jenis: tanpaMata ? 'berpasukan' : jenis, tanpaMata: tanpaMata,
       kuota: Number(r[5]) || 0, sesi: String(r[6]).trim(), tarikh: String(d[i][7]).trim(),
       tarikhISO: tarikhDari_(r[7], d[i][7]), masa: masaDari_(d[i][8]), status: String(r[9]).trim().toLowerCase() || 'akan',
-      catatan: String(r[10]).trim(), baris: i + 2
+      catatan: String(r[10]).trim(), tempat: cTempat >= 0 ? String(d[i][cTempat]).trim() : '', baris: i + 2
     });
   });
   return out;
@@ -965,7 +969,7 @@ function dataPenuh_() {
   let sementara = 0;
   const senarai = acara.map(a => {
     const o = { no: a.no, nama: a.nama, jantina: a.jantina, kategori: a.kategori, jenis: a.jenis, masa: a.masa, tanpaMata: !!a.tanpaMata,
-      tarikh: a.tarikh, tarikhISO: a.tarikhISO, sesi: a.sesi, kuota: a.kuota, status: a.status, catatan: a.catatan, keputusan: null };
+      tarikh: a.tarikh, tarikhISO: a.tarikhISO, sesi: a.sesi, kuota: a.kuota, status: a.status, catatan: a.catatan, tempat: a.tempat || '', keputusan: null };
     if (a.status === 'berlangsung' && props['MULA_' + a.no]) o.mulaPada = props['MULA_' + a.no];
     if (rekodNo[a.no]) { const x = rekodNo[a.no]; o.rekod = { catatan: x.catatan, nama: x.nama, rumah: x.rumah, tahun: x.tahun }; }
     const ks = (kumpul[a.no] || []).sort((x, y) => x.kedudukan - y.kedudukan);
