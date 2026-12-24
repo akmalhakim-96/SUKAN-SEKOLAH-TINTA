@@ -74,6 +74,12 @@
   function hariAcara(a) { return (a && a.tarikhISO) || tarikhUtama || ''; }
   /* '8:30' / '14:00' → minit (banding nombor, bukan teks: '11:30' selepas '8:30') */
   function minit(t) { var m = String(t || '').match(/(\d{1,2}):(\d{2})/); return m ? (+m[1]) * 60 + (+m[2]) : 9999; }
+  // Acara liga (CATATAN mengandungi "LIGA") tiada undian bracket; hanya kalah mati diundi.
+  function liga(a) { return /\bLIGA\b/i.test((a && a.catatan) || ''); }
+  function undiLalai(acara) {
+    return (acara || []).filter(function (a) { return a.jenis === 'berpasukan' && /pra/i.test(a.sesi || '') && !liga(a); })
+      .sort(ikutMasa).map(function (a) { return a.no; });
+  }
   function ikutMasa(a, b) {
     return String(hariAcara(a) || '9999').localeCompare(String(hariAcara(b) || '9999')) ||
       minit(a.masa) - minit(b.masa) || (a.no - b.no);
@@ -371,7 +377,7 @@
     katSenarai: katSenarai, katPendek: katPendek, katNama: katNama, katAda: katAda,
     $: $, $$: $$, esc: esc, rumah: rumah, hv: hv, namaRumah: namaRumah,
     masaPapar: masaPapar, masaHTML: masaHTML, jamKemaskini: jamKemaskini,
-    tajukAcara: tajukAcara, subAcara: subAcara, ikutMasa: ikutMasa, chevron: chevron,
+    tajukAcara: tajukAcara, subAcara: subAcara, ikutMasa: ikutMasa, liga: liga, undiLalai: undiLalai, chevron: chevron,
     setTarikhUtama: setTarikhUtama, hariAcara: hariAcara, hariIni: hariIni, tarikhPapar: tarikhPapar,
     pillKeputusan: pillKeputusan, papanMarkahHTML: papanMarkahHTML
   };

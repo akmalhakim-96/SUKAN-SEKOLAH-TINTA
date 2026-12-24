@@ -107,8 +107,8 @@
   var LABEL_SLOT = ['SA1 · A', 'SA1 · B', 'SA2 · A', 'SA2 · B'];
   function udSenarai() {
     var semua = ((DATA && DATA.acara) || []).filter(function (a) { return a.jenis !== 'perbarisan'; });
-    var no = UD && UD.senarai ? UD.senarai : semua.filter(function (a) { return a.jenis === 'berpasukan' && /pra/i.test(a.sesi || ''); }).sort(S.ikutMasa).map(function (a) { return a.no; });
-    return no.map(cariAcara).filter(Boolean);
+    var no = UD && UD.senarai ? UD.senarai : S.undiLalai(semua);
+    return no.map(cariAcara).filter(function (a) { return a && !S.liga(a); });
   }
   function udSlot(a) {
     var s = UD && UD.slot && UD.slot[a.no];

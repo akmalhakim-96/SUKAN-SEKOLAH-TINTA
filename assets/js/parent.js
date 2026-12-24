@@ -446,9 +446,9 @@
     API.tv().then(function (st) { if (st && st.ok !== false) terapTV(st); }).catch(function () { /* cuba lagi kemudian */ });
   }
   function udSenaraiTV(st) {
-    var no = st && st.senarai ? st.senarai : DATA.acara.filter(function (a) { return a.jenis === 'berpasukan' && /pra/i.test(a.sesi || ''); }).sort(S.ikutMasa).map(function (a) { return a.no; });
-    // Bracket acara dahulu; tapak khemah kedua terakhir, lorong balapan paling akhir
-    return no.map(cariAcara).filter(Boolean).concat(S.KHAS.map(function (k) { return { no: k.id, khas: k }; }));
+    var no = st && st.senarai ? st.senarai : S.undiLalai(DATA.acara);
+    // Bracket acara dahulu (liga tiada undian); tapak khemah kedua terakhir, lorong balapan paling akhir
+    return no.map(cariAcara).filter(function (a) { return a && !S.liga(a); }).concat(S.KHAS.map(function (k) { return { no: k.id, khas: k }; }));
   }
   function udSlotTV(st, a) {
     if (a.khas) { var k = st && st.khas && st.khas[a.no]; return k && k.length ? k : []; }
