@@ -1,4 +1,4 @@
-/* Dua bahasa: English (utama) dan Bahasa Melayu.
+/* Bahasa: English (utama), Bahasa Melayu, dan Arab untuk web ibu bapa & sijil (kamus dalam lang-ar.js).
    Teks dalam kod KEKAL ditulis dalam BM. Fail ini menterjemah teks di skrin BM → English secara automatik
    (juga teks yang dipapar kemudian oleh JavaScript), dan memulihkan BM bila butang BM ditekan.
 
@@ -6,7 +6,8 @@
    Ayat yang ada nombor/nama: tambah dalam CORAK. $1 = salin terus, {1} = terjemah juga, {s1} = "s" jika bukan 1.
    Teks HURUF BESAR dipadankan sendiri (cukup tulis satu kali dalam huruf biasa).
    Teks yang ditaip orang (nama murid, keterangan gambar, jawatan) tidak diterjemah: lihat LANGKAU, atau letak data-asal.
-   Butang EN | BM keluar dalam mana-mana elemen <span data-bahasa></span>. */
+   Butang EN | BM | ع keluar dalam mana-mana elemen <span data-bahasa></span>.
+   Popup pilih bahasa (kali pertama masuk) keluar di halaman yang ada <html data-pilih-bahasa>. */
 (function (root) {
   'use strict';
 
@@ -332,16 +333,62 @@
     return (ingat[s] = h);
   }
 
-  if (!root.document) { root.SukanBahasa = { en: en }; return; }   // service worker
+  // ---------- Arab (lang-ar.js); teks yang tiada dalam kamus Arab keluar dalam English ----------
+  var A = root.SukanArab, arBesar = {}, arIngat = {}, arCorak, arHari, arBulan;
+  if (A) {
+    Object.keys(A.KAMUS).forEach(function (k) { var b = k.toUpperCase(); if (!arBesar[b]) arBesar[b] = A.KAMUS[k]; });
+    arCorak = A.CORAK.map(function (c) { return [new RegExp('^' + c[0] + '$'), c[1]]; });
+    arHari = new RegExp('(^|[^A-Za-z])(' + Object.keys(A.HARI).join('|') + '), (?=\\d)', 'g');
+    arBulan = new RegExp('(\\d) (' + Object.keys(A.BULAN).join('|') + ')(?![A-Za-z])', 'g');
+  }
+  function kiraAr(s) {
+    if (ada(A.KAMUS, s)) return A.KAMUS[s];
+    if (s === s.toUpperCase() && ada(arBesar, s)) return arBesar[s];
+    for (var i = 0; i < arCorak.length; i++) {
+      var m = arCorak[i][0].exec(s), g = arCorak[i][1];
+      if (!m) continue;
+      if (typeof g === 'function') return g(m, ar);
+      return g.replace(/\$(\d)|\{(\d)\}/g, function (x, salin, n) { return salin ? m[salin] || '' : ar(m[n] || ''); });
+    }
+    if (/^\d+ [A-Z]+$/.test(s)) return '\u2066' + s + '\u2069';   // nama kelas ("2 MAKER") kekal kiri ke kanan
+    if (s.indexOf(' · ') > 0) return s.split(' · ').map(ar).join(' \u200F·\u200F ');   // tanda RLM: susunan kekal walaupun ada teks Latin
+    var h = s.replace(/(\d{1,2}[:.]\d{2}) (pagi|tengah hari|petang|malam)/g, function (x, j, w) { return j + (w === 'pagi' ? ' ص' : ' م'); })
+      .replace(arHari, function (x, a, h) { return a + A.HARI[h] + '، '; })
+      .replace(arBulan, function (x, a, b) { return a + ' ' + A.BULAN[b]; });
+    return h === s ? en(s) : h;
+  }
+  function ar(s) {
+    s = String(s == null ? '' : s);
+    if (!A || !/[A-Za-z]/.test(s)) return A ? s : en(s);
+    if (ada(arIngat, s)) return arIngat[s];
+    var t = s.trim(), i = s.indexOf(t), tepi = /^· /.test(t) ? '· ' : '', isi = t.slice(tepi.length);
+    var ekor = / ·$/.test(isi) ? ' ·' : ''; if (ekor) isi = isi.slice(0, -2);
+    var h = s.slice(0, i) + tepi + kiraAr(isi) + ekor + s.slice(i + t.length);
+    if (++bilIngat > 4000) { ingat = {}; arIngat = {}; bilIngat = 0; }
+    return (arIngat[s] = h);
+  }
+
+  if (!root.document) { root.SukanBahasa = { en: en, ar: ar }; return; }   // service worker
 
   // ---------- Pilihan bahasa ----------
-  var KUNCI = 'sukan_bahasa', doc = root.document, bahasa = 'en';
-  try { if (localStorage.getItem(KUNCI) === 'bm') bahasa = 'bm'; } catch (e) { /* abaikan */ }
-  function t(s) { return bahasa === 'en' ? en(s) : s; }
+  var KUNCI = 'sukan_bahasa', doc = root.document, pilihan = null, bolehSimpan = true;
+  try { pilihan = localStorage.getItem(KUNCI); } catch (e) { bolehSimpan = false; }
+  // Bahasa yang dipapar: Arab hanya di halaman yang ada kamus Arab, dan bukan di paparan TV
+  function kiraBahasa() {
+    if (pilihan === 'bm') return 'bm';
+    return pilihan === 'ar' && A && root.location.hash !== '#tv' ? 'ar' : 'en';
+  }
+  var bahasa = kiraBahasa();
+  function t(s) { return bahasa === 'en' ? en(s) : bahasa === 'ar' ? ar(s) : s; }
   // Teks berbilang baris (cth. mesej WhatsApp)
   function teks(s) { return String(s).split('\n').map(t).join('\n'); }
   function simpanSW() {   // service worker tiada localStorage: simpan bahasa dalam Cache Storage
-    try { if (root.caches) caches.open(KUNCI).then(function (c) { return c.put('/' + KUNCI, new Response(bahasa)); }).catch(function () { /* abaikan */ }); } catch (e) { /* abaikan */ }
+    try { if (root.caches) caches.open(KUNCI).then(function (c) { return c.put('/' + KUNCI, new Response(pilihan || 'en')); }).catch(function () { /* abaikan */ }); } catch (e) { /* abaikan */ }
+  }
+  function setHtml() {
+    var h = doc.documentElement;
+    h.lang = { en: 'en', bm: 'ms', ar: 'ar' }[bahasa];
+    h.dir = bahasa === 'ar' ? 'rtl' : 'ltr';
   }
 
   // ---------- Terjemah halaman ----------
@@ -349,21 +396,24 @@
   var asalTeks = new WeakMap(), asalAtr = new WeakMap();
   function langkau(el) { return !el || (el.closest && el.closest(LANGKAU)); }
   function nodTeks(n) {
-    var r = asalTeks.get(n);
-    if (r && n.data === r.hasil) { if (bahasa === 'bm') { asalTeks.delete(n); n.data = r.asal; } return; }
-    if (bahasa !== 'en' || !/[A-Za-z]/.test(n.data) || langkau(n.parentNode)) return;
-    var h = en(n.data);
-    if (h !== n.data) { asalTeks.set(n, { asal: n.data, hasil: h }); n.data = h; }
+    var r = asalTeks.get(n), lama = r && n.data === r.hasil;
+    if (lama && r.b === bahasa) return;
+    var asal = lama ? r.asal : n.data;
+    if (!lama && (bahasa === 'bm' || !/[A-Za-z]/.test(asal) || langkau(n.parentNode))) return;
+    var h = t(asal);
+    if (h === asal) asalTeks.delete(n); else asalTeks.set(n, { asal: asal, hasil: h, b: bahasa });
+    if (h !== n.data) n.data = h;
   }
   function atribut(el) {
     for (var i = 0; i < ATRIBUT.length; i++) {
       var a = ATRIBUT[i], v = el.getAttribute(a);
       if (!v) continue;
-      var r = asalAtr.get(el);
-      if (r && r[a] && r[a].hasil === v) { if (bahasa === 'bm') { v = r[a].asal; delete r[a]; el.setAttribute(a, v); } continue; }
-      if (bahasa !== 'en' || el.closest('[data-asal]')) continue;
-      var h = en(v);
-      if (h !== v) { if (!r) asalAtr.set(el, r = {}); r[a] = { asal: v, hasil: h }; el.setAttribute(a, h); }
+      var r = asalAtr.get(el), lama = r && r[a] && r[a].hasil === v;
+      if (lama && r[a].b === bahasa) continue;
+      if (!lama && (bahasa === 'bm' || el.closest('[data-asal],[data-bahasa]'))) continue;
+      var asal = lama ? r[a].asal : v, h = t(asal);
+      if (h === asal) { if (r) delete r[a]; } else { if (!r) asalAtr.set(el, r = {}); r[a] = { asal: asal, hasil: h, b: bahasa }; }
+      if (h !== v) el.setAttribute(a, h);
     }
   }
   function nod(n) {
@@ -384,30 +434,58 @@
   }
   var pemerhati = new MutationObserver(olah);
 
-  // ---------- Butang EN | BM ----------
+  // ---------- Butang EN | BM | ع ----------
   function suis(el) {
     if (!el.firstChild) {
       el.className = (el.className + ' suis-bahasa').trim();
       el.setAttribute('role', 'group'); el.setAttribute('aria-label', 'Language / Bahasa');
-      el.innerHTML = '<button type="button" data-lang="en" aria-label="English" lang="en">EN</button><button type="button" data-lang="bm" aria-label="Bahasa Melayu" lang="ms">BM</button>';
+      el.innerHTML = '<button type="button" data-lang="en" aria-label="English" lang="en">EN</button><button type="button" data-lang="bm" aria-label="Bahasa Melayu" lang="ms">BM</button>' +
+        (A ? '<button type="button" data-lang="ar" aria-label="العربية" lang="ar">ع</button>' : '');
     }
     Array.prototype.forEach.call(el.children, function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-lang') === bahasa); });
   }
-  function tukar(b) {
+  function kemas() {   // papar semula halaman dalam bahasa semasa
+    var b = kiraBahasa();
     if (b === bahasa) return;
     bahasa = b;
-    try { localStorage.setItem(KUNCI, b); } catch (e) { /* abaikan */ }
-    simpanSW();
-    doc.documentElement.lang = b === 'en' ? 'en' : 'ms';
+    setHtml();
     nod(doc);
     doc.dispatchEvent(new CustomEvent('bahasa:tukar', { detail: b }));
+    root.dispatchEvent(new Event('resize'));   // gelembung menu dikira semula (kanan ke kiri)
+  }
+  function tukar(b) {
+    pilihan = b;
+    try { localStorage.setItem(KUNCI, b); } catch (e) { /* abaikan */ }
+    simpanSW();
+    kemas();
   }
   doc.addEventListener('click', function (e) {
     var b = e.target.closest && e.target.closest('[data-bahasa] [data-lang]');
     if (b) tukar(b.getAttribute('data-lang'));
   });
+  root.addEventListener('hashchange', kemas);   // masuk/keluar paparan TV
 
-  doc.documentElement.lang = bahasa === 'en' ? 'en' : 'ms';
+  // ---------- Popup kali pertama masuk ----------
+  function popup() {
+    if (pilihan || !bolehSimpan || !doc.documentElement.hasAttribute('data-pilih-bahasa') || root.location.hash === '#tv') return;
+    var d = doc.createElement('dialog');
+    if (!d.showModal) return;
+    function btn(kod, nama, ringkas, bhs) { return '<button type="button" data-pilih="' + kod + '" lang="' + bhs + '"' + (bhs === 'ar' ? ' dir="rtl"' : '') + '><b>' + nama + '</b><span aria-hidden="true">' + ringkas + '</span></button>'; }
+    d.className = 'bahasa-popup';
+    d.dir = 'ltr';
+    d.setAttribute('data-asal', '');
+    d.setAttribute('aria-labelledby', 'bp-tajuk');
+    d.innerHTML = '<img src="assets/img/logo-sekolah-tinta.png" alt="Sekolah Tinta"><h2 id="bp-tajuk" tabindex="-1" autofocus>Choose your language</h2><p><span lang="ms">Pilih bahasa</span>' + (A ? ' · <span lang="ar" dir="rtl">اختر اللغة</span>' : '') + '</p>' +
+      btn('en', 'English', 'EN', 'en') + btn('bm', 'Bahasa Melayu', 'BM', 'ms') + (A ? btn('ar', 'العربية', 'ع', 'ar') : '') +
+      '<small>You can change this anytime at the top of the page.</small>';
+    d.addEventListener('click', function (e) { var b = e.target.closest('[data-pilih]'); if (b) { tukar(b.getAttribute('data-pilih')); d.close(); } });
+    d.addEventListener('close', function () { if (!pilihan) tukar('en'); d.remove(); });   // ditutup tanpa memilih = English
+    doc.body.appendChild(d);
+    d.showModal();
+  }
+  if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', popup); else popup();
+
+  setHtml();
   nod(doc);
   pemerhati.observe(doc, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ATRIBUT });
   simpanSW();
@@ -418,5 +496,5 @@
     root[k] = function (m, v) { return v === undefined ? asal.call(root, t(m)) : asal.call(root, t(m), v); };
   });
 
-  root.SukanBahasa = { t: t, teks: teks, en: en, bahasa: function () { return bahasa; }, tukar: tukar };
+  root.SukanBahasa = { t: t, teks: teks, en: en, ar: ar, bahasa: function () { return bahasa; }, tukar: tukar };
 })(typeof self !== 'undefined' ? self : this);

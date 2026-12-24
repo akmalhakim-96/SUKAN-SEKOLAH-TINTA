@@ -1,8 +1,8 @@
 /* Service worker Hari Sukan 2027: amaran "Sila bersedia" untuk ibu bapa yang memilih.
    Tiada simpanan luar talian (data sentiasa terkini daripada Apps Script). */
 'use strict';
-// Terjemahan English (kamus yang sama dengan web). Jika gagal dimuat, mesej kekal dalam BM.
-try { importScripts('assets/js/lang.js'); } catch (e) { /* abaikan */ }
+// Terjemahan English & Arab (kamus yang sama dengan web). Jika gagal dimuat, mesej kekal dalam BM.
+try { importScripts('assets/js/lang-ar.js', 'assets/js/lang.js'); } catch (e) { /* abaikan */ }
 var API = new URL(self.location.href).searchParams.get('api') || '';
 var UMUM = { tajuk: 'Sila bersedia', isi: 'Acara anak anda dipanggil. Buka app untuk butiran.', tag: 'sedia' };
 
@@ -34,8 +34,9 @@ function bahasa() {
 function ikutBahasa(list) {
   return bahasa().then(function (b) {
     if (b === 'bm' || !self.SukanBahasa) return list;
+    var t = b === 'ar' ? self.SukanBahasa.ar : self.SukanBahasa.en;
     return list.map(function (n) {
-      return Object.assign({}, n, { tajuk: self.SukanBahasa.en(n.tajuk || UMUM.tajuk), isi: self.SukanBahasa.en(n.isi || UMUM.isi) });
+      return Object.assign({}, n, { tajuk: t(n.tajuk || UMUM.tajuk), isi: t(n.isi || UMUM.isi) });
     });
   });
 }
