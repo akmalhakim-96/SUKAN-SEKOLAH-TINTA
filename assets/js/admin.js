@@ -959,7 +959,9 @@
       var h = S.rumah(r), id = r.toUpperCase();
       return '<div class="kod-row"><span><strong>' + esc(h.permata) + '</strong><small>Rumah ' + esc(h.warna) + ' · ' + (KOD_STATUS[id] ? '✅ sudah ditetapkan' : '⚠️ belum ditetapkan') + '</small>' +
         (KOD_STATUS[id] ? '<span class="kod-kini"><code>' + (KOD_LIHAT ? esc(KOD_LIHAT[id] || '-') : '••••••') + '</code>' +
-          (KOD_LIHAT && KOD_LIHAT[id] ? '<button type="button" class="btn btn-ghost btn-sm" data-salin="' + esc(KOD_LIHAT[id]) + '">Salin</button>' : '') + '</span>' : '') + '</span>' +
+          (KOD_LIHAT && KOD_LIHAT[id] ? '<button type="button" class="btn btn-ghost btn-sm" data-salin="' + esc(KOD_LIHAT[id]) + '">Salin</button>' +
+            '<span class="kod-emel"><input class="fld" type="email" form="" maxlength="120" autocomplete="off" required placeholder="nama@contoh.com" aria-label="Emel ' + esc(h.permata) + '">' +
+            '<button type="button" class="btn btn-dark btn-sm" data-kod-emel="' + id + '">Hantar ke emel</button></span><small class="kod-emel-nota" role="status"></small>' : '') + '</span>' : '') + '</span>' +
         '<input class="fld" type="text" name="' + id + '" aria-label="' + esc(h.permata) + '" autocomplete="off" placeholder="Password baharu (kosong = tidak tukar)"></div>';
     }).join('');
     return '<div class="card"><div class="card-head"><h2>Password rumah sukan</h2><button type="button" class="btn btn-ghost btn-sm" data-kod-lihat>' + (KOD_LIHAT ? 'Sembunyi password' : 'Tunjuk password') + '</button></div>' +
@@ -1089,6 +1091,15 @@
         setFlash('ok', t.getAttribute('data-sim') === 'LULUS' ? 'Sir Akmal tekan Lulus: keputusan kini RASMI.' : 'Sir Akmal tekan Gagal: keputusan dikunci, perlu semak semula.');
         return muat().then(render);
       });
+      return;
+    }
+    if (t.hasAttribute('data-kod-emel')) {
+      var kotak = t.previousElementSibling, nota = t.parentNode.nextElementSibling;
+      if (!kotak.reportValidity()) return;
+      t.disabled = true; t.textContent = 'Menghantar…'; nota.textContent = '';
+      API.kodEmel(kod, t.getAttribute('data-kod-emel'), kotak.value.trim()).then(function () { nota.className = 'kod-emel-nota'; nota.textContent = '✅ Emel dihantar'; })
+        .catch(function (e) { nota.className = 'kod-emel-nota gagal'; nota.textContent = e.message === 'Tindakan tidak dikenali.' ? 'Kod.gs versi baharu belum dipasang dalam Apps Script.' : e.message; })
+        .then(function () { t.disabled = false; t.textContent = 'Hantar ke emel'; });
       return;
     }
     if (t.hasAttribute('data-kod-lihat')) {

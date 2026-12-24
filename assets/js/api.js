@@ -456,6 +456,10 @@
       simpan();
       return Promise.resolve({ ok: true, mesej: 'Info untuk guru disimpan.' });
     },
+    kodEmel: function (kod, rumah, emel) {
+      if (!semakAdmin(kod)) return gagal('Kod admin tidak sah.');
+      return Promise.resolve({ ok: true, emel: emel });   // mod contoh: tiada emel dihantar
+    },
     kodLihat: function (kod) {
       if (!semakAdmin(kod)) return gagal('Kod admin tidak sah.');
       return Promise.resolve({ ok: true, password: Object.assign({ BIRU: 'contoh-biru', KUNING: 'contoh-kuning', MERAH: 'contoh-merah', HIJAU: 'contoh-hijau' }, DEMO.kodNilai) });
@@ -523,6 +527,7 @@
     padamKeputusan: function (kod, no, godMaster) { return post({ action: 'padamKeputusan', kod: kod, no: no, godMaster: godMaster || '' }); },
     perbarisan: function (kod, godMaster, markah) { return post({ action: 'perbarisan', kod: kod, godMaster: godMaster, markah: markah }); },
     infoGuru: function (kod, o) { return post({ action: 'infoGuru', kod: kod, info: o }); },
+    kodEmel: function (kod, rumah, emel) { return post({ action: 'kodEmel', kod: kod, rumah: rumah, emel: emel }); },
     kodLihat: function (kod) { return post({ action: 'kodLihat', kod: kod }); },
     kodStatus: function (kod) { return post({ action: 'kodStatus', kod: kod }); },
     tetapKod: function (kod, godMaster, baru) { return post({ action: 'tetapKod', kod: kod, godMaster: godMaster, kodBaru: baru }); },

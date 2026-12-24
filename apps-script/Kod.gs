@@ -914,6 +914,7 @@ function doPost(e) {
       case 'infoGuru': semakAdmin_(b); return json_(ubahInfoGuru_(b));
       case 'kodStatus': semakAdmin_(b); return json_(kodStatus_());
       case 'kodLihat': semakAdmin_(b); return json_(kodLihat_());
+      case 'kodEmel': semakAdmin_(b); return json_(kodEmel_(b));
       case 'tetapKod': semakAdmin_(b); return json_(tetapKod_(b));
       case 'lulusMasuk': return json_(lulusMasuk_(b));
       case 'lulusAktif': return json_(lulusAktif_(b));
@@ -1954,6 +1955,46 @@ function kodLihat_() {
   RUMAH.forEach(r => { o.password[r] = prop_('KOD_' + r) || ''; });
   log_('ADMIN (web)', 'Lihat password rumah', '');
   return o;
+}
+/** Admin: hantar password satu rumah ke emel guru. Password dibaca di pelayan, bukan daripada web. */
+function kodEmel_(b) {
+  const r = bersih_(b.rumah), kepada = emelSah_(b.emel);
+  if (RUMAH.indexOf(r) < 0) throw ralat_('Rumah tidak sah.');
+  const kata = prop_('KOD_' + r);
+  if (!kata) throw ralat_('Password rumah ini belum ditetapkan.');
+  const cache = CacheService.getScriptCache(), n = Number(cache.get('kod_emel') || 0);
+  if (n >= 30) throw ralat_('Terlalu banyak emel dihantar. Cuba lagi selepas 10 minit.');
+  cache.put('kod_emel', String(n + 1), 600);
+  try { emelRumah_(kepada, r, kata); } catch (e) { throw ralatEmel_(e, 'Emel password rumah: '); }
+  log_('ADMIN (web)', 'Password rumah dihantar melalui emel', r + ' → ' + kepada);
+  return { ok: true, emel: kepada };
+}
+function emelRumah_(kepada, r, kata) {
+  const web = 'https://sport.sekolahtinta.my/guru', rumah = 'Rumah ' + r.charAt(0) + r.slice(1).toLowerCase() + ' (' + PERMATA[r] + ')';
+  const warna = { BIRU: '#0a3fd0', KUNING: '#8a6100', MERAH: '#b3122a', HIJAU: '#0b7a43' }[r];
+  const salam = 'Assalamualaikum dan salam sejahtera Tuan/Puan,';
+  const langkah = ['Layari ' + web, 'Masukkan password di atas, kemudian tekan Masuk.', 'Laman ' + rumah + ' akan terus dibuka.'];
+  const sulit = 'Password ini sulit dan untuk guru ' + rumah + ' sahaja. Jangan kongsi dengan orang lain.';
+  const teks = salam + '\n\nBerikut ialah password guru ' + rumah + ' untuk web Hari Sukan 2027.\n\nPassword: ' + kata + '\n\nCara log masuk:\n' +
+    langkah.map((l, i) => (i + 1) + '. ' + l).join('\n') + '\n\n' + sulit + '\n\nTerima kasih.\n\nUnit Kokurikulum\nSekolah Tinta';
+  const html = '<div style="background:#f3f6fc;padding:24px 12px;font-family:Arial,Helvetica,sans-serif"><div style="max-width:560px;margin:0 auto;background:#ffffff;border-radius:16px;overflow:hidden;border:1px solid #e3e9f6">' +
+    '<div style="background:' + warna + ';padding:18px 22px;color:#ffffff"><img src="https://sport.sekolahtinta.my/assets/img/ikon-192.png" width="44" height="44" alt="" style="vertical-align:middle;border-radius:50%;background:#fff;margin-right:12px"><span style="font-size:18px;font-weight:bold;vertical-align:middle">Hari Sukan 2027 · ' + esc_(rumah) + '</span></div>' +
+    '<div style="padding:22px;font-size:15px;line-height:1.6;color:#14203f">' + esc_(salam) + '<br><br>Berikut ialah password guru <b>' + esc_(rumah) + '</b> untuk web Hari Sukan 2027.</div>' +
+    '<div style="margin:0 22px 22px;padding:18px;border-radius:14px;background:#eef2fa;text-align:center"><div style="font-size:12px;letter-spacing:2px;color:#4a5679;font-weight:bold">PASSWORD</div>' +
+    '<div style="font-size:28px;font-weight:bold;color:' + warna + ';margin:6px 0 14px;font-family:Consolas,Menlo,monospace;word-break:break-all">' + esc_(kata) + '</div>' +
+    '<a href="' + web + '" style="display:inline-block;background:' + warna + ';color:#ffffff;text-decoration:none;font-weight:bold;padding:12px 26px;border-radius:12px">Buka laman guru</a></div>' +
+    '<div style="padding:0 22px 22px;font-size:15px;line-height:1.6;color:#14203f">Cara log masuk:<br>' + langkah.map((l, i) => (i + 1) + '. ' + esc_(l)).join('<br>') + '<br><br>Terima kasih.<br><br><b>Unit Kokurikulum</b><br>Sekolah Tinta</div>' +
+    '<div style="padding:14px 22px;background:#fff6dc;font-size:12.5px;color:#6b5200">🔒 ' + esc_(sulit) + '</div></div></div>';
+  MailApp.sendEmail({ to: kepada, subject: 'Password guru ' + rumah + ' – Hari Sukan 2027 Sekolah Tinta', body: teks, htmlBody: html, name: 'Sekolah Tinta' });
+}
+function emelSah_(v) {
+  const e = String(v || '').trim();
+  if (e.length > 120 || !/^[^\s@,;<>"]+@[^\s@,;<>"]+\.[^\s@,;<>"]+$/.test(e)) throw ralat_('Alamat emel tidak sah.');
+  return e;
+}
+function ralatEmel_(e, awalan) {
+  console.warn(awalan + e);
+  return ralat_(/permission|authori[sz]|kebenaran/i.test(String(e)) ? 'Kebenaran emel belum diberi. Dalam Apps Script, pilih fungsi ujiEmel › Run › Allow.' : 'Emel gagal dihantar. Semak alamat dan cuba lagi.');
 }
 function tetapKod_(b) {
   semakGod_(b.godMaster);
@@ -3402,14 +3443,10 @@ function emelKod_(kepada, p, nama, kod, tamat, ujian) {
 }
 /** Admin: hantar kod yang baru dijana ke emel pelulus. Kod mesti masih sah, jadi hanya orang yang menjananya (God Master) boleh hantar. */
 function lulusEmel_(b) {
-  const p = perananSah_(b.peranan), o = bacaPelulus_(p), kepada = String(b.emel || '').trim(), kod = String(b.kodSekali || '');
-  if (kepada.length > 120 || !/^[^\s@,;<>"]+@[^\s@,;<>"]+\.[^\s@,;<>"]+$/.test(kepada)) throw ralat_('Alamat emel tidak sah.');
+  const p = perananSah_(b.peranan), o = bacaPelulus_(p), kepada = emelSah_(b.emel), kod = String(b.kodSekali || '');
   const gagal = hadCubaan_(p);
   if (!o.kod || Date.now() > o.tamat || hashKata_(kod, o.garam) !== o.kod) { gagal(); throw ralat_('Kod ini sudah digunakan atau tamat tempoh. Jana kod baharu.'); }
-  try { emelKod_(kepada, p, sijilTetap_()[p], kod, o.tamat); } catch (e) {
-    console.warn('Emel kod pelulus: ' + e);
-    throw ralat_(/permission|authori[sz]|kebenaran/i.test(String(e)) ? 'Kebenaran emel belum diberi. Dalam Apps Script, pilih fungsi ujiEmel › Run › Allow.' : 'Emel gagal dihantar. Semak alamat dan cuba lagi.');
-  }
+  try { emelKod_(kepada, p, sijilTetap_()[p], kod, o.tamat); } catch (e) { throw ralatEmel_(e, 'Emel kod pelulus: '); }
   const emel = emelPelulus_(); emel[p] = kepada;
   setProp_('SIJIL_EMEL', JSON.stringify(emel));
   log_('ADMIN (web)', 'Kod sekali guna pelulus sijil dihantar melalui emel', PELULUS[p]);

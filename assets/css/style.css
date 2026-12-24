@@ -2193,9 +2193,15 @@ body.mod-tv .tv-umum-isi { padding: 1vh 1.2vw; }
 /* Admin › Tetapan: password rumah */
 .kod-row { display: grid; grid-template-columns: 1fr; gap: 6px; margin-bottom: 12px; }
 .kod-row small { display: block; color: var(--muted); font-size: 12px; }
-.kod-kini { display: flex; align-items: center; gap: 10px; margin-top: 4px; }
+.kod-emel { display: flex; gap: 8px; flex: 1 1 100%; }
+.kod-emel .fld { flex: 1; min-width: 0; }
+.kod-emel .btn { white-space: nowrap; }
+.kod-row .kod-emel-nota { flex: 1 1 100%; color: #0b7a43; font-weight: 700; }
+.kod-row .kod-emel-nota.gagal { color: #b3122a; }
+.kod-emel-nota:empty { display: none; }
+.kod-kini { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 4px; }
 .kod-kini code { font-size: 17px; font-weight: 700; overflow-wrap: anywhere; }
-@media (min-width: 700px) { .kod-row { grid-template-columns: 1fr 1.3fr; align-items: center; } }
+@media (min-width: 700px) { .kod-row { grid-template-columns: 1.5fr 1fr; gap: 6px 20px; align-items: center; } }
 
 /* ===== Utama: terus papar (rangka + data simpanan), banner ringkas, butang Cari anak ===== */
 .hero-ringkas { padding-top: 14px !important; padding-bottom: 8px !important; }
