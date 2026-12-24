@@ -2,7 +2,8 @@
    Dilukis terus di <canvas> dalam pelayar; tiada perkhidmatan luar. */
 (function () {
   'use strict';
-  var S = window.Sukan, T = window.SukanBahasa.t;   // teks dalam gambar ikut bahasa pilihan
+  var S = window.Sukan, B = window.SukanBahasa;
+  function T(s) { return B.bahasa() === 'ar' ? B.en(s) : B.t(s); }   // teks dalam gambar ikut bahasa pilihan (Arab: gambar kekal English)
   var W = 1080, H = 1260;
   var HARI = ['Ahad', 'Isnin', 'Selasa', 'Rabu', 'Khamis', 'Jumaat', 'Sabtu'];
   var BULAN = ['Januari', 'Februari', 'Mac', 'April', 'Mei', 'Jun', 'Julai', 'Ogos', 'September', 'Oktober', 'November', 'Disember'];
