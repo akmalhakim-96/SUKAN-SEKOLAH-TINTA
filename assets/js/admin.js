@@ -946,7 +946,7 @@
   }
 
   // ---------- TETAPAN ----------
-  var KOD_STATUS = null, kodMuat = false;
+  var KOD_STATUS = null, kodMuat = false, KOD_LIHAT = null;   // KOD_LIHAT: password 4 rumah, hanya dalam ingatan selepas admin tekan Tunjuk
   function muatKodStatus() {
     if (kodMuat) return; kodMuat = true;
     API.kodStatus(kod).then(function (r) { KOD_STATUS = r.kod || {}; })
@@ -957,11 +957,13 @@
     if (!KOD_STATUS) { muatKodStatus(); return '<div class="card"><h2 class="mb-s">Password rumah sukan</h2><p class="empty">Memuatkan…</p></div>'; }
     var baris = S.URUTAN_RUMAH.map(function (r) {
       var h = S.rumah(r), id = r.toUpperCase();
-      return '<label class="kod-row"><span><strong>' + esc(h.permata) + '</strong><small>Rumah ' + esc(h.warna) + ' · ' + (KOD_STATUS[id] ? '✅ sudah ditetapkan' : '⚠️ belum ditetapkan') + '</small></span>' +
-        '<input class="fld" type="text" name="' + id + '" autocomplete="off" placeholder="Password baharu (kosong = tidak tukar)"></label>';
+      return '<div class="kod-row"><span><strong>' + esc(h.permata) + '</strong><small>Rumah ' + esc(h.warna) + ' · ' + (KOD_STATUS[id] ? '✅ sudah ditetapkan' : '⚠️ belum ditetapkan') + '</small>' +
+        (KOD_STATUS[id] ? '<span class="kod-kini"><code>' + (KOD_LIHAT ? esc(KOD_LIHAT[id] || '-') : '••••••') + '</code>' +
+          (KOD_LIHAT && KOD_LIHAT[id] ? '<button type="button" class="btn btn-ghost btn-sm" data-salin="' + esc(KOD_LIHAT[id]) + '">Salin</button>' : '') + '</span>' : '') + '</span>' +
+        '<input class="fld" type="text" name="' + id + '" aria-label="' + esc(h.permata) + '" autocomplete="off" placeholder="Password baharu (kosong = tidak tukar)"></div>';
     }).join('');
-    return '<div class="card"><h2 class="mb-s">Password rumah sukan</h2>' +
-      '<p class="note mb">Guru taip password rumah sahaja; password menentukan rumah. Kosongkan kotak yang tidak mahu ditukar. Password tidak dipaparkan semula di sini; disimpan selamat di Apps Script sahaja.</p>' +
+    return '<div class="card"><div class="card-head"><h2>Password rumah sukan</h2><button type="button" class="btn btn-ghost btn-sm" data-kod-lihat>' + (KOD_LIHAT ? 'Sembunyi password' : 'Tunjuk password') + '</button></div>' +
+      '<p class="note mb">Guru taip password rumah sahaja; password menentukan rumah. Untuk tukar, isi kotak password baharu; kosongkan kotak yang tidak mahu ditukar.</p>' +
       '<form id="kod-form">' + baris +
       '<label class="kod-row"><span><strong>Penyelaras undian</strong><small>Mod Undian Mesyuarat · ' + (KOD_STATUS.UNDIAN ? '✅ sudah ditetapkan' : '⚠️ belum ditetapkan') + '</small></span>' +
       '<input class="fld" type="text" name="UNDIAN" autocomplete="off" placeholder="Password undian baharu (min 6)"></label>' +
@@ -1016,12 +1018,12 @@
     var t = e.target.closest('button');
     if (!t) return;
     if (t.id === 'admin-keluar') {
-      kod = null; edit = null; udKod = ''; UD = null;
+      kod = null; edit = null; udKod = ''; UD = null; KOD_LIHAT = null;
       try { sessionStorage.removeItem('sukan_undian'); } catch (x) { /* abaikan */ }
       try { sessionStorage.removeItem(KUNCI_SESI); } catch (x) { /* abaikan */ }
       renderLogin(); return;
     }
-    if (t.hasAttribute('data-tab')) { tab = t.getAttribute('data-tab'); edit = null; if (tab === 'sijil' && !sjSibuk) SJ = null; sjKod = null; render(); window.scrollTo(0, 0); return; }
+    if (t.hasAttribute('data-tab')) { tab = t.getAttribute('data-tab'); edit = null; KOD_LIHAT = null; if (tab === 'sijil' && !sjSibuk) SJ = null; sjKod = null; render(); window.scrollTo(0, 0); return; }
     if (brKlik(t)) return;
     if (udKlik(t)) return;
     if (sjKlik(t)) return;
@@ -1089,6 +1091,23 @@
       });
       return;
     }
+    if (t.hasAttribute('data-kod-lihat')) {
+      // Ubah kad ini sahaja (bukan render penuh) supaya apa yang sedang ditaip tidak hilang
+      var tukarKad = function () {
+        var borang = $('#kod-form'); if (!borang) return;
+        var isi = {}; Array.prototype.forEach.call(borang.elements, function (x) { if (x.name || x.id) isi[x.name || x.id] = x.value; });
+        borang.closest('.card').outerHTML = kadKod(); borang = $('#kod-form');
+        Object.keys(isi).forEach(function (n) { if (borang.elements[n]) borang.elements[n].value = isi[n]; });
+      };
+      if (KOD_LIHAT) { KOD_LIHAT = null; tukarKad(); return; }
+      t.disabled = true; t.textContent = 'Memuatkan…';
+      var kodMinta = kod;
+      API.kodLihat(kod).then(function (r) { if (kod === kodMinta) { KOD_LIHAT = r.password || {}; tukarKad(); } }).catch(function (e) {
+        setFlash('bad', e.message === 'Tindakan tidak dikenali.' ? 'Kod.gs versi baharu belum dipasang dalam Apps Script.' : e.message);
+        if (tab === 'tetapan') render();
+      });
+      return;
+    }
     if (t.hasAttribute('data-salin')) {
       var u = t.getAttribute('data-salin');
       (navigator.clipboard ? navigator.clipboard.writeText(u) : Promise.reject()).then(function () {
@@ -1138,7 +1157,9 @@
       ['BIRU', 'KUNING', 'MERAH', 'HIJAU', 'UNDIAN'].forEach(function (r) { var v = f.elements[r].value.trim(); if (v) baru[r] = v; });
       var gm = f.elements['god-kod'] ? f.elements['god-kod'].value : $('#god-kod').value;
       API.tetapKod(kod, gm, baru).then(function (r) {
-        KOD_STATUS = r.kod || KOD_STATUS; setFlash('ok', r.mesej || 'Disimpan.'); render();
+        KOD_STATUS = r.kod || KOD_STATUS;
+        if (KOD_LIHAT) S.URUTAN_RUMAH.forEach(function (h) { var id = h.toUpperCase(); if (baru[id]) KOD_LIHAT[id] = baru[id]; });
+        setFlash('ok', r.mesej || 'Disimpan.'); render();
       }).catch(function (er) { setFlash('bad', er.message); render(); });
     } else if (f.id === 'sijil-form') {
       API.sijilTetap(kod, $('#god-sijil').value, f.elements.tarikh.value).then(function (r) {

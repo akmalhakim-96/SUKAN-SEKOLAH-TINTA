@@ -913,6 +913,7 @@ function doPost(e) {
       case 'tetapanMata': semakAdmin_(b); return json_(ubahTetapan_(b));
       case 'infoGuru': semakAdmin_(b); return json_(ubahInfoGuru_(b));
       case 'kodStatus': semakAdmin_(b); return json_(kodStatus_());
+      case 'kodLihat': semakAdmin_(b); return json_(kodLihat_());
       case 'tetapKod': semakAdmin_(b); return json_(tetapKod_(b));
       case 'lulusMasuk': return json_(lulusMasuk_(b));
       case 'lulusAktif': return json_(lulusAktif_(b));
@@ -1940,11 +1941,18 @@ function perbarisan_(b) {
 }
 
 // Password rumah (guru) & password undian: ditetapkan dari web admin › Tetapan (perlu kod admin + God Master).
-// Disimpan HANYA dalam Script Properties; web hanya tahu sama ada sudah ditetapkan atau belum (nilai tidak pernah dihantar).
+// Disimpan HANYA dalam Script Properties. Password 4 rumah boleh dilihat oleh admin (kodLihat_, kod admin sahaja);
+// password undian, kod admin dan God Master tidak pernah dihantar ke web.
 function kodStatus_() {
   const o = { ok: true, kod: {} };
   RUMAH.forEach(r => { o.kod[r] = !!prop_('KOD_' + r); });
   o.kod.UNDIAN = !!prop_('KOD_UNDIAN');
+  return o;
+}
+function kodLihat_() {
+  const o = { ok: true, password: {} };
+  RUMAH.forEach(r => { o.password[r] = prop_('KOD_' + r) || ''; });
+  log_('ADMIN (web)', 'Lihat password rumah', '');
   return o;
 }
 function tetapKod_(b) {
