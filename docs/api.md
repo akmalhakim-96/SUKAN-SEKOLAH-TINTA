@@ -138,6 +138,7 @@ guru hanya boleh membukanya jika Sir Akmal sudah berkongsi Sheet itu dengan mere
 | `keputusan` | `no`, `keputusan[]`, `godMaster` | Kali pertama: SEMENTARA → Telegram (Lulus/Gagal, auto RASMI 30 minit). DITOLAK: hantar semula tanpa `godMaster` → SEMENTARA semula + Telegram baharu. Pinda selain itu: perlu `godMaster` (terus RASMI) |
 | `padamKeputusan` | `no`, `godMaster` | Perlu `godMaster`. Buang semua baris keputusan acara itu, status kembali `akan`, mata dikira semula; Telegram dimaklumkan |
 | `perbarisan` | `godMaster`, `markah{BIRU..}` | Perlu `godMaster` |
+| `kodLihat` | — | `{ "password": { "BIRU": "…", … } }` password 4 rumah sahaja (bukan undian/admin/God Master); dicatat dalam LOG |
 | `tetapanMata` | `godMaster`, `tetapan{}` | Perlu `godMaster`; kira semula semua |
 
 `data` dalam jawapan `admin` sama seperti `awam` tetapi termasuk keputusan SEMENTARA (`status_keputusan:

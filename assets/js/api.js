@@ -456,6 +456,10 @@
       simpan();
       return Promise.resolve({ ok: true, mesej: 'Info untuk guru disimpan.' });
     },
+    kodLihat: function (kod) {
+      if (!semakAdmin(kod)) return gagal('Kod admin tidak sah.');
+      return Promise.resolve({ ok: true, password: Object.assign({ BIRU: 'contoh-biru', KUNING: 'contoh-kuning', MERAH: 'contoh-merah', HIJAU: 'contoh-hijau' }, DEMO.kodNilai) });
+    },
     kodStatus: function (kod) {
       if (!semakAdmin(kod)) return gagal('Kod admin tidak sah.');
       var k = DEMO.kodSet || { BIRU: true, KUNING: true, MERAH: true, HIJAU: true, UNDIAN: true };
@@ -465,7 +469,7 @@
       if (!semakAdmin(kod)) return gagal('Kod admin tidak sah.');
       if (!semakGod(godMaster)) return gagal('Password God Master salah.');
       var k = DEMO.kodSet || (DEMO.kodSet = { BIRU: true, KUNING: true, MERAH: true, HIJAU: true, UNDIAN: true }), ada = false;
-      Object.keys(baru).forEach(function (r) { if (String(baru[r] || '').trim()) { k[r] = true; ada = true; } });
+      Object.keys(baru).forEach(function (r) { if (String(baru[r] || '').trim()) { k[r] = true; ada = true; if (r !== 'UNDIAN') (DEMO.kodNilai = DEMO.kodNilai || {})[r] = baru[r]; } });
       if (!ada) return gagal('Tiada password baharu diisi.');
       return Promise.resolve({ ok: true, kod: k, mesej: 'Password disimpan (mod contoh: tidak benar-benar ditukar).' });
     },
@@ -519,6 +523,7 @@
     padamKeputusan: function (kod, no, godMaster) { return post({ action: 'padamKeputusan', kod: kod, no: no, godMaster: godMaster || '' }); },
     perbarisan: function (kod, godMaster, markah) { return post({ action: 'perbarisan', kod: kod, godMaster: godMaster, markah: markah }); },
     infoGuru: function (kod, o) { return post({ action: 'infoGuru', kod: kod, info: o }); },
+    kodLihat: function (kod) { return post({ action: 'kodLihat', kod: kod }); },
     kodStatus: function (kod) { return post({ action: 'kodStatus', kod: kod }); },
     tetapKod: function (kod, godMaster, baru) { return post({ action: 'tetapKod', kod: kod, godMaster: godMaster, kodBaru: baru }); },
     tetapanMata: function (kod, godMaster, t) { return post({ action: 'tetapanMata', kod: kod, godMaster: godMaster, tetapan: t }); },

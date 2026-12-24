@@ -2193,6 +2193,8 @@ body.mod-tv .tv-umum-isi { padding: 1vh 1.2vw; }
 /* Admin › Tetapan: password rumah */
 .kod-row { display: grid; grid-template-columns: 1fr; gap: 6px; margin-bottom: 12px; }
 .kod-row small { display: block; color: var(--muted); font-size: 12px; }
+.kod-kini { display: flex; align-items: center; gap: 10px; margin-top: 4px; }
+.kod-kini code { font-size: 17px; font-weight: 700; overflow-wrap: anywhere; }
 @media (min-width: 700px) { .kod-row { grid-template-columns: 1fr 1.3fr; align-items: center; } }
 
 /* ===== Utama: terus papar (rangka + data simpanan), banner ringkas, butang Cari anak ===== */
