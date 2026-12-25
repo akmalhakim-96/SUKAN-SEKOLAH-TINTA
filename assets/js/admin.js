@@ -438,13 +438,23 @@
   // ---------- LIGA: 6 perlawanan tetap setiap acara ----------
   var lgEdit = {}, lgSusun = {};
   function lgCari(no, k) { return cariAcara(no).liga.perlawanan.filter(function (m) { return m.kod === k; })[0]; }
-  function lgNilai(no, k) { var m = lgCari(no, k); return lgEdit[no + '|' + k] || { a: m.skorA === '' ? 0 : m.skorA, b: m.skorB === '' ? 0 : m.skorB }; }
+  // Badminton: v.set = [[21,15],…]; set aktif = yang dipilih atau set terakhir
+  var lgAktif = {};
+  function setSiap(s) { return !!s && Math.max(s[0], s[1]) >= 21 && s[0] !== s[1]; }
+  function setMenang(set) { var n = [0, 0]; set.forEach(function (s) { if (setSiap(s)) n[s[0] > s[1] ? 0 : 1]++; }); return Math.max(n[0], n[1]); }
+  function lgKe(id, v) { var i = lgAktif[id]; return i != null && i < v.set.length ? i : v.set.length - 1; }
+  function lgNilai(no, k) {
+    var m = lgCari(no, k), id = no + '|' + k;
+    if (cariAcara(no).liga.sistem === 'set') return lgEdit[id] || { set: m.set && m.set.length ? m.set.map(function (s) { return s.slice(); }) : [[0, 0]] };
+    return lgEdit[no + '|' + k] || { a: m.skorA === '' ? 0 : m.skorA, b: m.skorB === '' ? 0 : m.skorB };
+  }
   function viewLiga(a) {
     if (!a.liga) return '<div class="card"><p class="muted">Skor liga sedang dipasang. Cuba lagi dalam 10 minit.</p></div>';
     var l = a.liga, catur = l.sistem === 'catur';
     var html = '<div class="card"><div class="card-head"><h2>' + esc(S.tajukAcara(a)) + '</h2><span class="adm-simpan" id="br-simpan">' + esc(brSimpan) + '</span></div>' + S.ligaHTML(a) +
       '<p class="note">' + (catur ? 'Menang 1, seri ½, kalah 0. Jika sama: keputusan sesama mereka.'
-        : (l.sistem === 'mata' ? 'Menang 3, kalah 0.' : 'Menang 3, seri 1, kalah 0.') + ' Jika sama: beza skor, jumlah skor, kemudian keputusan sesama mereka.') + '</p></div>';
+        : (l.sistem === 'set' ? 'Terbaik 3 set, 21 mata setiap set. Menang 3, kalah 0. Jika sama: beza set, beza mata, kemudian keputusan sesama mereka.'
+        : 'Menang 3, seri 1, kalah 0. Jika sama: beza skor, jumlah skor, kemudian keputusan sesama mereka.')) + '</p></div>';
     if (brPerluGod(a)) html += '<div class="card"><p class="muted">Keputusan acara ini sudah dihantar. Ubah skor perlu password God Master (keputusan dipinda sekali).</p>' +
       '<label for="br-god" class="lbl">Password God Master</label><input id="br-god" class="fld" type="password" data-br-god autocomplete="off" value="' + esc(brGod) + '"></div>';
     if (l.seri.length) {
@@ -464,18 +474,33 @@
     var kepala = '<h3>Perlawanan ' + m.kod.slice(1) + lencana + '</h3>';
     var logo = function (r) { return '<span class="adm-skor-r" style="' + S.hv(r) + '"><img src="' + S.rumah(r).logo + '" alt="">' + nama(r) + '</span>'; };
     if (m.status !== 'live') return '<div class="adm-m">' + kepala + '<div class="adm-lg-b">' + logo(m.a) + '<strong>' + (m.status === 'tamat' ? S.skorLiga(m.skorA) + ' : ' + S.skorLiga(m.skorB) : 'lwn') + '</strong>' + logo(m.b) + '</div>' +
+      (m.status === 'tamat' && m.set ? '<p class="adm-lg-set">' + m.set.map(function (s) { return s[0] + '–' + s[1]; }).join(' · ') + '</p>' : '') +
       '<div class="adm-m-alat">' + (m.status === 'akan' ? '<button type="button" class="btn btn-dark btn-sm" data-lg-status="' + id + '|live">▶ Mula (LIVE)</button>'
         : '<button type="button" class="btn btn-ghost btn-sm" data-lg-status="' + id + '|live">Buka semula</button>') + '</div></div>';
     if (catur) return '<div class="adm-m sedang">' + kepala + '<div class="adm-lg-c">' + [[1, 0, m.a], [0.5, 0.5, ''], [0, 1, m.b]].map(function (x) {
       return '<button type="button" class="btn btn-sm ' + (x[2] ? 'btn-dark' : 'btn-ghost') + '" data-lg-catur="' + id + '|' + x[0] + '|' + x[1] + '">' + (x[2] ? '<span>Menang</span> <span>' + nama(x[2]) + '</span>' : 'Seri') + '</button>';
     }).join('') + '</div><div class="adm-m-alat"><button type="button" class="btn btn-ghost btn-sm" data-lg-status="' + id + '|akan">Batal mula</button></div></div>';
+    var ke = v.set ? lgKe(id, v) : -1, papar = v.set ? { a: v.set[ke][0], b: v.set[ke][1] } : v;
     var baris = function (sisi) {
       var r = m[sisi];
       return '<div class="adm-skor" style="' + S.hv(r) + '"><div class="adm-skor-r"><img src="' + S.rumah(r).logo + '" alt="">' + nama(r) + '</div><div class="adm-skor-k"><button type="button" data-lg-skor="' + id + '|' + sisi + '|-1" aria-label="Tolak satu">−</button>' +
-        '<input type="number" inputmode="numeric" min="0" max="999" data-lg-isi="' + id + '|' + sisi + '" aria-label="Skor ' + nama(r) + '" value="' + esc(v[sisi]) + '"><button type="button" data-lg-skor="' + id + '|' + sisi + '|1" aria-label="Tambah satu">+</button></div></div>';
+        '<input type="number" inputmode="numeric" min="0" max="999" data-lg-isi="' + id + '|' + sisi + '" aria-label="Skor ' + nama(r) + '" value="' + esc(papar[sisi]) + '"><button type="button" data-lg-skor="' + id + '|' + sisi + '|1" aria-label="Tambah satu">+</button></div></div>';
     };
-    return '<div class="adm-m sedang">' + kepala + baris('a') + baris('b') + '<div class="adm-m-alat"><button type="button" class="btn btn-dark btn-sm" data-lg-status="' + id + '|tamat">Tamat perlawanan</button>' +
-      '<button type="button" class="btn btn-ghost btn-sm" data-lg-status="' + id + '|akan">Batal mula</button></div></div>';
+    return '<div class="adm-m sedang">' + kepala + (v.set ? '<div class="adm-lg-sets" data-lg-cip="' + id + '">' + lgCip(id, v) + '</div>' : '') + baris('a') + baris('b') +
+      '<div class="adm-m-alat" data-lg-alat="' + id + '">' + lgAlat(id, v) + '</div></div>';
+  }
+  function lgCip(id, v) {
+    return v.set.map(function (s, i) {
+      return '<button type="button" class="chip" data-lg-set="' + id + '|' + i + '" aria-pressed="' + (i === lgKe(id, v)) + '"><span>Set ' + (i + 1) + '</span> ' + s[0] + '–' + s[1] + '</button>';
+    }).join('');
+  }
+  // Badminton: butang Tamat hanya selepas satu rumah menang 2 set. 1–1 = Set 3 dahulu.
+  function lgAlat(id, v) {
+    var siap = !v.set || setMenang(v.set) >= 2, n = v.set ? v.set.length : 0, sudah = v.set && v.set.every(setSiap);
+    return (siap ? '<button type="button" class="btn btn-dark btn-sm" data-lg-status="' + id + '|tamat">Tamat perlawanan</button>'
+      : (sudah && n < 3 ? '<button type="button" class="btn btn-dark btn-sm" data-lg-mulaset="' + id + '">▶ Mula Set ' + (n + 1) + '</button>'
+        : '<span class="note">Habiskan Set ' + (v.set.findIndex(function (s) { return !setSiap(s); }) + 1) + ' dahulu (21 mata).</span>')) +
+      '<button type="button" class="btn btn-ghost btn-sm" data-lg-status="' + id + '|akan">Batal mula</button>';
   }
   function lgSiap(janji) {
     return janji.then(function (r) {
@@ -493,7 +518,7 @@
     brSimpan = 'Menyimpan…'; var el = $('#br-simpan'); if (el) el.textContent = brSimpan;
     return brGilir = lgSiap(brGilir.then(function () {
       var v = skor || lgNilai(no, k), hantar = JSON.stringify(v);
-      return API.liga(kod, { no: no, tindakan: 'skor', perlawanan: k, skorA: v.a, skorB: v.b, status: status || lgCari(no, k).status, godMaster: brGod }).then(function (r) {
+      return API.liga(kod, { no: no, tindakan: 'skor', perlawanan: k, skorA: v.a, skorB: v.b, set: v.set, status: status || lgCari(no, k).status, godMaster: brGod }).then(function (r) {
         if (status === 'akan' || JSON.stringify(lgEdit[id]) === hantar) delete lgEdit[id];
         return r;
       });
@@ -501,19 +526,30 @@
   }
   function lgTukar(no, k, sisi, n) {
     var v = lgEdit[no + '|' + k] = lgNilai(no, k), id = no + '|' + k;
-    v[sisi] = Math.min(999, Math.max(0, Math.round(n) || 0));
+    if (v.set) {
+      var s = v.set[lgKe(id, v)], x = sisi === 'a' ? 0 : 1;
+      n = s[x] = Math.min(s[1 - x] >= 21 ? 20 : 21, Math.max(0, Math.round(n) || 0));   // 21 mata, tiada deuce
+      var alat = $('[data-lg-alat="' + id + '"]'), cip = $('[data-lg-cip="' + id + '"]');
+      if (alat) alat.innerHTML = lgAlat(id, v);
+      if (cip) cip.innerHTML = lgCip(id, v);
+    } else n = v[sisi] = Math.min(999, Math.max(0, Math.round(n) || 0));
     clearTimeout(brTimer[id]);
     brTimer[id] = setTimeout(function () { lgHantar(no, k); }, 700);
-    return v[sisi];
+    return n;
   }
   function lgKlik(t) {
     var p;
     if (t.hasAttribute('data-lg-skor')) {
       p = t.getAttribute('data-lg-skor').split('|');
-      t.parentNode.querySelector('input').value = lgTukar(p[0], p[1], p[2], Number(lgNilai(p[0], p[1])[p[2]]) + Number(p[3]));
+      t.parentNode.querySelector('input').value = lgTukar(p[0], p[1], p[2], Number(t.parentNode.querySelector('input').value) + Number(p[3]));
       return true;
     }
     if (t.hasAttribute('data-lg-status')) { p = t.getAttribute('data-lg-status').split('|'); t.disabled = true; lgHantar(p[0], p[1], p[2]); return true; }
+    if (t.hasAttribute('data-lg-set')) { p = t.getAttribute('data-lg-set').split('|'); lgAktif[p[0] + '|' + p[1]] = Number(p[2]); render(); return true; }
+    if (t.hasAttribute('data-lg-mulaset')) {
+      p = t.getAttribute('data-lg-mulaset').split('|'); var ids = p.join('|'), vs = lgEdit[ids] = lgNilai(p[0], p[1]);
+      vs.set.push([0, 0]); delete lgAktif[ids]; render(); lgHantar(p[0], p[1]); return true;
+    }
     if (t.hasAttribute('data-lg-catur')) { p = t.getAttribute('data-lg-catur').split('|'); t.disabled = true; lgHantar(p[0], p[1], 'tamat', { a: Number(p[2]), b: Number(p[3]) }); return true; }
     if (t.hasAttribute('data-lg-susun')) {
       p = t.getAttribute('data-lg-susun').split('|');
@@ -1244,7 +1280,7 @@
     if (el.id === 'god-padam' && padam) padam.god = el.value;
     if (el.id === 'god-tetapan') godTetapan = el.value;
     if (el.hasAttribute('data-br-god')) brGod = el.value;
-    if (el.hasAttribute('data-lg-isi') && el.value !== '') { var li = el.getAttribute('data-lg-isi').split('|'); lgTukar(li[0], li[1], li[2], Number(el.value)); }
+    if (el.hasAttribute('data-lg-isi') && el.value !== '') { var li = el.getAttribute('data-lg-isi').split('|'), lb = lgTukar(li[0], li[1], li[2], Number(el.value)); if (lb !== Number(el.value)) el.value = lb; }
     if (el.hasAttribute('data-br-catatan')) {
       var p = el.getAttribute('data-br-catatan').split('|'), a = cariAcara(p[0]), m = a.bracket.perlawanan.filter(function (x) { return x.kod === p[1]; })[0];
       (brEdit[p[0] + p[1]] = brNilai(a, m)).catatan = el.value;

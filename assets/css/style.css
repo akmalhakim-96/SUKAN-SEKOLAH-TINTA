@@ -2604,7 +2604,7 @@ body.mod-tv.tv-fokus .tv-panggung { padding-block: 2.6vh; gap: 1.8vh; }
 .lg-k { grid-column: 1 / -1; display: flex; justify-content: center; gap: 8px; font-size: 12px; font-weight: 600; color: var(--muted, #666); }
 .lg-r { display: flex; align-items: center; gap: 7px; min-width: 0; font-size: 14px; color: var(--h-dark); }
 .lg-r b { overflow: hidden; text-overflow: ellipsis; }
-.lg-r:last-child { flex-direction: row-reverse; text-align: end; }
+.lg-s + .lg-r { flex-direction: row-reverse; text-align: end; }
 .lg-r img { width: 26px; height: 26px; flex: none; }
 .lg-r.kalah { opacity: .55; }
 .lg-s { display: flex; align-items: center; justify-content: center; gap: 7px; min-width: 62px; direction: ltr; font-variant-numeric: tabular-nums; }
@@ -2656,3 +2656,15 @@ body.mod-tv .pg-lg.pg-br { padding-block: 1.2vh; }
 body.mod-tv .pg-lg .lg-l:has(.lg-m:nth-child(2)) { grid-template-columns: 1fr 1fr; }
 body.mod-tv .pg-lg .lg-l:has(.lg-m:nth-child(2)) .lg-r { flex-direction: column; justify-self: center; font-size: max(14px, 1.3vw); gap: .4vh; }
 body.mod-tv .pg-lg .lg-l:has(.lg-m:nth-child(2)) .lg-m { padding-inline: .6vw; }
+
+/* Badminton: skor setiap set */
+.lg-k b { color: var(--h-dark, #0B1838); }
+.lg-set { grid-column: 1 / -1; display: flex; justify-content: center; gap: 14px; font-size: 13px; font-variant-numeric: tabular-nums; }
+.lg-set i { font-style: normal; color: var(--muted, #666); }
+.lg-set bdi { font-weight: 700; direction: ltr; }
+.adm-lg-sets { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 4px; }
+.adm-lg-sets .chip { min-height: 44px; font-variant-numeric: tabular-nums; }
+.adm-lg-set { margin: 8px 0 0; text-align: center; font-size: 14px; font-variant-numeric: tabular-nums; }
+.adm-m-alat .note { flex: 1 1 160px; margin: 0; }
+body.mod-tv .pg-lg :is(.lg-set, .lg-k b) { font-size: max(14px, 1.3vw); color: #fff; }
+body.mod-tv .pg-lg .lg-set i { color: rgba(255,255,255,.72); }

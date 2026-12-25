@@ -153,30 +153,35 @@
 
   // ---- Liga (sama seperti susunLiga_ dalam Kod.gs) ----
   var SUSUNAN_LIGA = [['BIRU', 'KUNING'], ['MERAH', 'HIJAU'], ['BIRU', 'MERAH'], ['KUNING', 'HIJAU'], ['BIRU', 'HIJAU'], ['KUNING', 'MERAH']];
-  function sistemLiga(a) { return /CATUR/i.test(a.nama) ? 'catur' : (/BADMINTON/i.test(a.nama) ? 'mata' : 'gol'); }
+  function sistemLiga(a) { return /CATUR/i.test(a.nama) ? 'catur' : (/BADMINTON/i.test(a.nama) ? 'set' : 'gol'); }
+  function pemenangSet(s) { return Math.max(s[0], s[1]) < 21 || s[0] === s[1] ? -1 : (s[0] > s[1] ? 0 : 1); }
+  function kiraSet(set) { var n = [0, 0]; (set || []).forEach(function (s) { var w = pemenangSet(s); if (w >= 0) n[w]++; }); return n; }
   function susunLiga(mentah, sistem) {
     var m = mentah || {}, perlawanan = SUSUNAN_LIGA.map(function (p, i) {
       var x = m['G' + (i + 1)] || {};
-      return { kod: 'G' + (i + 1), a: p[0], b: p[1], skorA: x.skorA == null ? '' : x.skorA, skorB: x.skorB == null ? '' : x.skorB, status: x.status || 'akan' };
+      var o = { kod: 'G' + (i + 1), a: p[0], b: p[1], skorA: x.skorA == null ? '' : x.skorA, skorB: x.skorB == null ? '' : x.skorB, status: x.status || 'akan' };
+      if (sistem === 'set' && o.status !== 'akan') { o.set = x.set || []; o.skorA = kiraSet(o.set)[0]; o.skorB = kiraSet(o.set)[1]; }
+      return o;
     });
     var tamat = perlawanan.filter(function (x) { return x.status === 'tamat'; }), kumpul = {}, sesama = {}, putus = m.SERI || [], seri = [];
     function kira(rumah) {
       var o = {};
-      rumah.forEach(function (r) { o[r] = { rumah: r, main: 0, menang: 0, seri: 0, kalah: 0, dapat: 0, lepas: 0, mata: 0 }; });
+      rumah.forEach(function (r) { o[r] = { rumah: r, main: 0, menang: 0, seri: 0, kalah: 0, dapat: 0, lepas: 0, kedua: 0, mata: 0 }; });
       tamat.forEach(function (x) {
         if (!o[x.a] || !o[x.b]) return;
-        [[x.a, x.skorA, x.skorB], [x.b, x.skorB, x.skorA]].forEach(function (y) {
+        var poin = (x.set || []).reduce(function (n, t) { return n + t[0] - t[1]; }, 0);
+        [[x.a, x.skorA, x.skorB, poin], [x.b, x.skorB, x.skorA, -poin]].forEach(function (y) {
           var q = o[y[0]], h = y[1] > y[2] ? 'menang' : (y[1] < y[2] ? 'kalah' : 'seri');
-          q.main++; q[h]++; q.dapat += y[1]; q.lepas += y[2];
+          q.main++; q[h]++; q.dapat += y[1]; q.lepas += y[2]; q.kedua += sistem === 'set' ? y[3] : y[1];
           q.mata += sistem === 'catur' ? y[1] : { menang: 3, seri: 1, kalah: 0 }[h];
         });
       });
       return o;
     }
     var s = kira(RUMAH), bz = function (r) { return s[r].dapat - s[r].lepas; };
-    RUMAH.forEach(function (r) { var k = [s[r].mata, bz(r), s[r].dapat].join('|'); (kumpul[k] = kumpul[k] || []).push(r); });
+    RUMAH.forEach(function (r) { var k = [s[r].mata, bz(r), s[r].kedua].join('|'); (kumpul[k] = kumpul[k] || []).push(r); });
     Object.keys(kumpul).forEach(function (k) { var o = kira(kumpul[k]); kumpul[k].forEach(function (r) { sesama[r] = o[r].mata; }); });
-    function beza(x, y) { return s[y].mata - s[x].mata || bz(y) - bz(x) || s[y].dapat - s[x].dapat || sesama[y] - sesama[x]; }
+    function beza(x, y) { return s[y].mata - s[x].mata || bz(y) - bz(x) || s[y].kedua - s[x].kedua || sesama[y] - sesama[x]; }
     var susun = RUMAH.slice().sort(function (x, y) { return beza(x, y) || putus.indexOf(x) - putus.indexOf(y) || RUMAH.indexOf(x) - RUMAH.indexOf(y); }), habis = tamat.length === 6;
     if (habis && putus.length !== 4) susun.forEach(function (r, i) {
       if (i && beza(susun[i - 1], r) === 0) { var k = seri[seri.length - 1]; if (k && k.indexOf(susun[i - 1]) >= 0) k.push(r); else seri.push([susun[i - 1], r]); }
@@ -305,9 +310,10 @@
       var m = DEMO.liga[a.no] = DEMO.liga[a.no] || {};
       if (o.tindakan === 'seri') m.SERI = o.susunan;
       else {
-        if (o.status === 'tamat' && sistem === 'mata' && o.skorA === o.skorB) return gagal('Badminton tiada seri. Semak skor sebelum tamat.');
+        if (o.status === 'tamat' && sistem === 'set' && Math.max.apply(null, kiraSet(o.set)) < 2) return gagal('Habiskan Set ' + (kiraSet(o.set)[0] + kiraSet(o.set)[1] + 1) + ' dahulu.');
         var kosong = o.status === 'akan' || (sistem === 'catur' && o.status !== 'tamat');
         m[o.perlawanan] = { skorA: kosong ? '' : Number(o.skorA), skorB: kosong ? '' : Number(o.skorB), status: o.status }; delete m.SERI;
+        if (sistem === 'set' && !kosong) m[o.perlawanan] = { set: o.set && o.set.length ? o.set : [[0, 0]], status: o.status };
         if (o.status === 'live' && (a.status === 'akan' || a.status === 'bersedia')) { a.status = 'berlangsung'; a.mulaPada = new Date().toISOString(); }
       }
       simpan();
