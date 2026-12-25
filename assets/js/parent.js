@@ -30,21 +30,9 @@
   // ---------- UTAMA ----------
   function renderLive() { S.lembut($('#live'), liveHTML()); }
   // ---------- Bracket pra-acara (kalah mati) ----------
-  function bracketAktif() {
-    // Sedang berlangsung dahulu; kemudian yang sudah bermula tetapi belum ada juara
-    return DATA.acara.filter(function (a) {
-      var b = a.bracket;
-      return b && (b.live || (!b.kedudukan && b.perlawanan.some(function (m) { return m.status !== 'akan'; })));
-    }).sort(function (x, y) { return (y.bracket.live ? 1 : 0) - (x.bracket.live ? 1 : 0) || S.ikutMasa(x, y); });
-  }
+  function bracketAktif() { return S.bracketAktif(DATA.acara); }
   function adaLive() { return !!DATA && DATA.acara.some(function (a) { return a.bracket && a.bracket.live; }); }
-  function bracketKadHTML(list) {
-    if (!list.length) return '';
-    return '<div class="card kad-br"><div class="card-head"><h2>Pra-acara · Kalah mati</h2>' +
-      (list.some(function (a) { return a.bracket.live; }) ? '<span class="br-live"><span class="dot" aria-hidden="true"></span>LIVE</span>' : '') + '</div>' +
-      list.map(function (a) { return S.bracketHTML(a, { tajuk: true }); }).join('') + '</div>';
-  }
-  function renderBracket() { S.lembut($('#bracket'), bracketKadHTML(bracketAktif())); }
+  function renderBracket() { S.lembut($('#bracket'), S.bracketKadHTML(bracketAktif())); }
   // "7:00 pagi" jika hari ini / tanpa tarikh; "Sab, 13 Mac · 7:00 pagi" jika hari lain
   function bilaAcara(a) {
     var h = S.hariAcara(a), m = a.masa ? S.masaPapar(a.masa) : '';
@@ -372,10 +360,13 @@
     S.tukarAnimasi($('#tv-pingat'), S.pingatHTML(DATA.acara));
     S.lembut($('#tv-terkini'), terkiniHTML(2) || '<p class="placeholder pad">Belum ada keputusan.</p>');
   }
+  var TV_GILIR = 12000;
   var tvFokus = null, tvPapanT = null, tvRasmi = null, tvMata = null, tvUmumT = null;
   function kiraFokus() {
-    var now = DATA.acara.filter(function (a) { return a.status === 'berlangsung'; })[0];
-    if (now) { tvFokus = { no: now.no, masa: Date.now() }; return { a: now, tahap: 'live' }; }
+    var semua = DATA.acara.filter(function (a) { return a.status === 'berlangsung'; }).sort(S.ikutMasa);
+    // Beberapa acara serentak (gelanggang berlainan): panggung bergilir setiap TV_GILIR saat
+    var i = semua.length > 1 ? Math.floor(Date.now() / TV_GILIR) % semua.length : 0, now = semua[i];
+    if (now) { tvFokus = { no: now.no, masa: Date.now() }; return { a: now, tahap: 'live', ke: i + 1, bil: semua.length }; }
     if (tvFokus) {
       var a = cariAcara(tvFokus.no);
       // Acara tamat, keputusan belum RASMI (sedang disahkan): kekal di panggung sehingga 45 minit
@@ -383,6 +374,12 @@
       tvFokus = null;
     }
     return null;
+  }
+  // Tukar panggung bila tiba giliran acara lain, tanpa menunggu data baharu
+  function gilirPanggung() {
+    if (document.hidden || !DATA || !document.body.classList.contains('tv-fokus')) return;
+    var lama = tvFokus && tvFokus.no, f = kiraFokus();
+    if (f && f.tahap === 'live' && f.bil > 1 && f.a.no !== lama) S.lembut($('#tv-panggung'), panggungHTML(f));
   }
   function rasmiBaharu() {
     var kini = {}, baru = [];
@@ -431,6 +428,7 @@
     var next = list.slice(i + 1).filter(function (x) { return x.status === 'akan' || x.status === 'bersedia'; }).slice(0, 2);
     var br = live && a.bracket ? S.bracketHTML(a) : '';
     return '<div class="pg-label' + (live ? '' : ' tunggu') + '"><span class="dot" aria-hidden="true"></span>' + (live ? 'Sedang berlangsung' : 'Menunggu pengesahan keputusan') + '</div>' +
+      (live && f.bil > 1 ? '<div class="pg-gilir" aria-hidden="true">' + Array(f.bil + 1).join('<i></i>').replace(/<i>/g, (function () { var n = 0; return function () { return ++n === f.ke ? '<i class="kini">' : '<i>'; }; })()) + '</div>' : '') +
       '<p class="pg-no">' + esc(S.subAcara(a)) + '</p><h2 class="pg-tajuk">' + esc(S.tajukAcara(a)) + '</h2>' +
       (br ? '<div class="pg-br">' + br + '</div>' : '') +
       (live && a.mulaPada ? '<div class="pg-detik"><span>Masa berjalan</span><b data-detik-mula="' + esc(a.mulaPada) + '"></b><small>Bermula ' + esc(jamPenuh(new Date(a.mulaPada))) + '</small></div>' : '') +
@@ -655,7 +653,7 @@
     tvSelang(false);
     if (hidup) {
       selangTV = setInterval(function () { tvSelang(true); }, 90000);
-      jamTV = setInterval(function () { detikLive(); if (new Date().getSeconds() === 0) detikJam(); }, 1000);
+      jamTV = setInterval(function () { gilirPanggung(); detikLive(); if (new Date().getSeconds() === 0) detikJam(); }, 1000);
       if (DATA) { renderTV(); tarikTV(); }
       tvUndiT = setInterval(tarikTV, 3000);
     }

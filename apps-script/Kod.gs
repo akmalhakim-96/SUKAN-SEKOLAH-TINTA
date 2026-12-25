@@ -1820,7 +1820,11 @@ function tukarStatus_(no, status, siapa) {
     bacaKeputusan_().forEach(k => { ada[k.no] = 1; });
     // Acara bracket yang masih LIVE di gelanggang lain kekal berlangsung (29 Jan: 3 gelanggang serentak)
     const br = bacaBracket_(), live = no => !!br[no] && br[no].perlawanan.some(m => m.status === 'live');
-    acara.forEach(x => { if (x.status === 'berlangsung' && x.no !== a.no && !live(x.no)) sh.getRange(x.baris, 10).setValue(ada[x.no] ? 'selesai' : 'akan'); });
+    // Acara LIGA berjalan berjam-jam serentak (Futsal, Bola Jaring, Badminton; Catur 4 kategori): kekal berlangsung pada hari yang sama,
+    // kecuali sukan yang sama pada masa lain (Futsal C bermula = Futsal B sudah habis)
+    const hari = x => x.tarikhISO || String(x.tarikh || ''),
+      liga = x => /\bLIGA\b/i.test(x.catatan || '') && hari(x) === hari(a) && !(x.nama === a.nama && x.masa !== a.masa);
+    acara.forEach(x => { if (x.status === 'berlangsung' && x.no !== a.no && !live(x.no) && !liga(x)) sh.getRange(x.baris, 10).setValue(ada[x.no] ? 'selesai' : 'akan'); });
   }
   sh.getRange(a.baris, 10).setValue(status);
   // Masa mula sebenar acara (jam detik di paparan TV): disimpan bila acara mula berlangsung
@@ -2495,8 +2499,8 @@ function resetUjian() {
 const GITHUB_REPO = 'akmalhakim-96/SUKAN-SEKOLAH-TINTA';
 const GITHUB_CABANG = 'claude/new-session-n5uesf';
 // WAJIB dinaikkan setiap kali fail ini diubah (tahun bulan hari + dua digit): kod dipasang sendiri hanya jika nombor ini lebih besar.
-const KOD_VERSI = 2026122505;
-const KOD_NOTA = 'Ujian: kod masuk sendiri tanpa ditampal';
+const KOD_VERSI = 2026122506;
+const KOD_NOTA = 'Acara liga boleh berlangsung serentak (Futsal, Bola Jaring, Badminton, Catur)';
 // Kod asas paling lama yang boleh menjalankan fail ini. Naikkan kepada KOD_VERSI HANYA jika Sir mesti menampal semula:
 // kebenaran Google (oauthScopes) baharu, atau trigger / menu / pintu masuk baharu.
 const KOD_ASAS_MIN = 2026122504;

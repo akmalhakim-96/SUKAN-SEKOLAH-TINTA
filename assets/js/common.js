@@ -316,6 +316,21 @@
       '</div>';
   }
 
+  /* Bracket yang sedang berjalan (web ibu bapa, guru & TV) */
+  function bracketAktif(acara) {
+    // Sedang berlangsung dahulu; kemudian yang sudah bermula tetapi belum ada juara
+    return (acara || []).filter(function (a) {
+      var b = a.bracket;
+      return b && (b.live || (!b.kedudukan && b.perlawanan.some(function (m) { return m.status !== 'akan'; })));
+    }).sort(function (x, y) { return (y.bracket.live ? 1 : 0) - (x.bracket.live ? 1 : 0) || ikutMasa(x, y); });
+  }
+  function bracketKadHTML(list) {
+    if (!list.length) return '';
+    return '<div class="card kad-br"><div class="card-head"><h2>Pra-acara · Kalah mati</h2>' +
+      (list.some(function (a) { return a.bracket.live; }) ? '<span class="br-live"><span class="dot" aria-hidden="true"></span>LIVE</span>' : '') + '</div>' +
+      list.map(function (a) { return bracketHTML(a, { tajuk: true }); }).join('') + '</div>';
+  }
+
   // ---------- Rekod sekolah: tanda keputusan yang memecahkan rekod lama ----------
   var URUTAN_R = ['BIRU', 'KUNING', 'MERAH', 'HIJAU'];
   function rumahRekod(id) { return URUTAN_R.indexOf(id) >= 0 ? rumah(id).permata : id; }   // rekod 2026: nama rumah lama
@@ -388,6 +403,7 @@
     masaPapar: masaPapar, masaHTML: masaHTML, jamKemaskini: jamKemaskini,
     tajukAcara: tajukAcara, subAcara: subAcara, tempatAcara: tempatAcara, ikutMasa: ikutMasa, liga: liga, undiLalai: undiLalai, chevron: chevron,
     setTarikhUtama: setTarikhUtama, hariAcara: hariAcara, hariIni: hariIni, tarikhPapar: tarikhPapar,
+    bracketAktif: bracketAktif, bracketKadHTML: bracketKadHTML,
     pillKeputusan: pillKeputusan, papanMarkahHTML: papanMarkahHTML
   };
 })();
