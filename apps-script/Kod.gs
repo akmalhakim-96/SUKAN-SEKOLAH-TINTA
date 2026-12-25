@@ -1010,6 +1010,7 @@ function dataPenuh_() {
   const d = {
     dikemaskini: new Date().toISOString(),
     info: info,
+    kodVersi: KOD_VERSI,
     tetapanMata: { individu: t.individu, berpasukan: t.berpasukan, perbarisanPenuh: t.perbarisanPenuh, hadAcara: t.hadAcara, bonusRekod: t.bonusRekod },
     rumah: rumah, sementara: sementara, acara: senarai,
     peraturan: peraturan_(), rekod: rekod_(acara, kumpul, senaraiRekod)
@@ -2475,17 +2476,28 @@ function resetUjian() {
 // =====================================================================
 const GITHUB_REPO = 'akmalhakim-96/SUKAN-SEKOLAH-TINTA';
 const GITHUB_CABANG = 'claude/new-session-n5uesf';
-function github_(alamat) {
-  const res = UrlFetchApp.fetch(alamat, { muteHttpExceptions: true, headers: { 'User-Agent': 'hari-sukan-apps-script' } });
-  if (res.getResponseCode() !== 200) throw new Error('GitHub ' + res.getResponseCode() + ': ' + res.getContentText().slice(0, 150));
-  return res.getContentText();
+// WAJIB dinaikkan setiap kali fail ini diubah (tahun bulan hari + dua digit): kod dipasang sendiri hanya jika nombor ini lebih besar.
+const KOD_VERSI = 2026122502;
+const KOD_NOTA = 'Kemas kini kod tidak lagi terhalang had GitHub';
+/** Fail dari GitHub. API GitHub tidak digunakan: hadnya dikongsi semua pelayan Google dan sentiasa penuh. */
+function githubFail_(nama) {
+  const alamat = ['https://raw.githubusercontent.com/' + GITHUB_REPO + '/' + GITHUB_CABANG + '/apps-script/' + nama,
+    'https://sport.sekolahtinta.my/apps-script/' + nama];   // GitHub Pages cabang yang sama
+  let ralat = '';
+  for (let i = 0; i < alamat.length; i++) {
+    try {
+      const res = UrlFetchApp.fetch(alamat[i], { muteHttpExceptions: true });
+      if (res.getResponseCode() === 200) return res.getContentText();
+      ralat = String(res.getResponseCode());
+    } catch (e) { ralat = e.message; }
+  }
+  throw new Error('GitHub: ' + nama + ' tidak dapat dibaca (' + ralat + ').');
 }
-function githubFail_(sha, nama) { return github_('https://raw.githubusercontent.com/' + GITHUB_REPO + '/' + sha + '/apps-script/' + nama); }
-/** Commit terakhir yang menyentuh folder apps-script (perubahan web sahaja tidak dikira). */
-function commitTerkini_() {
-  const c = JSON.parse(github_('https://api.github.com/repos/' + GITHUB_REPO + '/commits?per_page=1&path=apps-script&sha=' + encodeURIComponent(GITHUB_CABANG)))[0];
-  if (!c) throw new Error('GitHub: tiada commit.');
-  return { sha: c.sha, mesej: String((c.commit && c.commit.message) || '').split('\n')[0].slice(0, 100) };
+function kodTerkini_() {
+  const kod = githubFail_('Kod.gs'), v = kod.match(/^const KOD_VERSI = (\d+);/m), n = kod.match(/^const KOD_NOTA = '([^'\n]*)';/m);
+  if (!v || kod.length < 20000 || kod.indexOf('function doGet') < 0 || kod.indexOf('function kemasKiniKod_') < 0)
+    throw ralat_('Kod dari GitHub nampak tidak lengkap. Tiada perubahan dibuat.');
+  return { kod: kod, versi: Number(v[1]), mesej: n ? n[1].slice(0, 100) : '' };
 }
 function scriptApi_(kaedah, laluan, badan) {
   const opt = { method: kaedah, muteHttpExceptions: true, contentType: 'application/json',
@@ -2516,19 +2528,16 @@ function webHidup_(id) {
 /** Pasang kod terkini. Pulangkan teks ringkas (HTML Telegram). */
 function kemasKiniKod_(siapa, automatik) {
   try {
-    const c = commitTerkini_();
-    const kod = githubFail_(c.sha, 'Kod.gs');
-    if (kod.length < 20000 || kod.indexOf('function doGet') < 0 || kod.indexOf('function kemasKiniKod_') < 0)
-      throw ralat_('Kod dari GitHub nampak tidak lengkap. Tiada perubahan dibuat.');
+    const c = kodTerkini_();
     let manifestRepo = null;
-    try { manifestRepo = JSON.parse(githubFail_(c.sha, 'appsscript.json')); } catch (e) { /* kekal manifest semasa */ }
+    try { manifestRepo = JSON.parse(githubFail_('appsscript.json')); } catch (e) { /* kekal manifest semasa */ }
 
     const isi = scriptApi_('get', '/content');
     const fail = isi.files || [];
     const utama = fail.filter(f => f.type === 'SERVER_JS' && /function doGet\s*\(/.test(f.source || ''))[0] || fail.filter(f => f.type === 'SERVER_JS')[0];
     if (!utama) throw new Error('Fail kod utama tiada dalam projek.');
     const asal = JSON.stringify(fail);
-    utama.source = kod;
+    utama.source = c.kod;
     const man = fail.filter(f => f.type === 'JSON' && f.name === 'appsscript')[0];
     if (man && manifestRepo) {
       const lama = JSON.parse(man.source || '{}');
@@ -2541,7 +2550,7 @@ function kemasKiniKod_(siapa, automatik) {
       man.source = JSON.stringify(manifestRepo, null, 2);
     }
     scriptApi_('put', '/content', { files: fail });
-    const pendek = c.sha.slice(0, 7);
+    const pendek = String(c.versi);
     const v = scriptApi_('post', '/versions', { description: 'GitHub ' + pendek + ' · ' + c.mesej.slice(0, 60) });
     const dep = (scriptApi_('get', '/deployments').deployments || []).filter(d =>
       d.deploymentConfig && d.deploymentConfig.versionNumber && (d.entryPoints || []).some(e => e.entryPointType === 'WEB_APP'));
@@ -2554,8 +2563,8 @@ function kemasKiniKod_(siapa, automatik) {
       dep.forEach(d => pasangVersi(d, d.deploymentConfig.versionNumber, d.deploymentConfig.description || ''));
       throw ralat_('Web App tidak menjawab selepas dikemas kini. Versi lama sudah dipulihkan.');
     }
-    setProp_('KOD_SHA', c.sha);
     setProp_('KOD_AUTO', '1');
+    buangProp_('KOD_SHA');
     buangProp_('KOD_DIMAKLUM'); buangProp_('KOD_CUBA');
     log_(siapa, 'Kemas kini kod dari GitHub', pendek + ' · versi ' + v.versionNumber + ' · ' + c.mesej);
     return '✅ <b>Kod dikemas kini</b> (' + pendek + ')\n' + esc_(c.mesej) + '\nVersi ' + v.versionNumber +
@@ -2572,18 +2581,17 @@ function semakKodBaharu_() {
   const kini = Date.now();
   if (kini - Number(prop_('KOD_SEMAK_MASA') || 0) < 10 * 60000) return;
   setProp_('KOD_SEMAK_MASA', String(kini));
-  const c = commitTerkini_();
-  if (!prop_('KOD_SHA')) { setProp_('KOD_SHA', c.sha); return; }   // kali pertama: anggap kod semasa terkini
-  if (c.sha === prop_('KOD_SHA') || c.sha === prop_('KOD_DIMAKLUM')) return;
+  const c = kodTerkini_();
+  if (c.versi <= KOD_VERSI || String(c.versi) === prop_('KOD_DIMAKLUM')) return;
   if (senaraiAcara_().some(a => a.status === 'berlangsung')) return;   // jangan ganggu acara yang sedang berlangsung
   const h = kemasKiniKod_('AUTOMATIK', true);
   if (h.indexOf('✅') === 0) { tgHantar_(h); return; }
-  const cuba = String(prop_('KOD_CUBA') || '').split('|'), n = cuba[0] === c.sha ? Number(cuba[1]) + 1 : 1;
-  setProp_('KOD_CUBA', c.sha + '|' + n);
+  const cuba = String(prop_('KOD_CUBA') || '').split('|'), n = cuba[0] === String(c.versi) ? Number(cuba[1]) + 1 : 1;
+  setProp_('KOD_CUBA', c.versi + '|' + n);
   if (n < 3 && h.indexOf(PERLU_ALLOW) < 0) return;                     // cuba lagi 10 minit kemudian
-  setProp_('KOD_DIMAKLUM', c.sha);
+  setProp_('KOD_DIMAKLUM', String(c.versi));
   tgHantar_('🆕 <b>Kod baharu belum dapat dipasang sendiri</b>\n' + esc_(c.mesej) + '\n\n' + h,
-    [[{ text: '⬆️ Kemas kini sekarang', callback_data: 'KK|' + c.sha.slice(0, 12) }]]);
+    [[{ text: '⬆️ Kemas kini sekarang', callback_data: 'KK|' + c.versi }]]);
 }
 /** Menu Sheet (atau jalankan dari editor kali pertama untuk beri kebenaran). */
 function menuKemasKini() {
