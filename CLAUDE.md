@@ -78,6 +78,7 @@ token Telegram. Semua dalam Apps Script Script Properties. Data contoh mesti nam
   Kod.gs + appsscript.json dari GitHub (cabang claude/new-session-n5uesf) melalui Apps Script API, cipta versi,
   kemas kini deployment Web App. KEMAS KINI (Sir Akmal, 25 Dis 2026: "terus awak ubah sendiri"): kod baharu dipasang SENDIRI
   setiap 10 minit (semakKodBaharu_; ditangguh semasa acara berlangsung; Web App disemak, gagal = versi lama dipulihkan).
+  WAJIB naikkan KOD_VERSI (dan tulis KOD_NOTA) setiap kali Kod.gs diubah, kalau tidak ia tidak dipasang; sahkan live melalui ?action=awam › kodVersi.
   Aktif selepas Sir buat persediaan sekali (README apps-script › langkah 1; KOD_AUTO). Jangan tambah oauthScopes tanpa perlu: Sir kena tekan Allow semula.
   Selagi KOD_AUTO belum aktif: selepas push beri pautan Kod.gs sebagai PAUTAN BOLEH DITEKAN (markdown [teks](url)), bukan dalam blok kod.
 - Rupa "liquid glass" ala Apple (permintaan Sir Akmal): latar aurora, kad kaca kabur, menu kapsul terapung,
