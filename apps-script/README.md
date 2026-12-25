@@ -29,10 +29,11 @@ Sediakan **sekali sahaja**:
    Buka fail `appsscript.json`, padam semua isi, tampal isi [`appsscript.json`](appsscript.json) dari repo, simpan.
 3. Pilih fungsi `menuKemasKini` › **Run** › **Allow** (kebenaran baharu untuk kemas kini projek & deployment).
 
-Selepas itu, setiap kali ada kod baharu, group Telegram menerima **🆕 Kod baharu tersedia** dengan butang
-**⬆️ Kemas kini sekarang** (Sir sahaja). Tekan → kod, versi dan Web App dikemas kini sendiri.
-Cara lain: taip `/kemaskini` di Telegram, atau menu Sheet **Hari Sukan › Kemas kini kod dari GitHub**.
-Kod diambil dari cabang `claude/new-session-n5uesf` repo ini. Jika gagal, kod lama terus berjalan.
+Selepas itu, kod baharu **dipasang sendiri** dalam masa kira-kira 10 minit, dan group Telegram dimaklumkan.
+Pemasangan ditangguh semasa ada acara berlangsung. Jika Web App tidak menjawab selepas dipasang, versi lama dipulihkan.
+Butang **⬆️ Kemas kini sekarang** (Sir sahaja) hanya keluar jika pemasangan gagal tiga kali atau kod baharu perlukan kebenaran Google.
+Cara segera: taip `/kemaskini` di Telegram, atau menu Sheet **Hari Sukan › Kemas kini kod dari GitHub**.
+Kod diambil dari cabang `claude/new-session-n5uesf` repo ini.
 
 ## 2. Bot Telegram
 
