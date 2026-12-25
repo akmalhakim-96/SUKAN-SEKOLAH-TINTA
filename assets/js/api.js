@@ -578,6 +578,8 @@
     galeri: function () { return get({ action: 'galeri' }); },
     kongsiGambar: function (o) { return post({ action: 'kongsiGambar', gambar: o.gambar, nama: o.nama || '', tajuk: o.tajuk || '', peranti: peranti() }); },
     liga: function (kod, o) { return post(Object.assign({ action: 'liga', kod: kod }, o)); },
+    pengadil: function (siapa, o) { return post(Object.assign({ action: 'pengadil' }, siapa, o)); },
+    pengadilAdmin: function (kod, o) { return post(Object.assign({ action: 'pengadilAdmin', kod: kod }, o)); },
     bracket: function (kod, o) { return post(Object.assign({ action: 'bracket', kod: kod }, o)); },
     tv: function () { return get({ action: 'tv', t: Date.now() }); },
     undian: function (kod, kodUndian, o) { return post(Object.assign({ action: 'undian', kod: kod, kodUndian: kodUndian }, o)); },
@@ -612,8 +614,8 @@
     lulusKod: function (kod, god, p) { return post({ action: 'lulusKod', kod: kod, godMaster: god, peranan: p }); },
     lulusEmel: function (kod, p, kodSekali, emel) { return post({ action: 'lulusEmel', kod: kod, peranan: p, kodSekali: kodSekali, emel: emel }); }
   };
-  // Mod contoh: sijil perlukan pelayan (kelulusan & tandatangan)
-  Object.keys(sebenar).forEach(function (k) { if (!demo[k]) demo[k] = function () { return gagal('Sijil tidak tersedia dalam mod contoh.'); }; });
+  // Mod contoh: sijil dan ruang pengadil perlukan pelayan (kelulusan & tandatangan)
+  Object.keys(sebenar).forEach(function (k) { if (!demo[k]) demo[k] = function () { return gagal('Bahagian ini tidak tersedia dalam mod contoh.'); }; });
 
   window.SukanAPI = URL_API ? sebenar : demo;
   window.SukanAPI.demo = !URL_API;

@@ -115,6 +115,7 @@
   };
 
   var CORAK = [
+    ['Separuh masa (\\d)', 'الشوط $1'], ['Pusingan (\\d)', 'الجولة $1'], ['Penalti (\\d+-\\d+)', 'ركلات الترجيح $1'], ['Jumlah (\\d+-\\d+)', 'المجموع $1'],
     ['Set (\\d)', 'الشوط $1'],
     ['Perlawanan (\\d+)', 'المباراة $1'], ['(\\d+) daripada (\\d+) perlawanan tamat', 'انتهت $1 من $2 مباريات'], ['(\\d*½?) mata liga', '$1 نقطة في الدوري'],
     // Umum

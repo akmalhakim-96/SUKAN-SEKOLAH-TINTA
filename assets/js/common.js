@@ -350,7 +350,7 @@
   function lgPerlawanan(m) {
     var kini = m.status === 'live' && m.set && m.set.length ? m.set[m.set.length - 1] : null;
     return '<li class="lg-m' + (m.status === 'live' ? ' sedang' : '') + '"><small class="lg-k">' + (m.status === 'live' ? '<span class="br-live"><span class="dot" aria-hidden="true"></span>LIVE</span>' : '') +
-      '<span>Perlawanan ' + m.kod.slice(1) + '</span>' + (kini ? '<b>Set ' + m.set.length + '</b>' : '') + '</small>' + lgSisi(m, 'a') +
+      '<span>Perlawanan ' + m.kod.slice(1) + '</span>' + (kini ? '<b>Set ' + m.set.length + '</b>' : '') + (m.bahagian ? '<b>' + esc(m.bahagian) + '</b>' : '') + '</small>' + lgSisi(m, 'a') +
       lgSkor(kini ? { status: 'live', skorA: kini[0], skorB: kini[1] } : m) + lgSisi(m, 'b') + lgSet(m) + '</li>';
   }
   function lgJadual(l) {
@@ -389,6 +389,34 @@
   }
   /* Ada perlawanan (bracket atau liga) sedang LIVE → data ditarik lebih kerap */
   function adaPerlawananLive(d) { return !!d && (d.acara || []).some(function (a) { return (a.bracket && a.bracket.live) || (a.liga && a.liga.live); }); }
+
+  // ---------- Ruang pengadil: kad perlawanan (halaman pengadil & admin › Pengadil). x = item senaraiPengadil_ (Kod.gs) ----------
+  var ST_PG = { akan: 'Belum mula', live: 'LIVE', gagal: 'Perlu dibetulkan', semak: 'Menunggu Sir', sah: 'Diluluskan', tamat: 'Tamat' };
+  function namaPerlawanan(kod) { return NAMA_BR[kod] || 'Perlawanan ' + String(kod).slice(1); }
+  /* Nama bahagian ke-i: "Set 2", "Separuh masa 1", "Penalti", "Mata penentu" */
+  function pgBahagian(f, i) { return i === 2 && f.j === 'gol' ? 'Penalti' : i === 2 && f.jumlah ? 'Mata penentu' : f.n + ' ' + (i + 1); }
+  /* Set ke-i tamat? (sama seperti setTamat_ dalam Kod.gs) */
+  function pgSetTamat(f, p, ct, i) {
+    var s = p[i];
+    return !!s && s[0] !== s[1] && (!!(ct && ct[i]) || (f.pemain ? Math.min(s[0], s[1]) === 0 : Math.max(s[0], s[1]) >= f.had[i]));
+  }
+  /* Skor perlawanan: jumlah gol, bilangan set dimenangi, atau mata catur */
+  function pgSkor(x) {
+    var f = x.f, p = x.p || [];
+    if (!p.length) return x.skor || [0, 0];
+    if (f.j === 'catur') return p[0];
+    if (f.j === 'gol') return p.slice(0, 2).reduce(function (t, s) { return [t[0] + s[0], t[1] + s[1]]; }, [0, 0]);
+    return p.reduce(function (t, s, i) { if (pgSetTamat(f, p, x.ct, i) && !(f.jumlah && i === 2)) t[s[0] > s[1] ? 0 : 1]++; return t; }, [0, 0]);
+  }
+  function pgCip(x) { return '<span class="rf-cip rf-' + x.st + '">' + (ST_PG[x.st] || esc(x.st)) + '</span>'; }
+  function pgLawan(x) {
+    var sisi = function (r) { return r ? '<span class="rf-r"><img src="' + rumah(r).logo + '" alt=""><b>' + esc(rumah(r).permata) + '</b></span>' : '<span class="rf-r"><b>?</b></span>'; };
+    var p = x.p || [], main = x.st === 'live' || x.st === 'gagal';
+    var kini = main && x.f.j === 'set' && p.length ? p[p.length - 1] : pgSkor(x);
+    return '<div class="rf-lw">' + sisi(x.a) + '<strong>' + (x.st === 'akan' || (main && x.f.j === 'catur') ? '<small>lwn</small>' : skorLiga(kini[0]) + ' : ' + skorLiga(kini[1])) + '</strong>' + sisi(x.b) + '</div>' +
+      (x.st !== 'akan' && x.f.j !== 'catur' && p.length ? '<p class="rf-butir">' + p.map(function (s, i) { return '<span>' + pgBahagian(x.f, i) + '</span> ' + s[0] + '–' + s[1]; }).join(' · ') + '</p>'
+        : (x.catatan ? '<p class="rf-butir">' + esc(x.catatan) + '</p>' : ''));
+  }
 
   // ---------- Rekod sekolah: tanda keputusan yang memecahkan rekod lama ----------
   var URUTAN_R = ['BIRU', 'KUNING', 'MERAH', 'HIJAU'];
@@ -452,6 +480,7 @@
     guruSenarai: guruSenarai, pecahJawatan: pecahJawatan,
     ajkHTML: ajkHTML, KHAS: KHAS, undianKhasHTML: undianKhasHTML,
     rekodBaruHTML: rekodBaruHTML, notaRekodHTML: notaRekodHTML, adaRekodBaru: adaRekodBaru, rumahRekod: rumahRekod,
+    namaPerlawanan: namaPerlawanan, pgBahagian: pgBahagian, pgSetTamat: pgSetTamat, pgSkor: pgSkor, pgCip: pgCip, pgLawan: pgLawan,
     bracketHTML: bracketHTML, menangBr: menangBr,
     lembut: lembut, peralihan: peralihan, tabCahaya: tabCahaya,
     kiraPingat: kiraPingat, pingatHTML: pingatHTML, ikonPingat: ikonPingat, kiraNaik: kiraNaik, tukarAnimasi: tukarAnimasi, GERAK: GERAK,
