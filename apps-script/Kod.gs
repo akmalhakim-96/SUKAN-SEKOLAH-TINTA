@@ -2477,8 +2477,8 @@ function resetUjian() {
 const GITHUB_REPO = 'akmalhakim-96/SUKAN-SEKOLAH-TINTA';
 const GITHUB_CABANG = 'claude/new-session-n5uesf';
 // WAJIB dinaikkan setiap kali fail ini diubah (tahun bulan hari + dua digit): kod dipasang sendiri hanya jika nombor ini lebih besar.
-const KOD_VERSI = 2026122502;
-const KOD_NOTA = 'Kemas kini kod tidak lagi terhalang had GitHub';
+const KOD_VERSI = 2026122503;
+const KOD_NOTA = 'Minta semua kebenaran Google dan tunjuk sebab sebenar jika disekat';
 /** Fail dari GitHub. API GitHub tidak digunakan: hadnya dikongsi semua pelayan Google dan sentiasa penuh. */
 function githubFail_(nama) {
   const alamat = ['https://raw.githubusercontent.com/' + GITHUB_REPO + '/' + GITHUB_CABANG + '/apps-script/' + nama,
@@ -2499,6 +2499,10 @@ function kodTerkini_() {
     throw ralat_('Kod dari GitHub nampak tidak lengkap. Tiada perubahan dibuat.');
   return { kod: kod, versi: Number(v[1]), mesej: n ? n[1].slice(0, 100) : '' };
 }
+/** Sebab sebenar daripada Google, supaya mudah dibaiki. */
+function mesejGoogle_(teks) {
+  try { return String(JSON.parse(teks).error.message).slice(0, 300); } catch (e) { return String(teks).slice(0, 300); }
+}
 function scriptApi_(kaedah, laluan, badan) {
   const opt = { method: kaedah, muteHttpExceptions: true, contentType: 'application/json',
     headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() } };
@@ -2509,7 +2513,7 @@ function scriptApi_(kaedah, laluan, badan) {
     if (/has not been used|is disabled|SERVICE_DISABLED|User has not enabled the Apps Script API/i.test(teks))
       throw ralat_('Apps Script API belum dihidupkan. Buka script.google.com/home/usersettings › Google Apps Script API › ON, kemudian cuba lagi.');
     if (kod === 403 || /insufficient|scope/i.test(teks))
-      throw ralat_('Kebenaran belum lengkap. Ganti appsscript.json dengan fail dari repo, jalankan menuKemasKini sekali dari editor dan tekan Allow.');
+      throw ralat_('Kebenaran belum lengkap. Ganti appsscript.json dengan fail dari repo, jalankan menuKemasKini sekali dari editor dan tekan Allow. Mesej Google (' + kod + '): ' + mesejGoogle_(teks));
     throw new Error('Apps Script API ' + kod + ': ' + teks.slice(0, 200));
   }
   return teks ? JSON.parse(teks) : {};
@@ -2595,6 +2599,8 @@ function semakKodBaharu_() {
 }
 /** Menu Sheet (atau jalankan dari editor kali pertama untuk beri kebenaran). */
 function menuKemasKini() {
+  // Ada kebenaran yang tidak ditanda? Google buka semula tetingkap kebenaran di sini.
+  ScriptApp.requireAllScopes(ScriptApp.AuthMode.FULL);
   const h = kemasKiniKod_('SIR AKMAL (Sheet)');
   maklum_(h.replace(/<[^>]+>/g, ''));
 }
