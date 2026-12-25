@@ -98,6 +98,15 @@
       }).join('') + '</ul></section>';
   }
 
+  // ---------- LIVE: acara yang sedang berlangsung + skor bracket ----------
+  function liveGuru() {
+    var kini = (DATA.acara || []).filter(function (a) { return a.status === 'berlangsung'; }).sort(S.ikutMasa);
+    return (kini.length ? '<section class="card live g-live"><span class="live-label"><span class="dot" aria-hidden="true"></span>Sedang berlangsung</span>' +
+      kini.map(function (a) { return '<p class="live-now">' + esc(S.tajukAcara(a)) + '</p><p class="live-sub">' + esc(S.subAcara(a)) + '</p>'; }).join('') + '</section>' : '') +
+      S.bracketKadHTML(S.bracketAktif(DATA.acara));
+  }
+  function adaLive() { return !!DATA && (DATA.acara || []).some(function (a) { return a.bracket && a.bracket.live; }); }
+
   // ---------- Amaran telefon guru (pilihan) ----------
   var KUNCI_AM = 'sukan_amaran_guru_v1', kodSesi = '', amMesej = '', amSibuk = false;
   function bacaAmGuru() { try { return JSON.parse(localStorage.getItem(KUNCI_AM) || 'null') || {}; } catch (e) { return {}; } }
@@ -155,6 +164,7 @@
     if (!guru || document.hidden || !kodSesi) return;
     Promise.all([API.awam(), API.guru(kodSesi, RUMAH_PAUTAN)]).then(function (r) {
       DATA = r[0]; S.setTarikhUtama((DATA.info || {}).tarikhISO); guru.ahli = r[1].ahli; guru.semak = r[1].semak;
+      var lv = $('#g-live'); if (lv) S.lembut(lv, liveGuru());
       var el = $('#g-sedia'); if (el) el.innerHTML = kadSediaGuru(guru.ahli, S.rumah(guru.rumah));
       renderAhli();
       semakPanggilanGuru();
@@ -236,7 +246,7 @@
       return ahli.filter(function (m) { return m.acara.indexOf(a.no) >= 0; }).length >= a.kuota;
     }).length;
 
-    var html = '<div id="g-sedia">' + kadSediaGuru(ahli, h) + '</div>';
+    var html = '<div id="g-live">' + liveGuru() + '</div><div id="g-sedia">' + kadSediaGuru(ahli, h) + '</div>';
     html += '<div class="card g-card" style="' + S.hv(id) + '"><div class="g-head"><img src="' + h.logo + '" alt="">' +
       '<div><h2>' + h.permata + '</h2><p>Rumah ' + h.warna + (r ? ' · Kedudukan ke-' + r.kedudukan + ' · ' + r.mata + ' mata' : '') + '</p></div>' +
       '</div>' +
@@ -338,6 +348,8 @@
   try { simpanan = localStorage.getItem(KUNCI_SESI); } catch (e) { /* abaikan */ }
   if (simpanan) masuk(simpanan); else renderLogin();
   setInterval(segar, Math.max(20, (window.SUKAN_CONFIG && window.SUKAN_CONFIG.REFRESH_SAAT) || 60) * 1000);
+  // Perlawanan bracket LIVE: skor dikemas kini setiap 15 saat
+  setInterval(function () { if (adaLive()) segar(); }, 15000);
   document.addEventListener('visibilitychange', segar);
   document.addEventListener('panggilan:push', segar);
   window.addEventListener('hashchange', function () {

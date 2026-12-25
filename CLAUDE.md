@@ -51,6 +51,8 @@ token Telegram. Semua dalam Apps Script Script Properties. Data contoh mesti nam
   Jadual dikumpul ikut hari (pra-acara / hari sukan). Status BERLANGSUNG TIDAK ikut jam (keputusan Sir Akmal):
   hanya bila admin tekan Mula / Telegram /mula / bracket LIVE.
   Mula satu acara menamatkan acara lain yang berlangsung, KECUALI bracket yang masih LIVE (beberapa gelanggang serentak).
+  dan acara LIGA pada hari yang sama (kekal serentak; sukan yang sama pada masa lain menamatkan yang lama). TV bergilir setiap 12 saat antara acara serentak.
+  LIGA hanya ada status berlangsung + keputusan akhir 1–4; skor/kedudukan setiap perlawanan liga BELUM dibina (tunggu keputusan Sir).
 - Status acara "bersedia": admin tekan Sedia → kad kuning "Sila bersedia" di semua paparan.
   Sir juga boleh guna Telegram `/sedia 12` dan `/mula 12` (laluan sama, amaran ibu bapa ikut dihantar).
 - Telegram (pilihan C Sir Akmal): bot dalam GROUP urus setia. Semua ahli nampak mesej; Lulus/Gagal

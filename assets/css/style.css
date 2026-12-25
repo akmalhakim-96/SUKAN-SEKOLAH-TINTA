@@ -1752,6 +1752,9 @@ body.mod-tv.tv-fokus .tv-papan .sb-bar { height: .8vh; }
 .pg-label .dot { width: 10px; height: 10px; border-radius: 50%; background: #fff; animation: tvDenyut 1.4s ease-in-out infinite; }
 .pg-label.tunggu { background: rgba(255,216,61,.95); color: #3A2A00; box-shadow: 0 10px 30px -8px rgba(255,200,0,.7); }
 .pg-label.tunggu .dot { background: #3A2A00; }
+.pg-gilir { display: flex; gap: 8px; margin-top: 12px; }
+.pg-gilir i { width: 28px; height: 5px; border-radius: 3px; background: rgba(255,255,255,.28); }
+.pg-gilir i.kini { background: #FFD83D; }
 @keyframes tvDenyut { 50% { opacity: .25; transform: scale(.7); } }
 .pg-no { font-size: max(15px, 1.4vw); color: #D6E2FA; font-weight: 700; margin: 0; }
 .pg-tajuk { font-family: var(--font-head); font-weight: 900; font-size: max(40px, 5.4vw); line-height: 1.02; color: #fff; margin: -1vh 0 0; letter-spacing: .01em; text-shadow: 0 10px 40px rgba(0,0,0,.35); }
@@ -2578,3 +2581,17 @@ html[dir="rtl"] .pingat tbody td:last-child { border-radius: 14px 0 0 14px; }
 }
 @media (min-width: 1440px) { html[dir="rtl"] .tabbar { left: calc((100vw - 1360px) / 2 + 32px + var(--suis)); } }
 @media (max-width: 430px) { html[dir="rtl"] .aksi-utama .btn { padding: 0 8px; gap: 6px; font-size: 14px; } }
+
+/* TV: bracket LIVE di panggung. Nama rumah mesti jelas pada latar gelap; jam detik sebaris supaya semuanya muat dalam satu skrin */
+body.mod-tv .pg-br .br-p b { color: #fff; font-size: clamp(14px, 9cqi, 1.7vw); }
+body.mod-tv .pg-br .br-p em { color: #fff; font-size: max(20px, 2.2vw); }
+body.mod-tv .pg-br .br-logo { width: max(22px, 2vw); height: max(22px, 2vw); }
+body.mod-tv .pg-br .br-p.menang { background: color-mix(in srgb, var(--h-main) 35%, transparent); }
+body.mod-tv .pg-br .br-m .br-live { color: #FF8A98; }
+.pg-br ~ .pg-detik { flex-direction: row; align-items: baseline; gap: 1.2vw; }
+.pg-br ~ .pg-detik b { font-size: max(30px, 3vw); }
+.pg-br ~ .pg-next { display: flex; align-items: center; gap: 1.4vw; padding-top: 1.4vh; }
+.pg-br ~ .pg-next ul { margin: 0; }
+.pg-br ~ .pg-next li:nth-child(n+2) { display: none; }
+body.mod-tv.tv-fokus .tv-panggung { padding-block: 2.6vh; gap: 1.8vh; }
+.pg-gilir { margin-top: 0; }
