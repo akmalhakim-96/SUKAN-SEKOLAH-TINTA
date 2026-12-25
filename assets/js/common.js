@@ -342,9 +342,16 @@
     var ada = m.status !== 'akan' && m.skorA !== '' && m.skorB !== '';
     return '<span class="lg-s">' + (ada ? '<b>' + skorLiga(m.skorA) + '</b><i>:</i><b>' + skorLiga(m.skorB) + '</b>' : '<small>lwn</small>') + '</span>';
   }
+  /* Badminton: semasa LIVE nombor besar = mata set semasa; selepas tamat = bilangan set. Set lain dalam baris kecil. */
+  function lgSet(m) {
+    var s = m.set || [], live = m.status === 'live', lain = live ? s.slice(0, -1) : s;
+    return lain.length ? '<small class="lg-set">' + lain.map(function (x, i) { return '<span><i>Set ' + (i + 1) + '</i> <bdi>' + x[0] + '–' + x[1] + '</bdi></span>'; }).join('') + '</small>' : '';
+  }
   function lgPerlawanan(m) {
+    var kini = m.status === 'live' && m.set && m.set.length ? m.set[m.set.length - 1] : null;
     return '<li class="lg-m' + (m.status === 'live' ? ' sedang' : '') + '"><small class="lg-k">' + (m.status === 'live' ? '<span class="br-live"><span class="dot" aria-hidden="true"></span>LIVE</span>' : '') +
-      '<span>Perlawanan ' + m.kod.slice(1) + '</span></small>' + lgSisi(m, 'a') + lgSkor(m) + lgSisi(m, 'b') + '</li>';
+      '<span>Perlawanan ' + m.kod.slice(1) + '</span>' + (kini ? '<b>Set ' + m.set.length + '</b>' : '') + '</small>' + lgSisi(m, 'a') +
+      lgSkor(kini ? { status: 'live', skorA: kini[0], skorB: kini[1] } : m) + lgSisi(m, 'b') + lgSet(m) + '</li>';
   }
   function lgJadual(l) {
     var beza = l.sistem !== 'catur';

@@ -186,7 +186,7 @@
             SF2: { a: 'MERAH', b: 'KUNING', skorA: '', skorB: '', status: 'akan', pemenang: '', catatan: '' } }
     },
     // Liga contoh (mentah, seperti tab LIGA)
-    liga: { 37: { G1: { skorA: 21, skorB: 15, status: 'tamat' }, G2: { skorA: 18, skorB: 21, status: 'tamat' }, G3: { skorA: 12, skorB: 9, status: 'live' } } },
+    liga: { 37: { G1: { set: [[21, 15], [21, 18]], status: 'tamat' }, G2: { set: [[18, 21], [21, 12], [16, 21]], status: 'tamat' }, G3: { set: [[21, 17], [12, 9]], status: 'live' } } },
     murid: murid,
     kodGuru: { 'DEMO-BIRU': 'BIRU', 'DEMO-KUNING': 'KUNING', 'DEMO-MERAH': 'MERAH', 'DEMO-HIJAU': 'HIJAU' }
   };

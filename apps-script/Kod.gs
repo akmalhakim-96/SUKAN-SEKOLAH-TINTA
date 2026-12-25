@@ -1343,7 +1343,25 @@ const SUSUNAN_LIGA = [['BIRU', 'KUNING'], ['MERAH', 'HIJAU'], ['BIRU', 'MERAH'],
 /** Mata liga satu perlawanan (bukan mata rumah). Catur: skor ialah mata itu sendiri (1, ½, 0). */
 const MATA_LIGA = { menang: 3, seri: 1, kalah: 0 };
 function acaraLiga_(a) { return !!a && a.jenis !== 'perbarisan' && /\bLIGA\b/i.test(a.catatan || ''); }
-function sistemLiga_(a) { return /CATUR/i.test(a.nama) ? 'catur' : /BADMINTON/i.test(a.nama) ? 'mata' : 'gol'; }
+function sistemLiga_(a) { return /CATUR/i.test(a.nama) ? 'catur' : /BADMINTON/i.test(a.nama) ? 'set' : 'gol'; }
+/** Badminton: terbaik 3 set, 21 mata tanpa deuce (keputusan Sir Akmal, 25 Dis 2026). Skor perlawanan = bilangan set dimenangi; mata setiap set disimpan dalam CATATAN "21-15, 18-21, 21-19". */
+const MATA_SET = 21;
+function pemenangSet_(s) { return Math.max(s[0], s[1]) < MATA_SET || s[0] === s[1] ? -1 : s[0] > s[1] ? 0 : 1; }
+function kiraSet_(set) { const n = [0, 0]; set.forEach(s => { const w = pemenangSet_(s); if (w >= 0) n[w]++; }); return n; }
+function bacaSet_(teks) { return (String(teks || '').match(/\d+-\d+/g) || []).slice(0, 3).map(x => x.split('-').map(Number)); }
+/** Set yang dihantar admin. Tamat hanya bila satu rumah menang 2 set (1-1 = wajib Set 3); set selepas itu dibuang. */
+function semakSet_(set, tamat) {
+  const s = (Array.isArray(set) ? set : []).map(x => [Number(x && x[0]), Number(x && x[1])]);
+  if (s.length > 3 || s.some(x => x.some(n => !Number.isInteger(n) || n < 0 || n > MATA_SET) || (x[0] === MATA_SET && x[1] === MATA_SET))) throw ralat_('Skor set tidak sah.');
+  if (!tamat) return s.length ? s : [[0, 0]];
+  const n = [0, 0], guna = [];
+  for (let i = 0; n[0] < 2 && n[1] < 2; i++) {
+    const w = s[i] ? pemenangSet_(s[i]) : -1;
+    if (w < 0) throw ralat_('Habiskan Set ' + (i + 1) + ' dahulu.');
+    n[w]++; guna.push(s[i]);
+  }
+  return guna;
+}
 function tabLiga_() {
   const ss = admin_();
   let sh = ss.getSheetByName(TAB_LIGA);
@@ -1369,37 +1387,40 @@ function bacaLigaMentah_() {
   return out;
 }
 /**
- * Perlawanan + jadual kedudukan satu liga. Susunan: mata liga → beza skor → jumlah skor → keputusan sesama rumah yang seri →
+ * Perlawanan + jadual kedudukan satu liga. Susunan: mata liga → beza skor → jumlah skor (Badminton: beza set → beza mata) → keputusan sesama rumah yang seri →
  * keputusan Penyelaras (SERI). kedudukan = null selagi belum tamat; seri = kumpulan rumah yang perlu diputuskan.
  */
 function susunLiga_(mentah, sistem) {
   const m = mentah || {};
   const perlawanan = SUSUNAN_LIGA.map((p, i) => {
     const x = m['G' + (i + 1)] || {};
-    return { kod: 'G' + (i + 1), a: p[0], b: p[1], skorA: x.skorA == null ? '' : x.skorA, skorB: x.skorB == null ? '' : x.skorB, status: x.status || 'akan' };
+    const o = { kod: 'G' + (i + 1), a: p[0], b: p[1], skorA: x.skorA == null ? '' : x.skorA, skorB: x.skorB == null ? '' : x.skorB, status: x.status || 'akan' };
+    if (sistem === 'set' && o.status !== 'akan') { o.set = bacaSet_(x.catatan); const n = kiraSet_(o.set); o.skorA = n[0]; o.skorB = n[1]; }
+    return o;
   });
   const tamat = perlawanan.filter(x => x.status === 'tamat');
   const kira = (senarai, rumah) => {
     const o = {};
-    rumah.forEach(r => { o[r] = { rumah: r, main: 0, menang: 0, seri: 0, kalah: 0, dapat: 0, lepas: 0, mata: 0 }; });
+    rumah.forEach(r => { o[r] = { rumah: r, main: 0, menang: 0, seri: 0, kalah: 0, dapat: 0, lepas: 0, kedua: 0, mata: 0 }; });
     senarai.forEach(x => {
       if (!o[x.a] || !o[x.b]) return;
-      [[x.a, x.skorA, x.skorB], [x.b, x.skorB, x.skorA]].forEach(y => {
+      const poin = (x.set || []).reduce((n, s) => n + s[0] - s[1], 0);
+      [[x.a, x.skorA, x.skorB, poin], [x.b, x.skorB, x.skorA, -poin]].forEach(y => {
         const q = o[y[0]], hasil = y[1] > y[2] ? 'menang' : y[1] < y[2] ? 'kalah' : 'seri';
-        q.main++; q[hasil]++; q.dapat += y[1]; q.lepas += y[2];
+        q.main++; q[hasil]++; q.dapat += y[1]; q.lepas += y[2]; q.kedua += sistem === 'set' ? y[3] : y[1];
         q.mata += sistem === 'catur' ? y[1] : MATA_LIGA[hasil];
       });
     });
     return o;
   };
-  const semua = kira(tamat, RUMAH), kunci = r => { const q = semua[r]; return [q.mata, q.dapat - q.lepas, q.dapat].join('|'); };
+  const semua = kira(tamat, RUMAH), kunci = r => { const q = semua[r]; return [q.mata, q.dapat - q.lepas, q.kedua].join('|'); };
   const kumpul = {};
   RUMAH.forEach(r => { (kumpul[kunci(r)] = kumpul[kunci(r)] || []).push(r); });
   const sesama = {};
   Object.keys(kumpul).forEach(k => { const o = kira(tamat, kumpul[k]); kumpul[k].forEach(r => { sesama[r] = o[r].mata; }); });
   const putus = m.SERI ? m.SERI.catatan.split(',').map(bersih_) : [];
   const beza = (x, y) => semua[y].mata - semua[x].mata || (semua[y].dapat - semua[y].lepas) - (semua[x].dapat - semua[x].lepas) ||
-    semua[y].dapat - semua[x].dapat || sesama[y] - sesama[x];
+    semua[y].kedua - semua[x].kedua || sesama[y] - sesama[x];
   const susun = RUMAH.slice().sort((x, y) => beza(x, y) || putus.indexOf(x) - putus.indexOf(y) || RUMAH.indexOf(x) - RUMAH.indexOf(y));
   const habis = tamat.length === perlawanan.length, seri = [];
   if (habis && putus.length !== RUMAH.length) susun.forEach((r, i) => {
@@ -1419,7 +1440,7 @@ function wakilLiga_(no) {
 
 /**
  * POST liga (kod admin). tindakan:
- *  skor {no, perlawanan: G1–G6, skorA, skorB, status: akan|live|tamat}  — "akan" = set semula perlawanan
+ *  skor {no, perlawanan: G1–G6, skorA, skorB, status: akan|live|tamat}  — "akan" = set semula perlawanan; Badminton: set [[21,15],…] ganti skorA/skorB
  *  seri {no, susunan: [4 rumah]}                                       — putuskan kedudukan yang masih seri
  * God Master diperlukan bila keputusan acara sudah dihantar (kecuali DITOLAK), sama seperti bracket.
  */
@@ -1447,20 +1468,24 @@ function liga_(b) {
       if (!m) throw ralat_('Perlawanan tidak sah.');
       const st = String(b.status || m.status).toLowerCase();
       if (['akan', 'live', 'tamat'].indexOf(st) < 0) throw ralat_('Status tidak sah.');
-      if (st === 'akan') m.skorA = m.skorB = '';
+      if (st === 'akan') { m.skorA = m.skorB = ''; delete m.set; }
+      else if (sistem === 'set') {
+        m.set = semakSet_(b.set, st === 'tamat');
+        const n = kiraSet_(m.set); m.skorA = n[0]; m.skorB = n[1];
+        m.catatan = m.set.map(s => s.join('-')).join(', ');
+      }
       else if (sistem === 'catur') {
         const x = Number(b.skorA), y = Number(b.skorB), sah = (b.skorA !== '' && b.skorA != null) && [0, 0.5, 1].indexOf(x) >= 0 && x + y === 1;
         if (st === 'tamat' && !sah) throw ralat_('Pilih menang atau seri.');
         m.skorA = st === 'tamat' ? x : ''; m.skorB = st === 'tamat' ? y : '';
       } else { m.skorA = skorNombor_(b.skorA); m.skorB = skorNombor_(b.skorB); }
       if (st === 'tamat' && (m.skorA === '' || m.skorB === '')) throw ralat_('Masukkan skor kedua-dua rumah.');
-      if (st === 'tamat' && sistem === 'mata' && m.skorA === m.skorB) throw ralat_('Badminton tiada seri. Semak skor sebelum tamat.');
       m.status = st; m.baris = lama[k] && lama[k].baris;
       tulisBaris_(sh, no, k, m);
       // Skor berubah: keputusan seri yang lama tidak sah lagi
       if (lama.SERI && lama.SERI.catatan) tulisBaris_(sh, no, 'SERI', { skorA: '', skorB: '', baris: lama.SERI.baris });
       if (st === 'live' && (a.status === 'akan' || a.status === 'bersedia')) tukarStatus_(no, 'berlangsung', 'ADMIN (web · liga)');
-      log_('ADMIN (web)', 'Skor liga', 'Acara ' + no + ' ' + k + ': ' + m.a + ' ' + m.skorA + '-' + m.skorB + ' ' + m.b + ' (' + st + ')');
+      log_('ADMIN (web)', 'Skor liga', 'Acara ' + no + ' ' + k + ': ' + m.a + ' ' + m.skorA + '-' + m.skorB + ' ' + m.b + (m.catatan ? ' [' + m.catatan + ']' : '') + ' (' + st + ')');
     } else if (tindakan === 'seri') {
       const p = (b.susunan || []).map(bersih_);
       if (!kini.seri.length) throw ralat_('Tiada kedudukan seri untuk diputuskan.');
@@ -2654,8 +2679,8 @@ function resetUjian() {
 const GITHUB_REPO = 'akmalhakim-96/SUKAN-SEKOLAH-TINTA';
 const GITHUB_CABANG = 'claude/new-session-n5uesf';
 // WAJIB dinaikkan setiap kali fail ini diubah (tahun bulan hari + dua digit): kod dipasang sendiri hanya jika nombor ini lebih besar.
-const KOD_VERSI = 2026122507;
-const KOD_NOTA = 'Skor dan kedudukan LIVE liga (Futsal, Bola Jaring, Badminton, Catur)';
+const KOD_VERSI = 2026122508;
+const KOD_NOTA = 'Badminton: terbaik 3 set (Set 3 jika 1-1), skor setiap set LIVE';
 // Kod asas paling lama yang boleh menjalankan fail ini. Naikkan kepada KOD_VERSI HANYA jika Sir mesti menampal semula:
 // kebenaran Google (oauthScopes) baharu, atau trigger / menu / pintu masuk baharu.
 const KOD_ASAS_MIN = 2026122504;
