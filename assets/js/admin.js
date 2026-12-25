@@ -17,7 +17,7 @@
 
   var TABS = [
     ['ringkasan', 'Ringkasan'], ['keputusan', 'Keputusan'], ['penyertaan', 'Penyertaan'],
-    ['bracket', 'Bracket & liga'], ['undian', 'Undian'], ['perbarisan', 'Perbarisan'], ['galeri', 'Galeri'], ['sijil', 'Sijil'], ['tetapan', 'Tetapan']
+    ['bracket', 'Bracket & liga'], ['pengadil', 'Pengadil'], ['undian', 'Undian'], ['perbarisan', 'Perbarisan'], ['galeri', 'Galeri'], ['sijil', 'Sijil'], ['tetapan', 'Tetapan']
   ];
   // Undian bracket mesyuarat: Penyelaras Sukan sahaja (password undian, disimpan dalam sesi tab ini)
   var UD = null, udKod = '', udSibuk = false, udUbah = false, udMemuat = false, udDraf = { no: null, r: [] };
@@ -97,10 +97,69 @@
     else if (tab === 'galeri') html += viewGaleri();
     else if (tab === 'sijil') html += viewSijil();
     else if (tab === 'bracket') html += viewBracket();
+    else if (tab === 'pengadil') html += viewPengadil();
     else if (tab === 'undian') html += viewUndian();
     else html += viewTetapan();
     $('#admin-app').innerHTML = html;
     if (adaFlash) window.scrollTo(0, 0);
+  }
+
+  // ---------- PENGADIL: pantau semua gelanggang, link & kod pengadil, lepaskan scoring ----------
+  var PGA = null, pgaMuat = false, pgaRalat = '', pgaSah = '';   // pgaSah: butang yang menunggu tekan kali kedua
+  function muatPengadil(o) {
+    if (pgaMuat) return Promise.resolve(); pgaMuat = true;
+    return API.pengadilAdmin(kod, o || {}).then(function (r) { PGA = r; pgaRalat = ''; if (r.mesej) setFlash('ok', r.mesej); })
+      .catch(function (e) {
+        var teks = e.message === 'Tindakan tidak dikenali.' ? 'Ruang pengadil sedang dipasang. Cuba lagi dalam 10 minit.' : e.message;
+        if (o) setFlash('bad', teks); else pgaRalat = teks;
+      }).then(function () { pgaMuat = false; if (tab === 'pengadil') render(); });
+  }
+  setInterval(function () { if (kod && tab === 'pengadil' && !document.hidden && !pgaSah) muatPengadil(); }, 10000);
+  function viewPengadil() {
+    if (!PGA) { if (!pgaMuat && !pgaRalat) muatPengadil(); return '<div class="card"><h2 class="mb-s">Pengadil</h2><p class="empty">' + esc(pgaRalat || 'Memuatkan…') + '</p></div>'; }
+    var link = location.href.replace(/[^/]*$/, '') + 'pengadil', l = PGA.perlawanan;
+    var kumpul = function (st) { return l.filter(function (x) { return st.indexOf(x.st) >= 0; }); };
+    var live = kumpul(['live', 'gagal']), semak = kumpul(['semak']), siap = kumpul(['sah', 'tamat']).sort(function (a, b) { return (b.h || 0) - (a.h || 0); });
+    var kad = function (x) {
+      var id = esc(x.no + '|' + x.kod), pegang = x.st === 'live' || x.st === 'gagal';
+      return '<div class="rf-kad rf-k-' + x.st + '"><div class="rf-atas"><b>' + esc(x.tempat || S.tajukAcara(x)) + '</b>' + S.pgCip(x) + '</div>' +
+        '<p class="rf-sub">' + esc(S.tajukAcara(x)) + ' · ' + esc(S.katNama(x.kategori)) + ' · ' + S.namaPerlawanan(x.kod) + '</p>' + S.pgLawan(x) +
+        '<div class="rf-kaki"><span>' + (x.o ? '<span>Pengadil:</span> <b data-asal>' + esc(x.o) + '</b>' : 'Tiada pengadil') + '</span>' +
+        (pegang && x.o ? '<button type="button" class="btn btn-ghost btn-sm" data-pga-lepas="' + id + '">' + (pgaSah === x.no + '|' + x.kod ? 'Tekan lagi untuk sahkan' : 'Lepaskan scoring') + '</button>' : '') +
+        (x.st === 'semak' || x.st === 'sah' ? '<button type="button" class="btn btn-ghost btn-sm" data-pga-ttd="' + id + '">Lihat tandatangan</button>' : '') + '</div></div>';
+    };
+    var blok = function (tajuk, list, kosong) {
+      return list.length || kosong ? '<div class="card"><div class="card-head"><h2>' + tajuk + '</h2>' + (list.length ? '<span class="updated">' + list.length + ' perlawanan</span>' : '') + '</div>' +
+        (list.length ? '<div class="rf-grid">' + list.map(kad).join('') + '</div>' : '<p class="muted">' + kosong + '</p>') + '</div>' : '';
+    };
+    return '<div class="card"><h2 class="mb-s">Pengadil</h2><p class="note mb">Hantar link dan kod ini kepada semua pengadil. Yang tekan Mula sahaja boleh ubah skor; pengadil lain boleh lihat sahaja.</p>' +
+      '<ul class="links"><li><span><strong>Link pengadil</strong><small>' + esc(link) + '</small></span><button type="button" class="btn btn-ghost btn-sm" data-salin="' + esc(link) + '">Salin</button></li>' +
+      '<li><span><strong>Kod pengadil</strong><code class="rf-kod">' + esc(PGA.kod) + '</code></span><span class="rf-dua"><button type="button" class="btn btn-ghost btn-sm" data-salin="' + esc(PGA.kod) + '">Salin</button>' +
+      '<button type="button" class="btn btn-ghost btn-sm" data-pga-kod>' + (pgaSah === 'kod' ? 'Tekan lagi untuk sahkan' : 'Tukar kod') + '</button></span></li></ul></div>' +
+      blok('Sedang berlangsung', live, 'Tiada perlawanan LIVE sekarang.') + blok('Menunggu Lulus daripada Sir di Telegram', semak, '') + blok('Tamat', siap, '');
+  }
+  function pgaKlik(t) {
+    var minta = t.hasAttribute('data-pga-kod') ? 'kod' : t.getAttribute('data-pga-lepas');
+    if (minta) {
+      if (pgaSah !== minta) { pgaSah = minta; render(); setTimeout(function () { if (pgaSah === minta) { pgaSah = ''; if (tab === 'pengadil') render(); } }, 6000); return true; }
+      pgaSah = ''; t.disabled = true; t.textContent = 'Sebentar…';
+      var p = minta.split('|');
+      muatPengadil(minta === 'kod' ? { tindakan: 'kodBaru' } : { tindakan: 'lepas', no: Number(p[0]), perlawanan: p[1] });
+      return true;
+    }
+    if (t.hasAttribute('data-pga-ttd')) {
+      var q = t.getAttribute('data-pga-ttd').split('|');
+      t.disabled = true; t.textContent = 'Memuatkan…';
+      API.pengadilAdmin(kod, { tindakan: 'ttd', no: Number(q[0]), perlawanan: q[1] }).then(function (r) {
+        var d = document.createElement('dialog'); d.className = 'lulus-dialog rf-ttd';
+        d.innerHTML = '<h2 class="mb-s">Tandatangan pengadil</h2>' + (r.ttd ? '<svg viewBox="0 0 400 130" role="img" aria-label="Tandatangan pengadil"><path d="' + esc(r.ttd) + '"/></svg>' : '<p class="muted">Tiada tandatangan.</p>') +
+          '<button type="button" class="btn btn-dark">Tutup</button>';
+        document.body.appendChild(d); d.querySelector('button').onclick = function () { d.close(); }; d.onclose = function () { d.remove(); };
+        d.showModal();
+      }).catch(function (e) { setFlash('bad', e.message); }).then(function () { if (tab === 'pengadil') render(); });
+      return true;
+    }
+    return false;
   }
 
   // ---------- UNDIAN BRACKET MESYUARAT ----------
@@ -401,6 +460,7 @@
   }
   function brPerlawananAdmin(a, m) {
     if (!m.a || !m.b) return '<div class="adm-m"><h3>' + NAMA_M[m.kod] + '</h3><p class="muted">Menunggu keputusan separuh akhir.</p></div>';
+    if (m.pengadil && m.status === 'live') return '<div class="adm-m sedang"><h3>' + NAMA_M[m.kod] + '<span class="br-live"><span class="dot" aria-hidden="true"></span>LIVE</span></h3>' + pgNota() + '</div>';
     var v = brNilai(a, m), id = a.no + '|' + m.kod;
     var baris = function (sisi) {
       var r = m[sisi], h = S.rumah(r), k = sisi === 'a' ? 'skorA' : 'skorB';
@@ -468,6 +528,8 @@
     }
     return html + l.perlawanan.map(function (m) { return lgPerlawananAdmin(a, m, catur); }).join('');
   }
+  // Skor sedang dikawal pengadil: admin lihat sahaja di sini
+  function pgNota() { return '<p class="muted">Pengadil sedang buat scoring. Lihat atau lepaskan di tab Pengadil.</p>'; }
   function lgPerlawananAdmin(a, m, catur) {
     var id = a.no + '|' + m.kod, v = lgNilai(a.no, m.kod), nama = function (r) { return esc(S.rumah(r).permata); };
     var lencana = m.status === 'live' ? '<span class="br-live"><span class="dot" aria-hidden="true"></span>LIVE</span>' : '<span class="br-tamat">' + (m.status === 'tamat' ? 'Tamat' : 'Belum mula') + '</span>';
@@ -477,6 +539,7 @@
       (m.status === 'tamat' && m.set ? '<p class="adm-lg-set">' + m.set.map(function (s) { return s[0] + '–' + s[1]; }).join(' · ') + '</p>' : '') +
       '<div class="adm-m-alat">' + (m.status === 'akan' ? '<button type="button" class="btn btn-dark btn-sm" data-lg-status="' + id + '|live">▶ Mula (LIVE)</button>'
         : '<button type="button" class="btn btn-ghost btn-sm" data-lg-status="' + id + '|live">Buka semula</button>') + '</div></div>';
+    if (m.pengadil) return '<div class="adm-m sedang">' + kepala + pgNota() + '</div>';
     if (catur) return '<div class="adm-m sedang">' + kepala + '<div class="adm-lg-c">' + [[1, 0, m.a], [0.5, 0.5, ''], [0, 1, m.b]].map(function (x) {
       return '<button type="button" class="btn btn-sm ' + (x[2] ? 'btn-dark' : 'btn-ghost') + '" data-lg-catur="' + id + '|' + x[0] + '|' + x[1] + '">' + (x[2] ? '<span>Menang</span> <span>' + nama(x[2]) + '</span>' : 'Seri') + '</button>';
     }).join('') + '</div><div class="adm-m-alat"><button type="button" class="btn btn-ghost btn-sm" data-lg-status="' + id + '|akan">Batal mula</button></div></div>';
@@ -1166,8 +1229,10 @@
       try { sessionStorage.removeItem(KUNCI_SESI); } catch (x) { /* abaikan */ }
       renderLogin(); return;
     }
-    if (t.hasAttribute('data-tab')) { tab = t.getAttribute('data-tab'); edit = null; KOD_LIHAT = null; if (tab === 'sijil' && !sjSibuk) SJ = null; sjKod = null; render(); window.scrollTo(0, 0); return; }
-    if (brKlik(t)) return;
+    if (t.hasAttribute('data-tab')) { tab = t.getAttribute('data-tab'); edit = null; KOD_LIHAT = null; if (tab === 'sijil' && !sjSibuk) SJ = null; sjKod = null; render(); window.scrollTo(0, 0);
+      if (tab === 'bracket') muat().then(function () { if (tab === 'bracket' && !brDraf && !Object.keys(brTimer).length) render(); }).catch(function () { /* kekal data tadi */ });   // skor pengadil terkini
+      return; }
+    if (brKlik(t) || pgaKlik(t)) return;
     if (udKlik(t)) return;
     if (sjKlik(t)) return;
     if (t.hasAttribute('data-buang')) { buangGambar(t); return; }

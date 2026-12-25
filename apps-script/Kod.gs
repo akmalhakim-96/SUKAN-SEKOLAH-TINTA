@@ -918,6 +918,8 @@ function doPost(e) {
       case 'buangGambar': semakAdmin_(b); return json_(buangGambar_(b));
       case 'bracket': semakAdmin_(b); return json_(bracket_(b));
       case 'liga': semakAdmin_(b); return json_(liga_(b));
+      case 'pengadil': return json_(pengadil_(b));
+      case 'pengadilAdmin': semakAdmin_(b); return json_(pengadilAdmin_(b));
       case 'undian': semakAdmin_(b); semakUndian_(b.kodUndian); return json_(undian_(b));
       case 'admin': semakAdmin_(b); return json_(adminMurid_());
       case 'statusAcara': semakAdmin_(b); return json_(statusAcara_(b));
@@ -1014,6 +1016,7 @@ function dataPenuh_() {
     const lg = bacaLigaMentah_();
     senarai.forEach(o => { if (acaraLiga_(o)) o.liga = susunLiga_(lg[o.no], sistemLiga_(o)); });
   } catch (e) { console.error('Liga: ' + e.message); }
+  try { tampalPg_(senarai, k => props[k]); } catch (e) { console.error('Pengadil: ' + e.message); }
   const info = info_();
   try { info.guru = guruRumah_(); info.ajk = jawatankuasa_(); } catch (e) { console.error('Guru rumah / AJK: ' + e.message); }
   try { info.undian = undianInfo_(); } catch (e) { console.error('Undian khas: ' + e.message); }
@@ -1036,7 +1039,7 @@ function dataPenuh_() {
 function awamJSON_() {
   const cache = CacheService.getScriptCache();
   const c = cache.get('awam');
-  if (c) return c;
+  if (c) return segarPg_(c);
   const d = JSON.parse(JSON.stringify(dataPenuh_()));
   d.sementara = 0;
   d.amaran = prop_('VAPID_PUBLIC') ? { kunci: prop_('VAPID_PUBLIC') } : null;
@@ -1261,25 +1264,29 @@ function bracket_(b) {
     const lama = bacaBracketMentah_()[no] || {};
     if (tindakan === 'padam') {
       god();
+      PERLAWANAN.forEach(k => jagaPengadil_(no, k));
       const brs = PERLAWANAN.map(k => lama[k] && lama[k].baris).filter(Boolean).sort((x, y) => y - x);
-      brs.forEach(x => sh.deleteRow(x));
+      brs.forEach(x => sh.deleteRow(x)); PERLAWANAN.forEach(k => buangPg_(no, k));
       log_('ADMIN (web)', 'Padam bracket (God Master)', 'Acara ' + no);
     } else if (tindakan === 'cipta') {
       const p = [].concat(b.sf1 || [], b.sf2 || []).map(bersih_);
       if (p.length !== 4 || new Set(p).size !== 4 || p.some(x => RUMAH.indexOf(x) < 0)) throw ralat_('Pilih 4 rumah berbeza untuk separuh akhir.');
       const mula = PERLAWANAN.some(k => lama[k] && lama[k].status !== 'akan');
       if (mula || adaKeputusan) god();
+      PERLAWANAN.forEach(k => jagaPengadil_(no, k));
       const kosong = { skorA: '', skorB: '', status: 'akan', pemenang: '', catatan: '' };
       tulisBaris_(sh, no, 'SF1', Object.assign({}, kosong, { a: p[0], b: p[1], baris: lama.SF1 && lama.SF1.baris }));
       tulisBaris_(sh, no, 'SF2', Object.assign({}, kosong, { a: p[2], b: p[3], baris: lama.SF2 && lama.SF2.baris }));
       tulisBaris_(sh, no, 'T3', Object.assign({}, kosong, { baris: lama.T3 && lama.T3.baris }));
       tulisBaris_(sh, no, 'AKHIR', Object.assign({}, kosong, { baris: lama.AKHIR && lama.AKHIR.baris }));
+      PERLAWANAN.forEach(k => buangPg_(no, k));
       log_('ADMIN (web)', 'Cipta bracket', 'Acara ' + no + ': ' + p[0] + ' v ' + p[1] + ', ' + p[2] + ' v ' + p[3]);
     } else if (tindakan === 'skor') {
       const k = bersih_(b.perlawanan);
       if (PERLAWANAN.indexOf(k) < 0) throw ralat_('Perlawanan tidak sah.');
       if (!lama.SF1) throw ralat_('Bracket belum dicipta.');
       if (adaKeputusan) god();
+      jagaPengadil_(no, k);
       const susun = susunBracket_(JSON.parse(JSON.stringify(lama)));
       const m = susun.perlawanan.filter(x => x.kod === k)[0];
       m.baris = lama[k] && lama[k].baris;
@@ -1305,7 +1312,7 @@ function bracket_(b) {
           terjejas.forEach(x => tulisBaris_(sh, no, x, { skorA: '', skorB: '', status: 'akan', pemenang: '', catatan: '', baris: lama[x].baris }));
         }
       }
-      tulisBaris_(sh, no, k, m);
+      tulisBaris_(sh, no, k, m); buangPg_(no, k);
       if (st === 'live' && (a.status === 'akan' || a.status === 'bersedia')) tukarStatus_(no, 'berlangsung', 'ADMIN (web · bracket)');
       if (st === 'tamat' && (!lama[k] || lama[k].status !== 'tamat' || sebelum !== menangBr_(m))) {
         const w = menangBr_(m);
@@ -1324,9 +1331,7 @@ function bracket_(b) {
   if (mesejTg) tgHantar_(mesejTg);
   let mesej = 'Disimpan.';
   if (hantar) {
-    const br = susunBracket_(bacaBracketMentah_()[no]).perlawanan;
-    const skor = kod => { const m = br.filter(x => x.kod === kod)[0]; return m.skorA + '-' + m.skorB + (m.catatan ? ' ' + m.catatan : ''); };
-    const r = hantarKeputusan_({ no: no, godMaster: adaKeputusan ? b.godMaster : '', keputusan: hantar.map((h, i) => ({ rumah: h, catatan: i < 2 ? 'Akhir ' + skor('AKHIR') : 'T3 ' + skor('T3') })) });
+    const r = hantarKeputusan_({ no: no, godMaster: adaKeputusan ? b.godMaster : '', keputusan: barisBracket_(susunBracket_(bacaBracketMentah_()[no])) });
     mesej = 'Bracket tamat. ' + r.mesej;
   }
   return { ok: true, mesej: mesej, keputusanDihantar: !!hantar };
@@ -1466,6 +1471,7 @@ function liga_(b) {
     if (tindakan === 'skor') {
       const k = bersih_(b.perlawanan), m = kini.perlawanan.filter(x => x.kod === k)[0];
       if (!m) throw ralat_('Perlawanan tidak sah.');
+      jagaPengadil_(no, k);
       const st = String(b.status || m.status).toLowerCase();
       if (['akan', 'live', 'tamat'].indexOf(st) < 0) throw ralat_('Status tidak sah.');
       if (st === 'akan') { m.skorA = m.skorB = ''; delete m.set; }
@@ -1481,7 +1487,7 @@ function liga_(b) {
       } else { m.skorA = skorNombor_(b.skorA); m.skorB = skorNombor_(b.skorB); }
       if (st === 'tamat' && (m.skorA === '' || m.skorB === '')) throw ralat_('Masukkan skor kedua-dua rumah.');
       m.status = st; m.baris = lama[k] && lama[k].baris;
-      tulisBaris_(sh, no, k, m);
+      tulisBaris_(sh, no, k, m); buangPg_(no, k);
       // Skor berubah: keputusan seri yang lama tidak sah lagi
       if (lama.SERI && lama.SERI.catatan) tulisBaris_(sh, no, 'SERI', { skorA: '', skorB: '', baris: lama.SERI.baris });
       if (st === 'live' && (a.status === 'akan' || a.status === 'bersedia')) tukarStatus_(no, 'berlangsung', 'ADMIN (web · liga)');
@@ -1499,9 +1505,436 @@ function liga_(b) {
     lock.releaseLock();
   }
   if (!akhir.kedudukan || (adaKeputusan && akhir.kedudukan.join(',') === susunLama)) return { ok: true, mesej: 'Disimpan.', keputusanDihantar: false };
-  const wakil = a.jenis === 'individu' ? wakilLiga_(no) : {};
-  const r = hantarKeputusan_({ no: no, godMaster: adaKeputusan ? b.godMaster : '', keputusan: akhir.jadual.map(q => ({ rumah: q.rumah, nama: wakil[q.rumah] || '', catatan: teksSetengah_(q.mata) + ' mata liga' })) });
+  const r = hantarKeputusan_({ no: no, godMaster: adaKeputusan ? b.godMaster : '', keputusan: barisLiga_(a, akhir) });
   return { ok: true, mesej: 'Liga tamat. ' + r.mesej, keputusanDihantar: true };
+}
+
+// =====================================================================
+// RUANG PENGADIL (/pengadil, permintaan Sir Akmal 25 Dis 2026): pengadil buat skor LIVE sendiri, ganti kertas skor.
+// Satu kod untuk semua pengadil (Script Properties KOD_PENGADIL, dijana sendiri; dilihat di web admin › Pengadil).
+// Yang tekan Mula sahaja boleh ubah skor perlawanan itu; pengadil lain lihat sahaja. Semua set / separuh masa tamat →
+// tandatangan → perlawanan itu TERUS dihantar ke Telegram (setiap perlawanan, tidak dikumpul) → Sir tekan Lulus / Gagal.
+// Semua perlawanan satu acara lulus → keputusan Tempat 1–4 terus RASMI (Sir tidak perlu luluskan dua kali).
+// Skor semasa: Script Properties PG_<no>_<perlawanan> (cepat, tanpa kunci; hanya pemegang yang menulis) + cache untuk web awam.
+// Tab LIGA / BRACKET ditulis semasa Mula dan selepas tandatangan. Tab PENGADIL = rekod setiap tandatangan (ganti kertas).
+// =====================================================================
+const TAB_PENGADIL = 'PENGADIL';
+const LAJUR_PENGADIL = ['NO ACARA', 'PERLAWANAN', 'ACARA', 'RUMAH A', 'SKOR', 'RUMAH B', 'BUTIRAN', 'PENGADIL', 'MULA', 'TAMAT', 'STATUS', 'TANDATANGAN'];
+/**
+ * Cara kiraan setiap sukan (Atur Cara & Peraturan). j: gol = 2 separuh masa, set = terbaik 3, catur = menang / seri.
+ * had = mata penamat setiap set; masa = set boleh ditamatkan bila masa habis; jumlah = 1-1 dikira jumlah mata dahulu;
+ * pemain = skor ialah pemain yang masih tinggal, bermula daripada nombor ini.
+ */
+function formatPengadil_(a) {
+  const n = bersih_(a.nama), f = /CATUR/.test(n) ? { j: 'catur', n: 'Perlawanan' }
+    : /BADMINTON/.test(n) ? { j: 'set', n: 'Set', had: [MATA_SET, MATA_SET, MATA_SET] }
+    : /PING ?PONG/.test(n) ? { j: 'set', n: 'Set', had: [11, 11, 1], jumlah: true }
+    : /BOLA TAMPAR/.test(n) ? { j: 'set', n: 'Set', had: [11, 11, 7], masa: true }
+    : /DODGEBALL/.test(n) ? { j: 'set', n: 'Pusingan', pemain: 6, masa: true }
+    : { j: 'gol', n: 'Separuh masa' };
+  f.liga = acaraLiga_(a);
+  return f;
+}
+/** Masa & gelanggang setiap perlawanan ikut Atur Cara Pra-Sukan 2027 (minit selepas masa mula acara dalam SENARAI ACARA). */
+const SLOT_DODGEBALL = {
+  PB: { SF1: [0, 1], SF2: [0, 2], T3: [24, 3], AKHIR: [48, 1] }, LB: { SF1: [0, 3], SF2: [12, 1], T3: [36, 1], AKHIR: [48, 2] },
+  PC: { SF1: [12, 2], SF2: [12, 3], T3: [36, 2], AKHIR: [48, 3] }, LC: { SF1: [24, 1], SF2: [24, 2], T3: [36, 3], AKHIR: [60, 1] }
+};
+const SLOT_PINGPONG = { C: { SF1: [0, 1], SF2: [0, 2], T3: [20, 1], AKHIR: [30, 1] }, D: { SF1: [0, 1], SF2: [0, 2], T3: [10, 2], AKHIR: [20, 2] } };
+function slotPerlawanan_(a, kod) {
+  const n = bersih_(a.nama), g = Number(kod.slice(1)) - 1, i = PERLAWANAN.indexOf(kod);
+  let s = null;   // [minit, tempat]
+  if (acaraLiga_(a)) {
+    const dua = Math.floor(g / 2);
+    s = /JARING/.test(n) ? [13 * g, 'Court Bola Jaring'] : /FUTSAL/.test(n) ? [26 * dua, 'Futsal Court ' + (g % 2 + 1)]
+      : /BADMINTON/.test(n) ? [30 * dua, 'Badminton Court ' + (g % 2 + 1)] : /CATUR/.test(n) ? [25 * dua, 'Maker Lab'] : null;
+  } else if (i >= 0) {
+    const d = (SLOT_DODGEBALL[a.jantina + a.kategori] || {})[kod], p = (SLOT_PINGPONG[a.kategori] || {})[kod];
+    s = /DODGEBALL/.test(n) ? d && [d[0], 'Dodgeball Court ' + d[1]] : /PING ?PONG/.test(n) ? p && [p[0], 'Ping Pong Meja ' + p[1]]
+      : /FIFA/.test(n) ? [15 * i, 'FIFA Stesen ' + a.kategori] : /BOLA TAMPAR/.test(n) ? [18 * i, 'Gelanggang Bola Tampar'] : null;
+  }
+  const j = /^(\d+):(\d+)$/.exec(a.masa || ''), m = j && Number(j[1]) * 60 + Number(j[2]) + (s ? s[0] : 0);
+  return { masa: j ? dua_(Math.floor(m / 60)) + ':' + dua_(m % 60) : '', tempat: s ? s[1] : (a.tempat || '') };
+}
+
+// ---------- Kiraan skor (sama seperti assets/js/pengadil.js) ----------
+/** Set ke-i sudah tamat? */
+function setTamat_(f, p, ct, i) {
+  const s = p[i];
+  if (!s || s[0] === s[1]) return false;
+  return !!ct[i] || (f.pemain ? Math.min(s[0], s[1]) === 0 : Math.max(s[0], s[1]) >= f.had[i]);
+}
+/** Skor yang dihantar telefon pengadil: bentuk dan had disemak. */
+function semakBahagian_(f, p) {
+  const maks = f.j === 'catur' ? 1 : f.j === 'gol' ? 2 + (f.liga ? 0 : 1) : 3;
+  const s = (Array.isArray(p) ? p : []).map(x => [Number(x && x[0]), Number(x && x[1])]);
+  const sah = s.length && s.length <= maks && s.every((x, i) => f.j === 'catur'
+    ? x.every(n => [0, 0.5, 1].indexOf(n) >= 0) && (x[0] + x[1] === 1 || x[0] + x[1] === 0)
+    : x.every(n => Number.isInteger(n) && n >= 0 && n <= (f.pemain || (f.had && f.had[i]) || 99)) && !(f.had && x[0] === f.had[i] && x[1] === f.had[i]));
+  if (!sah) throw ralat_('Skor tidak sah.');
+  return s;
+}
+/** Keputusan penuh perlawanan. Ralat jika belum habis: { a, b, menang: 'a'|'b'|'' (seri), catatan, p }. */
+function kiraPengadil_(f, p, ct) {
+  const teks = list => list.map(x => x.join('-')).join(', '), siapa = (x, y) => x > y ? 'a' : y > x ? 'b' : '';
+  if (f.j === 'catur') {
+    if (p[0][0] + p[0][1] !== 1) throw ralat_('Pilih menang atau seri.');
+    return { a: p[0][0], b: p[0][1], menang: siapa(p[0][0], p[0][1]), catatan: '', p: p };
+  }
+  if (f.j === 'gol') {
+    if (p.length < 2) throw ralat_('Habiskan separuh masa kedua dahulu.');
+    const a = p[0][0] + p[1][0], b = p[0][1] + p[1][1];
+    if (a !== b || f.liga) return { a: a, b: b, menang: siapa(a, b), catatan: teks(p.slice(0, 2)), p: p.slice(0, 2) };
+    if (!p[2] || p[2][0] === p[2][1]) throw ralat_('Seri. Buat penalti untuk tentukan pemenang.');
+    return { a: a, b: b, menang: siapa(p[2][0], p[2][1]), catatan: 'Penalti ' + p[2].join('-'), p: p };
+  }
+  const n = [0, 0], guna = [];
+  for (let i = 0; n[0] < 2 && n[1] < 2; i++) {
+    if (i === 2 && f.jumlah) {   // Ping Pong 1-1: jumlah mata dua set, kemudian satu mata penentu
+      const a = p[0][0] + p[1][0], b = p[0][1] + p[1][1];
+      if (a !== b) return { a: 1, b: 1, menang: siapa(a, b), catatan: teks(guna) + ' · Jumlah ' + a + '-' + b, p: guna };
+    }
+    if (!setTamat_(f, p, ct, i)) throw ralat_('Habiskan ' + f.n + ' ' + (i + 1) + ' dahulu.');
+    n[p[i][0] > p[i][1] ? 0 : 1]++; guna.push(p[i]);
+  }
+  return { a: n[0], b: n[1], menang: siapa(n[0], n[1]), catatan: teks(guna), p: guna };
+}
+
+/** Data awam dalam cache (30 saat) + skor terkini pengadil. */
+function segarPg_(teks) {
+  if (teks.indexOf('"pengadil":1') < 0) return teks;
+  const d = JSON.parse(teks), kunci = [];
+  d.acara.forEach(a => ((a.liga || a.bracket || {}).perlawanan || []).forEach(m => { if (m.pengadil) kunci.push(kunciPg_(a.no, m.kod)); }));
+  const x = CacheService.getScriptCache().getAll(kunci);
+  tampalPg_(d.acara, k => x[k]);
+  return JSON.stringify(d);
+}
+// ---------- Rekod semasa setiap perlawanan ----------
+/** { o: nama pengadil, al: telefon, p: skor setiap bahagian, ct: set ditamatkan masa, st: live|gagal|semak|sah, m: mula, h: tamat, cap, msg } */
+function kunciPg_(no, kod) { return 'PG_' + no + '_' + kod; }
+function bacaPg_(no, kod) { try { return JSON.parse(prop_(kunciPg_(no, kod)) || 'null'); } catch (e) { return null; } }
+function tulisPg_(no, kod, r) {
+  const s = JSON.stringify(r);
+  setProp_(kunciPg_(no, kod), s);
+  CacheService.getScriptCache().put(kunciPg_(no, kod), s, 21600);
+}
+function buangPg_(no, kod) {
+  const r = bacaPg_(no, kod);
+  if (!r) return;
+  if (r.st === 'semak' && r.msg) tg_('editMessageReplyMarkup', { chat_id: prop_('TELEGRAM_CHAT_ID'), message_id: Number(r.msg), reply_markup: { inline_keyboard: [[{ text: 'Skor diubah oleh admin', callback_data: 'X' }]] } });
+  buangProp_(kunciPg_(no, kod)); CacheService.getScriptCache().remove(kunciPg_(no, kod));
+}
+/** Admin mengubah skor di tab Bracket & liga: tidak boleh semasa pengadil sedang buat scoring. */
+function jagaPengadil_(no, kod) {
+  const r = bacaPg_(no, kod);
+  if (r && r.o && (r.st === 'live' || r.st === 'gagal')) throw ralat_('Pengadil ' + r.o + ' sedang buat scoring perlawanan ini. Tekan Lepaskan scoring di tab Pengadil dahulu.');
+}
+function perlawananPg_(a) { return acaraLiga_(a) ? SUSUNAN_LIGA.map((x, i) => 'G' + (i + 1)) : PERLAWANAN; }
+/** Letak skor semasa pengadil ke dalam data web. ambil(kunci) = teks JSON rekod atau null. */
+function tampalPg_(acara, ambil) {
+  acara.forEach(a => {
+    const x = a.liga || a.bracket;
+    if (!x || !x.live) return;
+    x.perlawanan.forEach(m => {
+      if (m.status !== 'live') return;
+      let r = null;
+      try { r = JSON.parse(ambil(kunciPg_(a.no, m.kod)) || 'null'); } catch (e) { r = null; }
+      if (!r || (r.st !== 'live' && r.st !== 'gagal')) return;
+      if (r.o) m.pengadil = 1;   // admin: skor dikawal pengadil (nama pengadil tidak dihantar ke web awam)
+      const f = formatPengadil_(a), n = r.p.length, kini = r.p[n - 1];
+      if (f.j === 'catur') return;
+      if (f.j === 'gol') {
+        const main = r.p.slice(0, 2);
+        m.skorA = main.reduce((t, s) => t + s[0], 0); m.skorB = main.reduce((t, s) => t + s[1], 0);
+        m[a.liga ? 'bahagian' : 'catatan'] = n > 2 ? 'Penalti ' + kini.join('-') : 'Separuh masa ' + n;
+      } else if (a.liga) m.set = r.p;
+      else { m.skorA = kini[0]; m.skorB = kini[1]; m.catatan = f.n + ' ' + n + (n > 1 ? ' · ' + r.p.slice(0, -1).map(s => s.join('-')).join(', ') : ''); }
+    });
+  });
+}
+function tabPengadil_() {
+  const ss = admin_();
+  let sh = ss.getSheetByName(TAB_PENGADIL);
+  if (!sh) {
+    sh = ss.insertSheet(TAB_PENGADIL);
+    sh.getRange(1, 1, sh.getMaxRows(), LAJUR_PENGADIL.length).setNumberFormat('@');   // "2-1" kekal teks, bukan tarikh
+    sh.getRange(1, 1, 1, LAJUR_PENGADIL.length).setValues([LAJUR_PENGADIL]).setFontWeight('bold').setBackground('#4A148C').setFontColor('#FFFFFF');
+    sh.setFrozenRows(1);
+  }
+  return sh;
+}
+/** Baris terakhir perlawanan ini dalam tab PENGADIL (0 = tiada). */
+function barisPengadil_(sh, no, kod) {
+  const n = sh.getLastRow() - 1, v = n > 0 ? sh.getRange(2, 1, n, 2).getValues() : [];
+  for (let i = v.length - 1; i >= 0; i--) if (Number(v[i][0]) === no && String(v[i][1]) === kod) return i + 2;
+  return 0;
+}
+function statusRekodPg_(no, kod, status) {
+  const sh = tabPengadil_(), b = barisPengadil_(sh, no, kod);
+  if (b) sh.getRange(b, 11).setValue(status);
+}
+/** Keadaan sebenar satu perlawanan daripada Sheet. */
+function keadaanPg_(a, kod) {
+  const liga = acaraLiga_(a), mentah = (liga ? bacaLigaMentah_() : bacaBracketMentah_())[a.no] || {};
+  if (perlawananPg_(a).indexOf(kod) < 0) throw ralat_('Perlawanan tidak sah.');
+  if (!liga && !mentah.SF1) throw ralat_('Undian acara ini belum dibuat.');
+  const susun = liga ? susunLiga_(mentah, sistemLiga_(a)) : susunBracket_(JSON.parse(JSON.stringify(mentah)));
+  const m = susun.perlawanan.filter(x => x.kod === kod)[0];
+  if (!m.a || !m.b) throw ralat_('Menunggu keputusan separuh akhir.');
+  m.baris = mentah[kod] && mentah[kod].baris;
+  return { liga: liga, m: m, mentah: mentah, susun: susun };
+}
+function tulisPerlawananPg_(a, kod, k, isi) {
+  const x = Object.assign({ skorA: '', skorB: '', pemenang: '', catatan: '' }, isi, { a: k.m.a, b: k.m.b, baris: k.m.baris });
+  tulisBaris_(k.liga ? tabLiga_() : tabBracket_(), a.no, kod, x);
+  if (k.liga && k.mentah.SERI && k.mentah.SERI.catatan) tulisBaris_(tabLiga_(), a.no, 'SERI', { skorA: '', skorB: '', baris: k.mentah.SERI.baris });
+}
+function statusSenaraiPg_(a, status) { tab_(TAB.SENARAI).getRange(a.baris, 10).setValue(status); }
+function adaKeputusanPg_(no) { return bacaKeputusan_().some(k => k.no === no && k.status !== 'DITOLAK' && !k.dikunci); }
+
+// ---------- POST pengadil ----------
+/**
+ * {kodP, nama, alat, tindakan, no, perlawanan}. alat = ID rawak telefon (pemegang scoring). tindakan:
+ *  senarai | mula | ambil (sambung yang dilepaskan) | skor {p, ct} | lepas | batal (salah tekan Mula) | hantar {p, ct, gambar, ttd}
+ */
+function pengadil_(b) {
+  const k = prop_('KOD_PENGADIL');
+  if (!k) throw ralat_('Kod pengadil belum ada. Buka web admin › Pengadil dahulu.');
+  if (!sama_(b.kodP, k)) { Utilities.sleep(1200); throw ralat_('Kod pengadil salah.'); }
+  const nama = teksPendek_(b.nama, 40), alat = String(b.alat || '').replace(/[^a-z0-9]/gi, '').slice(0, 24);
+  if (!nama || !alat) throw ralat_('Taip nama anda.');
+  if (b.tindakan === 'senarai') return { ok: true, perlawanan: senaraiPengadil_(alat) };
+  const no = Number(b.no), kod = bersih_(b.perlawanan);
+  if (!no || !/^(G[1-6]|SF1|SF2|T3|AKHIR)$/.test(kod)) throw ralat_('Perlawanan tidak sah.');
+  const milik = r => {
+    if (!r || r.al !== alat) throw ralat_(r && r.o ? r.o + ' sedang buat scoring perlawanan ini. Anda boleh lihat sahaja.' : 'Scoring perlawanan ini sudah dilepaskan. Buka semula perlawanan ini.');
+    if (r.st !== 'live' && r.st !== 'gagal') throw ralat_('Perlawanan ini sudah ditandatangani.');
+    return r;
+  };
+  if (b.tindakan === 'skor') {   // laluan cepat: beberapa pengadil menekan serentak, tanpa Sheet dan tanpa kunci
+    const r = milik(bacaPg_(no, kod));
+    r.p = semakBahagian_(r.f, b.p); r.ct = (Array.isArray(b.ct) ? b.ct : []).slice(0, 3).map(Boolean); r.o = nama;
+    tulisPg_(no, kod, r);
+    return { ok: true };
+  }
+  const a = senaraiAcara_().filter(x => x.no === no)[0];
+  if (!a) throw ralat_('Acara tiada.');
+  const siapa = 'PENGADIL ' + nama, lock = kunciKeputusan_();
+  let gambar = null, r = null;
+  if (b.tindakan === 'hantar') {
+    const data = String(b.gambar || '').replace(/^data:image\/png;base64,/, '');
+    if (data.length < 200 || data.length > 700000) throw ralat_('Tandatangan tiada. Cuba tandatangan sekali lagi.');
+    gambar = Utilities.newBlob(Utilities.base64Decode(data), 'image/png', 'tandatangan.png');
+  }
+  if (!lock.tryLock(25000)) throw ralat_('Sistem sibuk. Cuba lagi.');
+  try {
+    r = bacaPg_(no, kod);
+    if (b.tindakan === 'mula' || b.tindakan === 'ambil') {
+      if (r && r.o && r.al !== alat) throw ralat_(r.o + ' sedang buat scoring perlawanan ini. Anda boleh lihat sahaja.');
+      if (r && (r.st === 'semak' || r.st === 'sah')) throw ralat_('Perlawanan ini sudah ditandatangani.');
+      if (adaKeputusanPg_(no)) throw ralat_('Keputusan acara ini sudah dihantar.');
+      const x = keadaanPg_(a, kod), f = formatPengadil_(a);
+      if (!r) {
+        if (x.m.status === 'tamat') throw ralat_('Perlawanan ini sudah tamat.');
+        const ada = x.m.status === 'live';   // dimulakan oleh admin: sambung skornya
+        const mula = ada && x.m.set && x.m.set.length ? x.m.set : ada && f.j === 'gol' && x.m.skorA !== '' ? [[x.m.skorA, x.m.skorB]] : [[f.pemain || 0, f.pemain || 0]];
+        r = { p: mula, ct: [], st: 'live', m: Date.now(), f: f };
+      }
+      r.o = nama; r.al = alat;
+      tulisPg_(no, kod, r);
+      if (x.m.status !== 'live') tulisPerlawananPg_(a, kod, x, { skorA: f.j === 'catur' ? '' : 0, skorB: f.j === 'catur' ? '' : 0, status: 'live', catatan: f.j === 'set' && x.liga ? '0-0' : '' });
+      if (a.status !== 'berlangsung') tukarStatus_(no, 'berlangsung', siapa);
+      buangCache_();
+      log_(siapa, b.tindakan === 'mula' ? 'Mula perlawanan' : 'Sambung scoring', 'Acara ' + no + ' ' + kod);
+    } else if (b.tindakan === 'lepas') {
+      r = milik(r); r.o = ''; r.al = '';
+      tulisPg_(no, kod, r); buangCache_();
+      log_(siapa, 'Lepaskan scoring', 'Acara ' + no + ' ' + kod);
+    } else if (b.tindakan === 'batal') {
+      r = milik(r);
+      if (r.p.length > 1 || r.p[0].some(n => n !== (r.f.pemain || 0))) throw ralat_('Skor sudah bermula. Kosongkan skor dahulu.');
+      const x = keadaanPg_(a, kod);
+      tulisPerlawananPg_(a, kod, x, { status: 'akan' });
+      buangPg_(no, kod);
+      if (x.susun.perlawanan.every(m => m.kod === kod || m.status === 'akan')) statusSenaraiPg_(a, 'akan');
+      buangCache_(); r = null;
+      log_(siapa, 'Batal mula perlawanan', 'Acara ' + no + ' ' + kod);
+    } else if (b.tindakan === 'hantar') {
+      if (r && r.al === alat && r.st === 'semak') return { ok: true, rekod: paparPg_(r, alat) };   // rangkaian terputus, dihantar semula
+      r = milik(r);
+      const p = semakBahagian_(r.f, b.p), h = kiraPengadil_(r.f, p, (Array.isArray(b.ct) ? b.ct : []).map(Boolean)), x = keadaanPg_(a, kod);
+      tulisPerlawananPg_(a, kod, x, { skorA: h.a, skorB: h.b, status: 'tamat', catatan: h.catatan, pemenang: !x.liga && h.a === h.b ? x.m[h.menang] : '' });
+      const kini = new Date();
+      Object.assign(r, { p: h.p, ct: (b.ct || []).slice(0, h.p.length).map(Boolean), o: nama, st: 'semak', h: kini.getTime(), cap: Math.floor(kini.getTime() / 1000), msg: '' });
+      tulisPg_(no, kod, r); setProp_('PG_SEMAK', '1');
+      tabPengadil_().appendRow([no, kod, tajuk_(a), x.m.a, teksSetengah_(h.a) + '-' + teksSetengah_(h.b), x.m.b, h.catatan, nama,
+        Utilities.formatDate(new Date(r.m), TZ, 'dd/MM/yyyy HH:mm'), Utilities.formatDate(kini, TZ, 'dd/MM/yyyy HH:mm'), 'MENUNGGU SIR',
+        String(b.ttd || '').replace(/[^ML0-9 .]/g, '').slice(0, 20000)]);
+      if (susunPg_(a).habis) statusSenaraiPg_(a, 'selesai');
+      buangCache_();
+      log_(siapa, 'Tandatangan keputusan perlawanan', 'Acara ' + no + ' ' + kod + ': ' + x.m.a + ' ' + h.a + '-' + h.b + ' ' + x.m.b + (h.catatan ? ' [' + h.catatan + ']' : ''));
+    } else throw ralat_('Tindakan tidak dikenali.');
+  } finally { lock.releaseLock(); }
+  if (b.tindakan === 'hantar') {
+    try { hantarPg_(a, kod, r, gambar); } catch (e) { console.error('hantarPg_: ' + (e.stack || e)); }
+  }
+  return { ok: true, rekod: r ? paparPg_(r, alat) : null };
+}
+function paparPg_(r, alat) {
+  return { o: r.o, saya: !!r.o && r.al === alat, p: r.p, ct: r.ct || [], st: r.st, m: r.m, h: r.h || 0 };
+}
+/** Semua perlawanan (liga & kalah mati) untuk halaman pengadil dan tab Pengadil admin. */
+function senaraiPengadil_(alat) {
+  const semua = PropertiesService.getScriptProperties().getProperties(), out = [];
+  dataPenuh_().acara.forEach(a => {
+    const x = a.liga || a.bracket;
+    if (!x) return;
+    const f = formatPengadil_(a), sudah = !!(a.keputusan && a.keputusan.length && !a.dikunci);
+    x.perlawanan.forEach(m => {
+      const s = slotPerlawanan_(a, m.kod);
+      let r = null;
+      try { r = JSON.parse(semua[kunciPg_(a.no, m.kod)] || 'null'); } catch (e) { r = null; }
+      const o = { no: a.no, kod: m.kod, nama: a.nama, jantina: a.jantina, kategori: a.kategori, tarikhISO: a.tarikhISO, masa: s.masa, tempat: s.tempat,
+        a: m.a, b: m.b, f: f, st: m.status, o: '', saya: false, p: m.set || [], ct: [], skor: m.status === 'akan' ? null : [m.skorA, m.skorB], catatan: m.catatan || '', tutup: sudah };
+      if (r) Object.assign(o, paparPg_(r, alat));
+      out.push(o);
+    });
+  });
+  return out;
+}
+
+// ---------- Telegram: setiap perlawanan ----------
+const NAMA_G = kod => NAMA_PERLAWANAN[kod] || 'Perlawanan ' + kod.slice(1);
+/** Kedudukan acara jika semua perlawanan sudah tamat. */
+function susunPg_(a) {
+  const liga = acaraLiga_(a), m = (liga ? bacaLigaMentah_() : bacaBracketMentah_())[a.no] || {};
+  const s = liga ? susunLiga_(m, sistemLiga_(a)) : susunBracket_(m);
+  return { liga: liga, s: s, habis: s.perlawanan.every(x => x.status === 'tamat'), kedudukan: s.kedudukan };
+}
+/** Baris keputusan Tempat 1–4 daripada liga / bracket yang sudah tamat. */
+function barisLiga_(a, s) {
+  const wakil = a.jenis === 'individu' ? wakilLiga_(a.no) : {};
+  return s.jadual.map(q => ({ rumah: q.rumah, nama: wakil[q.rumah] || '', catatan: teksSetengah_(q.mata) + ' mata liga' }));
+}
+function barisBracket_(s) {
+  const skor = kod => { const m = s.perlawanan.filter(x => x.kod === kod)[0]; return m.skorA + '-' + m.skorB + (m.catatan ? ' ' + m.catatan : ''); };
+  return s.kedudukan.map((r, i) => ({ rumah: r, nama: '', catatan: (i < 2 ? 'Akhir ' + skor('AKHIR') : 'T3 ' + skor('T3')).slice(0, 40) }));
+}
+function kapsyenPg_(a, kod, r, akhir) {
+  const x = susunPg_(a), m = x.s.perlawanan.filter(y => y.kod === kod)[0], f = r.f, s = slotPerlawanan_(a, kod);
+  const h = kiraPengadil_(f, r.p, r.ct || []), menang = h.menang ? PERMATA[m[h.menang]] : '';
+  let t = '<b>Keputusan perlawanan</b> · Acara ' + a.no + '\n' + esc_(tajuk_(a)) + ' · ' + NAMA_G(kod) + (s.tempat ? '\n' + esc_(s.tempat) : '') +
+    '\n\n<b>' + PERMATA[m.a] + '  ' + teksSetengah_(h.a) + ' : ' + teksSetengah_(h.b) + '  ' + PERMATA[m.b] + '</b>';
+  if (f.j !== 'catur') t += '\n' + r.p.map((q, i) => (f.j === 'gol' && i === 2 ? 'Penalti' : f.jumlah && i === 2 ? 'Mata penentu' : f.n + ' ' + (i + 1)) + ': ' + q.join('-')).join('\n');
+  t += '\n' + (menang ? 'Menang: <b>' + menang + '</b>' : 'Keputusan: <b>Seri</b>') + (f.jumlah && h.a === h.b ? ' (jumlah mata)' : '') +
+    '\nPengadil: ' + esc_(r.o) + ' · ' + jam_(new Date(r.m)) + '–' + jam_(new Date(r.h));
+  if (x.habis && !akhir) t += x.kedudukan ? '\n\n<b>Semua perlawanan tamat. Kedudukan acara:</b>\n' + x.kedudukan.map((q, i) => (i + 1) + '. ' + PERMATA[q]).join('\n')
+    : '\n\nSemua perlawanan tamat, tetapi kedudukan masih seri. Penyelaras putuskan di web admin › Bracket & liga.';
+  return t;
+}
+function butangPg_(no, kod, cap) { return { inline_keyboard: [[{ text: 'Lulus', callback_data: 'PL|' + no + '|' + kod + '|' + cap }, { text: 'Gagal', callback_data: 'PG|' + no + '|' + kod + '|' + cap }]] }; }
+function hantarPg_(a, kod, r, gambar) {
+  const chat = prop_('TELEGRAM_CHAT_ID');
+  if (!chat) return;
+  const teks = kapsyenPg_(a, kod, r) + '\n\nAuto lulus ' + jam_(new Date(r.h + tetapan_().autoMinit * 60000)) + ' jika tiada tindakan.', butang = butangPg_(a.no, kod, r.cap);
+  const j = tg_('sendPhoto', { chat_id: String(chat), photo: gambar, parse_mode: 'HTML', caption: teks, reply_markup: JSON.stringify(butang) });
+  const id = j && j.ok ? j.result.message_id : tgHantar_(teks, butang.inline_keyboard);   // gambar gagal: hantar teks sahaja
+  if (!id) return;
+  const kini = bacaPg_(a.no, kod);
+  if (kini && kini.st === 'semak' && kini.cap === r.cap) { kini.msg = id; kini.foto = !!(j && j.ok); tulisPg_(a.no, kod, kini); }
+}
+/** Lulus / Gagal satu perlawanan. Dipanggil dalam kunci (Telegram & auto). Pulangkan { pendek, teks (HTML) }. */
+function putusPg_(no, kod, lulus, cap, siapa) {
+  const a = senaraiAcara_().filter(x => x.no === no)[0], r = bacaPg_(no, kod);
+  if (!a || !r) return { pendek: 'Perlawanan ini sudah diubah oleh admin.', teks: '' };
+  if (cap && r.cap !== cap) return { pendek: 'Mesej lama. Rujuk mesej terbaharu.', teks: '' };
+  if (r.st !== 'semak') return { pendek: r.st === 'sah' ? 'Sudah diluluskan.' : 'Sudah dipulangkan kepada pengadil.', teks: '' };
+  const asal = kapsyenPg_(a, kod, r, true), nama = 'Acara ' + no + ' ' + tajuk_(a) + ' · ' + NAMA_G(kod);
+  if (lulus) {
+    r.st = 'sah'; tulisPg_(no, kod, r);
+    statusRekodPg_(no, kod, 'LULUS · ' + siapa);
+    log_(siapa, 'Lulus keputusan perlawanan', nama);
+    return { pendek: 'Lulus.', teks: asal + '\n\n✅ <b>LULUS</b> · ' + esc_(siapa) + ' ' + jam_(new Date()) + rasmikanPg_(a, siapa) };
+  }
+  const x = keadaanPg_(a, kod), kep = bacaKeputusan_();
+  if (kep.some(k => k.no === no && k.status === 'RASMI')) return { pendek: 'Keputusan acara sudah RASMI. Pinda di web admin.', teks: '' };
+  if (/^SF/.test(kod) && ['T3', 'AKHIR'].some(k => x.mentah[k] && x.mentah[k].status !== 'akan')) return { pendek: 'Perlawanan akhir / tempat ketiga sudah bermula. Betulkan di web admin.', teks: '' };
+  r.st = 'gagal'; r.h = 0; tulisPg_(no, kod, r);
+  tulisPerlawananPg_(a, kod, x, { skorA: x.m.skorA, skorB: x.m.skorB, status: 'live', catatan: x.liga ? x.m.set ? x.m.set.map(s => s.join('-')).join(', ') : '' : '' });
+  if (kep.some(k => k.no === no && k.status === 'SEMENTARA')) {   // seri yang sudah diputuskan Penyelaras: keputusan acara ditarik balik
+    tulisKeputusan_(kep.filter(k => k.no !== no)); tutupMesejTelegram_(no, 'Ditarik balik: satu perlawanan ditolak.');
+  }
+  statusSenaraiPg_(a, 'berlangsung');
+  statusRekodPg_(no, kod, 'GAGAL · ' + siapa);
+  buangCache_();
+  log_(siapa, 'Gagal keputusan perlawanan', nama);
+  return { pendek: 'Gagal. Dipulangkan kepada pengadil.', teks: asal + '\n\n❌ <b>GAGAL</b> ' + jam_(new Date()) + '\nDipulangkan kepada pengadil ' + esc_(r.o) + ' untuk dibetulkan dan ditandatangan semula.' };
+}
+/** Semua perlawanan acara ini tamat dan lulus → keputusan Tempat 1–4 terus RASMI. Pulangkan teks tambahan Telegram. */
+function rasmikanPg_(a, siapa) {
+  const x = susunPg_(a), semua = bacaKeputusan_();
+  if (!x.kedudukan || adaKeputusanPg_(a.no)) return '';
+  const tunggu = x.s.perlawanan.filter(m => { const r = bacaPg_(a.no, m.kod); return r && r.st !== 'sah'; }).length;
+  if (tunggu) return '\nAcara ini RASMI selepas ' + tunggu + ' perlawanan lagi diluluskan.';
+  const kini = new Date(), t = tetapan_();
+  const baru = (x.liga ? barisLiga_(a, x.s) : barisBracket_(x.s)).map((k, i) => ({ no: a.no, kedudukan: i + 1, rumah: k.rumah, nama: k.nama, catatan: k.catatan, markah: '',
+    status: 'RASMI', dikunci: false, dihantar: kini, disahkan: kini, oleh: siapa }));
+  tulisKeputusan_(semua.filter(k => k.no !== a.no).concat(baru));
+  statusSenaraiPg_(a, 'selesai');
+  buangCache_();
+  log_(siapa, 'Keputusan acara RASMI (semua perlawanan lulus)', 'Acara ' + a.no + ': ' + baru.map(k => k.kedudukan + '. ' + k.rumah).join('; '));
+  return '\n\n🏆 <b>Keputusan acara kini RASMI</b>\n' + senaraiTg_(a, baru, t);
+}
+/** Butang Lulus / Gagal perlawanan (Sir sahaja; disemak oleh prosesUpdate_). */
+function telegramPg_(q, p) {
+  const h = putusPg_(Number(p[1]), String(p[2]), p[0] === 'PL', Number(p[3]) || 0, 'SIR AKMAL (Telegram)');
+  tg_('answerCallbackQuery', { callback_query_id: q.id, text: h.pendek, show_alert: !h.teks });
+  if (h.teks && q.message) ubahMesejPg_(q.message.chat.id, q.message.message_id, !!q.message.photo, h.teks);
+}
+function ubahMesejPg_(chat, id, foto, teks) {
+  const p = { chat_id: chat, message_id: Number(id), parse_mode: 'HTML', reply_markup: { inline_keyboard: [] } };
+  p[foto ? 'caption' : 'text'] = teks;
+  tg_(foto ? 'editMessageCaption' : 'editMessageText', p);
+}
+/** Tiada tindakan Sir dalam AUTO RASMI (MINIT) → perlawanan lulus sendiri, sama seperti keputusan lain. Dipanggil oleh tiapMinit. */
+function autoPg_() {
+  if (!prop_('PG_SEMAK')) return;
+  const semua = PropertiesService.getScriptProperties().getProperties(), had = tetapan_().autoMinit;
+  let baki = 0;
+  Object.keys(semua).forEach(k => {
+    const m = /^PG_(\d+)_(\w+)$/.exec(k);
+    if (!m) return;
+    let r = null; try { r = JSON.parse(semua[k]); } catch (e) { return; }
+    if (!r || r.st !== 'semak') return;
+    if (Date.now() - r.h < had * 60000) { baki++; return; }
+    const h = putusPg_(Number(m[1]), m[2], true, 0, 'AUTO (' + had + ' minit)');
+    if (h.teks && r.msg) ubahMesejPg_(prop_('TELEGRAM_CHAT_ID'), r.msg, r.foto, h.teks);
+  });
+  if (!baki) buangProp_('PG_SEMAK');
+}
+
+// ---------- Web admin › Pengadil (kod admin) ----------
+function pengadilAdmin_(b) {
+  const janaKod = () => {
+    let k = '';
+    do { k = String(100000 + Math.floor(Math.random() * 900000)); } while (['KOD_ADMIN', 'GOD_MASTER', 'KOD_UNDIAN'].concat(RUMAH.map(r => 'KOD_' + r)).some(x => sama_(k, prop_(x))));
+    setProp_('KOD_PENGADIL', k);
+  };
+  let mesej = '';
+  if (b.tindakan === 'kodBaru') { janaKod(); log_('ADMIN (web)', 'Tukar kod pengadil', ''); mesej = 'Kod pengadil ditukar. Beri kod baharu kepada semua pengadil.'; }
+  else if (!prop_('KOD_PENGADIL')) janaKod();
+  if (b.tindakan === 'lepas') {
+    const no = Number(b.no), kod = bersih_(b.perlawanan), r = bacaPg_(no, kod);
+    if (!r || !r.o || (r.st !== 'live' && r.st !== 'gagal')) throw ralat_('Tiada pengadil yang memegang perlawanan ini.');
+    log_('ADMIN (web)', 'Lepaskan scoring', 'Acara ' + no + ' ' + kod + ': ' + r.o);
+    r.o = ''; r.al = ''; tulisPg_(no, kod, r); buangCache_();
+    mesej = 'Scoring dilepaskan. Pengadil lain boleh sambung dengan skor yang sama.';
+  }
+  if (b.tindakan === 'ttd') {
+    const sh = tabPengadil_(), i = barisPengadil_(sh, Number(b.no), bersih_(b.perlawanan));
+    return { ok: true, ttd: i ? String(sh.getRange(i, 12).getValue()) : '' };
+  }
+  return { ok: true, mesej: mesej, kod: prop_('KOD_PENGADIL'), perlawanan: senaraiPengadil_('') };
 }
 
 // =====================================================================
@@ -2427,6 +2860,7 @@ function prosesUpdate_(u) {
       if (q.message) tg_('editMessageText', { chat_id: q.message.chat.id, message_id: q.message.message_id, text: h, parse_mode: 'HTML', disable_web_page_preview: true });
       return;
     }
+    if (p[0] === 'PL' || p[0] === 'PG') { telegramPg_(q, p); return; }
     if (p[0] !== 'L' && p[0] !== 'G') { tg_('answerCallbackQuery', { callback_query_id: q.id }); return; }
     const h = putuskan_(Number(p[1]), p[0] === 'L' ? 'LULUS' : 'GAGAL', Number(p[2]) || 0);
     tg_('answerCallbackQuery', { callback_query_id: q.id, text: h.pendek });
@@ -2569,6 +3003,7 @@ function tiapMinit() {
     try { semakTelegram_(); } catch (e) { console.error('semakTelegram_: ' + e.stack); }
     try { ringkasanGaleri_(); } catch (e) { console.error('ringkasanGaleri_: ' + e.stack); }
     try { autoRasmi_(); } catch (e) { console.error('autoRasmi_: ' + e.stack); }
+    try { autoPg_(); } catch (e) { console.error('autoPg_: ' + e.stack); }
     try { semakRekod_(); } catch (e) { console.error('semakRekod_: ' + e.stack); }
     try { semakSijil_(); } catch (e) { console.error('semakSijil_: ' + e.stack); }
     try { buangFailSijil_(); } catch (e) { console.error('buangFailSijil_: ' + e.stack); }
@@ -2621,7 +3056,7 @@ function resetUjian() {
     senaraiAcara_().forEach(a => { if (a.status !== 'akan') { sh.getRange(a.baris, 10).setValue('akan'); bilS++; } });
     const pr = PropertiesService.getScriptProperties();
     Object.keys(pr.getProperties()).forEach(k => {
-      if (/^CAP_/.test(k)) pr.deleteProperty(k);   // cap pelulus pada sijil ujian
+      if (/^(CAP|PG)_/.test(k)) pr.deleteProperty(k);   // cap pelulus pada sijil ujian, skor semasa pengadil
       if (/^TG_MSG_/.test(k)) {
         try { tg_('editMessageReplyMarkup', { chat_id: prop_('TELEGRAM_CHAT_ID'), message_id: Number(pr.getProperty(k)), reply_markup: { inline_keyboard: [] } }); } catch (e) { /* abaikan */ }
         pr.deleteProperty(k);
@@ -2635,6 +3070,8 @@ function resetUjian() {
     }));
     const shL = admin_().getSheetByName(TAB_LIGA);   // skor liga ujian (susunan perlawanan tetap, jadi baris boleh dikosongkan)
     if (shL && shL.getLastRow() > 1) shL.getRange(2, 1, shL.getLastRow() - 1, 10).clearContent();
+    const shP = admin_().getSheetByName(TAB_PENGADIL);
+    if (shP && shP.getLastRow() > 1) shP.getRange(2, 1, shP.getLastRow() - 1, LAJUR_PENGADIL.length).clearContent();
     buangProp_('ADA_SEMENTARA'); buangProp_('REKOD_NOTIS');
     const shJ = admin_().getSheetByName(TAB_SIJIL);   // sijil ujian (nombor kembali HS27/01)
     if (shJ && shJ.getLastRow() > 1) shJ.getRange(2, 1, shJ.getLastRow() - 1, LAJUR_SIJIL.length).clearContent();
@@ -2679,8 +3116,8 @@ function resetUjian() {
 const GITHUB_REPO = 'akmalhakim-96/SUKAN-SEKOLAH-TINTA';
 const GITHUB_CABANG = 'claude/new-session-n5uesf';
 // WAJIB dinaikkan setiap kali fail ini diubah (tahun bulan hari + dua digit): kod dipasang sendiri hanya jika nombor ini lebih besar.
-const KOD_VERSI = 2026122508;
-const KOD_NOTA = 'Badminton: terbaik 3 set (Set 3 jika 1-1), skor setiap set LIVE';
+const KOD_VERSI = 2026122601;
+const KOD_NOTA = 'Ruang pengadil: skor LIVE, tandatangan, Telegram setiap perlawanan';
 // Kod asas paling lama yang boleh menjalankan fail ini. Naikkan kepada KOD_VERSI HANYA jika Sir mesti menampal semula:
 // kebenaran Google (oauthScopes) baharu, atau trigger / menu / pintu masuk baharu.
 const KOD_ASAS_MIN = 2026122504;

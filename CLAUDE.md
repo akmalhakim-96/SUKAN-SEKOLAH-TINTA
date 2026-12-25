@@ -57,6 +57,13 @@ token Telegram. Semua dalam Apps Script Script Properties. Data contoh mesti nam
   Sama mata: beza skor → jumlah skor → keputusan sesama mereka → Penyelaras putuskan. Catur 1/½/0. Badminton terbaik 3 set, 21 mata tanpa deuce
   (Sir Akmal, 25 Dis 2026): 1-1 = Set 3, Tamat hanya selepas satu rumah menang 2 set; sama mata: beza set → beza mata → sesama. Mata set dalam CATATAN tab LIGA.
   Semua tamat → tempat 1–4 terus SEMENTARA → Telegram Sir (tiada mesej Telegram setiap perlawanan). God Master sama seperti bracket.
+- Ruang pengadil `/pengadil` (permintaan Sir Akmal, 25 Dis 2026; ganti kertas skor): satu link + satu KOD PENGADIL (Script Properties KOD_PENGADIL, dijana sendiri,
+  dilihat/ditukar di web admin › Pengadil). Ramai boleh masuk; yang tekan Mula sahaja boleh ubah skor perlawanan itu, lain lihat sahaja; admin boleh "Lepaskan scoring".
+  Mula → LIVE di semua web → + / − → semua set / separuh masa tamat → tandatangan (terkunci sebelum itu) → TERUS ke Telegram SETIAP perlawanan (jangan kumpul 6).
+  Sir Lulus/Gagal setiap perlawanan (auto lulus ikut AUTO RASMI); Gagal → pulang kepada pengadil. Semua perlawanan acara lulus → keputusan 1–4 terus RASMI tanpa mesej kelulusan kedua.
+  Kiraan ikut sukan: formatPengadil_ (Kod.gs) dan S.pg* (common.js) / pengadil.js mesti sama. Masa & gelanggang: slotPerlawanan_ ikut Atur Cara; ubah Atur Cara → ubah di situ.
+  Dodgeball ikut Atur Cara: terbaik 3 pusingan, skor = pemain yang tinggal (mula 6). Skor semasa dalam Script Properties PG_<no>_<perlawanan>; rekod tandatangan dalam tab PENGADIL.
+  Tab Keputusan dan Bracket & liga admin kekal; perlawanan yang dipegang pengadil tidak boleh diubah di situ. Nama pengadil tidak dihantar ke web awam.
 - Status acara "bersedia": admin tekan Sedia → kad kuning "Sila bersedia" di semua paparan.
   Sir juga boleh guna Telegram `/sedia 12` dan `/mula 12` (laluan sama, amaran ibu bapa ikut dihantar).
 - Telegram (pilihan C Sir Akmal): bot dalam GROUP urus setia. Semua ahli nampak mesej; Lulus/Gagal
