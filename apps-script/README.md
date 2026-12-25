@@ -23,17 +23,16 @@ Kod: [`Kod.gs`](Kod.gs) (satu fail). Ia dipasang dalam **Sheet Admin** dan menja
 
 ### Kemas kini kod selepas ini (tanpa salin-tampal)
 
-Sediakan **sekali sahaja**:
-1. Buka <https://script.google.com/home/usersettings> › **Google Apps Script API** › **ON**.
-2. Dalam editor Apps Script: ⚙️ *Project Settings* › tanda **Show "appsscript.json" manifest file in editor**.
-   Buka fail `appsscript.json`, padam semua isi, tampal isi [`appsscript.json`](appsscript.json) dari repo, simpan.
-3. Pilih fungsi `menuKemasKini` › **Run** › **Allow** (kebenaran baharu untuk kemas kini projek & deployment).
+Tiada persediaan khas. Kod yang ditampal dalam editor menjadi **kod asas**. Setiap 10 minit ia membaca `Kod.gs` dari cabang
+`claude/new-session-n5uesf`; jika `KOD_VERSI` lebih baharu, kod itu diuji dengan data sebenar (baca sahaja), disimpan dalam
+Script Properties (`KOD_ISI…`) dan terus digunakan oleh Web App, trigger dan menu. Group Telegram dimaklumkan.
 
-Selepas itu, kod baharu **dipasang sendiri** dalam masa kira-kira 10 minit, dan group Telegram dimaklumkan.
-Pemasangan ditangguh semasa ada acara berlangsung. Jika Web App tidak menjawab selepas dipasang, versi lama dipulihkan.
-Butang **⬆️ Kemas kini sekarang** (Sir sahaja) hanya keluar jika pemasangan gagal tiga kali atau kod baharu perlukan kebenaran Google.
-Cara segera: taip `/kemaskini` di Telegram, atau menu Sheet **Hari Sukan › Kemas kini kod dari GitHub**.
-Kod diambil dari cabang `claude/new-session-n5uesf` repo ini.
+- Ditangguh semasa ada acara berlangsung. Kod yang gagal ujian tidak dipasang; kod tersimpan yang rosak diabaikan dan kod asas digunakan.
+- Cara segera: `/kemaskini` di Telegram, atau menu Sheet **Hari Sukan › Kemas kini kod dari GitHub**.
+- Semak versi yang live: `/exec?action=awam` › `kodVersi`.
+- Editor Apps Script kekal menunjukkan kod asas. Tampal semula (dan *New version*) hanya jika Telegram menyatakan kod "perlu ditampal":
+  ada kebenaran, trigger atau menu baharu (`KOD_ASAS_MIN`).
+- Apps Script API tidak digunakan (Google tidak membenarkannya dalam projek biasa).
 
 ## 2. Bot Telegram
 
@@ -298,7 +297,7 @@ Selepas pasang, buka semula Sheet Admin. Menu **Hari Sukan** muncul:
 | Tetapkan password undian bracket (Penyelaras)… | Simpan `KOD_UNDIAN` (password tab Undian di web admin) |
 | Reset data ujian (God Master)… | Selepas ujian, sebelum hari sebenar. Kosongkan semua keputusan & markah perbarisan (mata kembali 0), status acara kembali "akan", butang Telegram Lulus/Gagal yang tertunggak. Pilihan: buang gambar ibu bapa (`Kongsi · …`) dari galeri. **Tidak** disentuh: senarai acara, penyertaan murid, TETAPAN, langganan amaran, LOG. |
 
-## Selepas kod dikemas kini
+## Jika kod perlu ditampal semula
 
 1. Tampal `Kod.gs` baharu (langkah 1) dan simpan.
 2. **Deploy › Manage deployments** › ikon pensel › *Version*: **New version** › **Deploy**.
