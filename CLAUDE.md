@@ -52,7 +52,10 @@ token Telegram. Semua dalam Apps Script Script Properties. Data contoh mesti nam
   hanya bila admin tekan Mula / Telegram /mula / bracket LIVE.
   Mula satu acara menamatkan acara lain yang berlangsung, KECUALI bracket yang masih LIVE (beberapa gelanggang serentak).
   dan acara LIGA pada hari yang sama (kekal serentak; sukan yang sama pada masa lain menamatkan yang lama). TV bergilir setiap 12 saat antara acara serentak.
-  LIGA hanya ada status berlangsung + keputusan akhir 1–4; skor/kedudukan setiap perlawanan liga BELUM dibina (tunggu keputusan Sir).
+  LIGA (pilihan Sir Akmal, 25 Dis 2026): acara yang CATATAN mengandungi "LIGA" ada 6 perlawanan tetap ikut Atur Cara (SUSUNAN_LIGA), skor LIVE
+  di web admin › Bracket & liga (tab LIGA Sheet Admin, dicipta sendiri), dipapar di ibu bapa, guru, Jadual dan TV. Mata liga (MATA_LIGA) ≠ mata rumah.
+  Sama mata: beza skor → jumlah skor → keputusan sesama mereka → Penyelaras putuskan. Catur 1/½/0; Badminton tiada seri.
+  Semua tamat → tempat 1–4 terus SEMENTARA → Telegram Sir (tiada mesej Telegram setiap perlawanan). God Master sama seperti bracket.
 - Status acara "bersedia": admin tekan Sedia → kad kuning "Sila bersedia" di semua paparan.
   Sir juga boleh guna Telegram `/sedia 12` dan `/mula 12` (laluan sama, amaran ibu bapa ikut dihantar).
 - Telegram (pilihan C Sir Akmal): bot dalam GROUP urus setia. Semua ahli nampak mesej; Lulus/Gagal

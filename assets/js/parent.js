@@ -31,8 +31,8 @@
   function renderLive() { S.lembut($('#live'), liveHTML()); }
   // ---------- Bracket pra-acara (kalah mati) ----------
   function bracketAktif() { return S.bracketAktif(DATA.acara); }
-  function adaLive() { return !!DATA && DATA.acara.some(function (a) { return a.bracket && a.bracket.live; }); }
-  function renderBracket() { S.lembut($('#bracket'), S.bracketKadHTML(bracketAktif())); }
+  function adaLive() { return S.adaPerlawananLive(DATA); }
+  function renderBracket() { S.lembut($('#bracket'), S.bracketKadHTML(bracketAktif()) + S.ligaKadHTML(S.ligaAktif(DATA.acara))); }
   // "7:00 pagi" jika hari ini / tanpa tarikh; "Sab, 13 Mac · 7:00 pagi" jika hari lain
   function bilaAcara(a) {
     var h = S.hariAcara(a), m = a.masa ? S.masaPapar(a.masa) : '';
@@ -426,11 +426,11 @@
     var a = f.a, live = f.tahap === 'live';
     var list = DATA.acara.slice().sort(S.ikutMasa), i = list.indexOf(a);
     var next = list.slice(i + 1).filter(function (x) { return x.status === 'akan' || x.status === 'bersedia'; }).slice(0, 2);
-    var br = live && a.bracket ? S.bracketHTML(a) : '';
+    var br = live && a.bracket ? S.bracketHTML(a) : (live && a.liga ? S.ligaHTML(a) : '');
     return '<div class="pg-label' + (live ? '' : ' tunggu') + '"><span class="dot" aria-hidden="true"></span>' + (live ? 'Sedang berlangsung' : 'Menunggu pengesahan keputusan') + '</div>' +
       (live && f.bil > 1 ? '<div class="pg-gilir" aria-hidden="true">' + Array(f.bil + 1).join('<i></i>').replace(/<i>/g, (function () { var n = 0; return function () { return ++n === f.ke ? '<i class="kini">' : '<i>'; }; })()) + '</div>' : '') +
       '<p class="pg-no">' + esc(S.subAcara(a)) + '</p><h2 class="pg-tajuk">' + esc(S.tajukAcara(a)) + '</h2>' +
-      (br ? '<div class="pg-br">' + br + '</div>' : '') +
+      (br ? '<div class="pg-br' + (a.liga ? ' pg-lg' : '') + '">' + br + '</div>' : '') +
       (live && a.mulaPada ? '<div class="pg-detik"><span>Masa berjalan</span><b data-detik-mula="' + esc(a.mulaPada) + '"></b><small>Bermula ' + esc(jamPenuh(new Date(a.mulaPada))) + '</small></div>' : '') +
       (live ? '' : '<div class="pg-tunggu"><span class="pg-titik" aria-hidden="true"><i></i><i></i><i></i></span><p>Keputusan sedang disahkan oleh Penyelaras Kokurikulum.<br>Mata dimasukkan ke papan markah sebaik sahaja RASMI.</p></div>') +
       (next.length ? '<div class="pg-next"><span>Seterusnya</span><ul>' + next.map(function (x) {
@@ -809,11 +809,11 @@
       var kepala = S.masaHTML(a.masa) +
         '<div class="ev-title"><strong>' + esc(S.tajukAcara(a)) + '</strong><span>' + esc(S.subAcara(a)) + '</span></div>';
       var cls = 'ev' + (a.status === 'berlangsung' ? ' is-live' : (a.status === 'bersedia' ? ' is-sedia' : ''));
-      if (a.bracket) {
-        var adaK = a.keputusan && a.keputusan.length;
-        return '<details class="' + cls + '" data-no="' + esc(a.no) + '"' + (terbuka[a.no] || a.bracket.live ? ' open' : '') + '><summary>' + kepala +
-          '<span class="ev-side">' + (adaK ? S.pillKeputusan(a) : (a.bracket.live ? '<span class="pill pill-live">LIVE</span>' : '<span class="pill">Bracket</span>')) + S.chevron() + '</span></summary>' +
-          '<div class="ev-body">' + S.bracketHTML(a) + (adaK ? senaraiKeputusan(a) : '') + '</div></details>';
+      if (a.bracket || a.liga) {
+        var pl = a.bracket || a.liga, adaK = a.keputusan && a.keputusan.length;
+        return '<details class="' + cls + '" data-no="' + esc(a.no) + '"' + (terbuka[a.no] || pl.live ? ' open' : '') + '><summary>' + kepala +
+          '<span class="ev-side">' + (adaK ? S.pillKeputusan(a) : (pl.live ? '<span class="pill pill-live">LIVE</span>' : (a.status === 'berlangsung' || a.status === 'bersedia' ? pillStatus(a) : '<span class="pill">' + (a.bracket ? 'Bracket' : 'Liga') + '</span>'))) + S.chevron() + '</span></summary>' +
+          '<div class="ev-body">' + (a.bracket ? S.bracketHTML(a) : S.ligaHTML(a, { penuh: true })) + (adaK ? senaraiKeputusan(a) : '') + '</div></details>';
       }
       if (a.keputusan && a.keputusan.length) {
         return '<details class="' + cls + '" data-no="' + esc(a.no) + '"' + (terbuka[a.no] ? ' open' : '') + '><summary>' + kepala +
@@ -1354,7 +1354,7 @@
   setInterval(function () { if (!document.hidden) muatGaleri(); }, 120000);
   (function () { var d = $('#galeri-dialog'); if (d) d.addEventListener('close', function () { if (slaidPenuh) slaidPenuh.jeda(true); if (slaidGaleri) slaidGaleri.jeda(false); }); })();
   setInterval(function () { if (!document.hidden) muat(); }, Math.max(20, C.REFRESH_SAAT || 60) * 1000);
-  // Perlawanan bracket LIVE: skor dikemas kini setiap 15 saat
+  // Perlawanan bracket / liga LIVE: skor dikemas kini setiap 15 saat
   setInterval(function () { if (!document.hidden && adaLive()) muat(); }, 15000);
   // Paparan TV: muat lebih kerap (setiap 20 saat)
   setInterval(function () { if (!document.hidden && document.body.classList.contains('mod-tv')) muat(); }, 20000);

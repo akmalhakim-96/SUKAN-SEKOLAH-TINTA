@@ -103,9 +103,9 @@
     var kini = (DATA.acara || []).filter(function (a) { return a.status === 'berlangsung'; }).sort(S.ikutMasa);
     return (kini.length ? '<section class="card live g-live"><span class="live-label"><span class="dot" aria-hidden="true"></span>Sedang berlangsung</span>' +
       kini.map(function (a) { return '<p class="live-now">' + esc(S.tajukAcara(a)) + '</p><p class="live-sub">' + esc(S.subAcara(a)) + '</p>'; }).join('') + '</section>' : '') +
-      S.bracketKadHTML(S.bracketAktif(DATA.acara));
+      S.bracketKadHTML(S.bracketAktif(DATA.acara)) + S.ligaKadHTML(S.ligaAktif(DATA.acara));
   }
-  function adaLive() { return !!DATA && (DATA.acara || []).some(function (a) { return a.bracket && a.bracket.live; }); }
+  function adaLive() { return S.adaPerlawananLive(DATA); }
 
   // ---------- Amaran telefon guru (pilihan) ----------
   var KUNCI_AM = 'sukan_amaran_guru_v1', kodSesi = '', amMesej = '', amSibuk = false;
@@ -348,7 +348,7 @@
   try { simpanan = localStorage.getItem(KUNCI_SESI); } catch (e) { /* abaikan */ }
   if (simpanan) masuk(simpanan); else renderLogin();
   setInterval(segar, Math.max(20, (window.SUKAN_CONFIG && window.SUKAN_CONFIG.REFRESH_SAAT) || 60) * 1000);
-  // Perlawanan bracket LIVE: skor dikemas kini setiap 15 saat
+  // Perlawanan bracket / liga LIVE: skor dikemas kini setiap 15 saat
   setInterval(function () { if (adaLive()) segar(); }, 15000);
   document.addEventListener('visibilitychange', segar);
   document.addEventListener('panggilan:push', segar);

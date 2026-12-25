@@ -331,6 +331,58 @@
       list.map(function (a) { return bracketHTML(a, { tajuk: true }); }).join('') + '</div>';
   }
 
+  // ---------- LIGA (pra-sukan): 6 perlawanan setiap acara + jadual kedudukan (a.liga dari Kod.gs) ----------
+  /* 0.5 → ½, 2.5 → 2½ (Catur) */
+  function skorLiga(n) { return n === '' || n == null ? '' : (n % 1 ? (Math.floor(n) || '') + '½' : String(n)); }
+  function lgSisi(m, sisi) {
+    var h = rumah(m[sisi]), lain = sisi === 'a' ? 'b' : 'a', x = m[sisi === 'a' ? 'skorA' : 'skorB'], y = m[lain === 'a' ? 'skorA' : 'skorB'];
+    return '<span class="lg-r' + (m.status === 'tamat' && x < y ? ' kalah' : '') + '" style="' + hv(m[sisi]) + '"><img src="' + h.logo + '" alt=""><b>' + esc(h.permata) + '</b></span>';
+  }
+  function lgSkor(m) {
+    var ada = m.status !== 'akan' && m.skorA !== '' && m.skorB !== '';
+    return '<span class="lg-s">' + (ada ? '<b>' + skorLiga(m.skorA) + '</b><i>:</i><b>' + skorLiga(m.skorB) + '</b>' : '<small>lwn</small>') + '</span>';
+  }
+  function lgPerlawanan(m) {
+    return '<li class="lg-m' + (m.status === 'live' ? ' sedang' : '') + '"><small class="lg-k">' + (m.status === 'live' ? '<span class="br-live"><span class="dot" aria-hidden="true"></span>LIVE</span>' : '') +
+      '<span>Perlawanan ' + m.kod.slice(1) + '</span></small>' + lgSisi(m, 'a') + lgSkor(m) + lgSisi(m, 'b') + '</li>';
+  }
+  function lgJadual(l) {
+    var beza = l.sistem !== 'catur';
+    return '<table class="lg-t"><thead><tr><th scope="col" colspan="2">Rumah</th><th scope="col">Lawan</th><th scope="col">Menang</th>' + (beza ? '<th scope="col">Beza</th>' : '<th scope="col">Seri</th>') + '<th scope="col">Mata</th></tr></thead><tbody>' +
+      l.jadual.map(function (q, i) {
+        var h = rumah(q.rumah), d = q.dapat - q.lepas;
+        return '<tr style="' + hv(q.rumah) + '"><td class="lg-n">' + (i + 1) + '</td><th scope="row"><img src="' + h.logo + '" alt=""><b>' + esc(h.permata) + '</b></th><td>' + q.main + '</td><td>' + q.menang + '</td><td><bdi>' +
+          (beza ? (d > 0 ? '+' + d : d < 0 ? '−' + -d : '0') : q.seri) + '</bdi></td><td class="lg-mata">' + (skorLiga(q.mata) || '0') + '</td></tr>';
+      }).join('') + '</tbody></table>';
+  }
+  /* o.tajuk = nama acara; o.penuh = semua 6 perlawanan (jadual); lalai = yang LIVE, atau perlawanan seterusnya */
+  function ligaHTML(a, o) {
+    o = o || {};
+    var l = a.liga;
+    if (!l) return '';
+    var kini = l.perlawanan.filter(function (m) { return m.status === 'live'; }), nanti = l.perlawanan.filter(function (m) { return m.status === 'akan'; })[0];
+    var tamat = l.perlawanan.filter(function (m) { return m.status === 'tamat'; }).length;
+    var list = o.penuh ? l.perlawanan : (kini.length ? kini : (nanti ? [nanti] : []));
+    return '<div class="lg' + (l.live ? ' ada-live' : '') + '">' +
+      (o.tajuk ? '<div class="br-tajuk"><strong>' + esc(tajukAcara(a)) + '</strong><span>' + esc(subAcara(a)) + '</span></div>' : '') +
+      (!o.penuh && !kini.length && nanti ? '<p class="lg-nanti">Perlawanan seterusnya</p>' : '') +
+      (list.length ? '<ul class="lg-l">' + list.map(lgPerlawanan).join('') + '</ul>' : '') + lgJadual(l) +
+      '<p class="lg-kira">' + tamat + ' daripada ' + l.perlawanan.length + ' perlawanan tamat</p></div>';
+  }
+  function ligaMula(a) { return !!a.liga && a.liga.perlawanan.some(function (m) { return m.status !== 'akan'; }); }
+  function ligaAktif(acara) {
+    return (acara || []).filter(function (a) { return ligaMula(a) && (a.liga.live || !a.liga.kedudukan) && a.status !== 'selesai'; })
+      .sort(function (x, y) { return (y.liga.live ? 1 : 0) - (x.liga.live ? 1 : 0) || ikutMasa(x, y); });
+  }
+  function ligaKadHTML(list) {
+    if (!list.length) return '';
+    return '<div class="card kad-br kad-lg"><div class="card-head"><h2>Pra-acara · Liga</h2>' +
+      (list.some(function (a) { return a.liga.live; }) ? '<span class="br-live"><span class="dot" aria-hidden="true"></span>LIVE</span>' : '') + '</div><div class="lg-grid">' +
+      list.map(function (a) { return ligaHTML(a, { tajuk: true }); }).join('') + '</div></div>';
+  }
+  /* Ada perlawanan (bracket atau liga) sedang LIVE → data ditarik lebih kerap */
+  function adaPerlawananLive(d) { return !!d && (d.acara || []).some(function (a) { return (a.bracket && a.bracket.live) || (a.liga && a.liga.live); }); }
+
   // ---------- Rekod sekolah: tanda keputusan yang memecahkan rekod lama ----------
   var URUTAN_R = ['BIRU', 'KUNING', 'MERAH', 'HIJAU'];
   function rumahRekod(id) { return URUTAN_R.indexOf(id) >= 0 ? rumah(id).permata : id; }   // rekod 2026: nama rumah lama
@@ -403,6 +455,7 @@
     masaPapar: masaPapar, masaHTML: masaHTML, jamKemaskini: jamKemaskini,
     tajukAcara: tajukAcara, subAcara: subAcara, tempatAcara: tempatAcara, ikutMasa: ikutMasa, liga: liga, undiLalai: undiLalai, chevron: chevron,
     setTarikhUtama: setTarikhUtama, hariAcara: hariAcara, hariIni: hariIni, tarikhPapar: tarikhPapar,
+    ligaHTML: ligaHTML, ligaMula: ligaMula, ligaAktif: ligaAktif, ligaKadHTML: ligaKadHTML, skorLiga: skorLiga, adaPerlawananLive: adaPerlawananLive,
     bracketAktif: bracketAktif, bracketKadHTML: bracketKadHTML,
     pillKeputusan: pillKeputusan, papanMarkahHTML: papanMarkahHTML
   };
