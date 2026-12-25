@@ -23,6 +23,7 @@
     'Memuatkan…': 'جارٍ التحميل…', 'Sila tunggu…': 'يرجى الانتظار…', 'Cuba lagi': 'حاول مرة أخرى', 'Selesai': 'تم', 'Keluar': 'خروج', 'Tidak dapat memuat data.': 'تعذّر تحميل البيانات.',
     'Rumah': 'الفريق', 'Biru': 'الأزرق', 'Kuning': 'الأصفر', 'Merah': 'الأحمر', 'Hijau': 'الأخضر', 'Semua rumah': 'جميع الفرق', 'Semua': 'الكل', 'Terbuka': 'مفتوح',
     'Lelaki': 'ذكور', 'Perempuan': 'إناث', 'Campuran': 'مختلط', 'Menengah': 'الثانوي', 'Kategori': 'الفئة', 'Acara': 'الفعالية', 'acara': 'فعاليات', 'hari': 'أيام', 'orang': 'أشخاص',
+    'Liga': 'الدوري', 'Pra-acara · Liga': 'فعاليات تمهيدية · الدوري', 'Lawan': 'لعب', 'Menang': 'فوز', 'Seri': 'تعادل', 'Beza': 'الفارق', 'Perlawanan seterusnya': 'المباراة التالية',
     'Mata': 'النقاط', 'mata': 'نقطة', 'Emas': 'ذهبية', 'Perak': 'فضية', 'Gangsa': 'برونزية', 'Jumlah': 'المجموع', 'Kedudukan': 'المركز',
     'pagi': 'ص', 'tengah hari': 'م', 'petang': 'م', 'malam': 'م', 'Tarikh': 'التاريخ', 'Masa': 'الوقت', 'Lokasi': 'المكان', 'Pakaian': 'الملابس', 'Peta': 'الخريطة', 'Buka peta': 'فتح الخريطة',
     'Belum disahkan': 'يُحدَّد لاحقًا', 'Belum ditetapkan': 'لم يُحدَّد بعد', 'Akan dikemas kini.': 'سيتم التحديث.', 'Hari ini': 'اليوم', 'Hari ini!': 'اليوم!', 'hari ini': 'اليوم', 'hari lagi': 'يومًا متبقيًا', 'lwn': 'ضد',
@@ -114,6 +115,7 @@
   };
 
   var CORAK = [
+    ['Perlawanan (\\d+)', 'المباراة $1'], ['(\\d+) daripada (\\d+) perlawanan tamat', 'انتهت $1 من $2 مباريات'], ['(\\d*½?) mata liga', '$1 نقطة في الدوري'],
     // Umum
     ['Rumah ' + W, 'الفريق {1}'], ['\\(' + W + '\\)', '({1})'], ['\\(Rumah ' + W + '\\)(.*)', '(الفريق {1}){2}'], ['(SAPPHIRE|TOPAZ|RUBY|EMERALD) · Rumah ' + W, '$1 · الفريق {2}'], ['([A-Z]+) \\(' + W + '\\)', '$1 ({2})'],
     ['Kategori ([A-D])', 'الفئة $1'], ['(Kategori [A-D]|LT) & (.+)', '{1} و{2}'], ['Tahun (\\d.*)', 'السنة $1'], ['Acara (\\d+)', 'الفعالية $1'], ['Tempat (\\d)(\\*?)', 'المركز $1$2'], ['Tempat (\\d): (\\d+)', 'المركز $1: $2'],

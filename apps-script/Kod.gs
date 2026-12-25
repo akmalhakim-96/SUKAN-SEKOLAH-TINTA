@@ -917,6 +917,7 @@ function doPost(e) {
       case 'kongsiGambar': return json_(kongsiGambar_(b));
       case 'buangGambar': semakAdmin_(b); return json_(buangGambar_(b));
       case 'bracket': semakAdmin_(b); return json_(bracket_(b));
+      case 'liga': semakAdmin_(b); return json_(liga_(b));
       case 'undian': semakAdmin_(b); semakUndian_(b.kodUndian); return json_(undian_(b));
       case 'admin': semakAdmin_(b); return json_(adminMurid_());
       case 'statusAcara': semakAdmin_(b); return json_(statusAcara_(b));
@@ -1009,6 +1010,10 @@ function dataPenuh_() {
   let br = {};
   try { br = bacaBracket_(); } catch (e) { console.error('Bracket: ' + e.message); }
   senarai.forEach(o => { if (br[o.no]) o.bracket = br[o.no]; });
+  try {
+    const lg = bacaLigaMentah_();
+    senarai.forEach(o => { if (acaraLiga_(o)) o.liga = susunLiga_(lg[o.no], sistemLiga_(o)); });
+  } catch (e) { console.error('Liga: ' + e.message); }
   const info = info_();
   try { info.guru = guruRumah_(); info.ajk = jawatankuasa_(); } catch (e) { console.error('Guru rumah / AJK: ' + e.message); }
   try { info.undian = undianInfo_(); } catch (e) { console.error('Undian khas: ' + e.message); }
@@ -1325,6 +1330,153 @@ function bracket_(b) {
     mesej = 'Bracket tamat. ' + r.mesej;
   }
   return { ok: true, mesej: mesej, keputusanDihantar: !!hantar };
+}
+
+// =====================================================================
+// LIGA (pra-sukan: Futsal, Bola Jaring, Badminton, Catur): semua rumah jumpa semua rumah = 6 perlawanan
+// setiap acara, susunan ikut Atur Cara. Tab LIGA dalam Sheet Admin (lajur sama seperti BRACKET, dicipta sendiri).
+// Bila semua perlawanan tamat → keputusan Tempat 1–4 terus dihantar (SEMENTARA → Telegram Sir).
+// Baris 'SERI' (lajur CATATAN = susunan rumah) hanya wujud bila Penyelaras memutuskan kedudukan yang masih seri.
+// =====================================================================
+const TAB_LIGA = 'LIGA';
+const SUSUNAN_LIGA = [['BIRU', 'KUNING'], ['MERAH', 'HIJAU'], ['BIRU', 'MERAH'], ['KUNING', 'HIJAU'], ['BIRU', 'HIJAU'], ['KUNING', 'MERAH']];
+/** Mata liga satu perlawanan (bukan mata rumah). Catur: skor ialah mata itu sendiri (1, ½, 0). */
+const MATA_LIGA = { menang: 3, seri: 1, kalah: 0 };
+function acaraLiga_(a) { return !!a && a.jenis !== 'perbarisan' && /\bLIGA\b/i.test(a.catatan || ''); }
+function sistemLiga_(a) { return /CATUR/i.test(a.nama) ? 'catur' : /BADMINTON/i.test(a.nama) ? 'mata' : 'gol'; }
+function tabLiga_() {
+  const ss = admin_();
+  let sh = ss.getSheetByName(TAB_LIGA);
+  if (!sh) {
+    sh = ss.insertSheet(TAB_LIGA);
+    sh.getRange(1, 1, 1, 10).setValues([['NO ACARA', 'PERLAWANAN', 'RUMAH A', 'RUMAH B', 'SKOR A', 'SKOR B', 'STATUS', 'PEMENANG', 'CATATAN', 'DIKEMASKINI']])
+      .setFontWeight('bold').setBackground('#4A148C').setFontColor('#FFFFFF');
+    sh.setFrozenRows(1);
+  }
+  return sh;
+}
+/** { no: { G1: {…, baris}, SERI: {catatan, baris} } } */
+function bacaLigaMentah_() {
+  const sh = admin_().getSheetByName(TAB_LIGA), out = {};
+  if (!sh || sh.getLastRow() < 2) return out;
+  sh.getRange(2, 1, sh.getLastRow() - 1, 9).getValues().forEach((r, i) => {
+    const no = Number(r[0]), k = bersih_(r[1]);
+    if (!r[0] || isNaN(no) || !/^(G[1-6]|SERI)$/.test(k)) return;
+    const st = String(r[6]).trim().toLowerCase();
+    (out[no] = out[no] || {})[k] = { skorA: r[4] === '' ? '' : Number(r[4]), skorB: r[5] === '' ? '' : Number(r[5]),
+      status: ['akan', 'live', 'tamat'].indexOf(st) >= 0 ? st : 'akan', catatan: String(r[8]).trim(), baris: i + 2 };
+  });
+  return out;
+}
+/**
+ * Perlawanan + jadual kedudukan satu liga. Susunan: mata liga → beza skor → jumlah skor → keputusan sesama rumah yang seri →
+ * keputusan Penyelaras (SERI). kedudukan = null selagi belum tamat; seri = kumpulan rumah yang perlu diputuskan.
+ */
+function susunLiga_(mentah, sistem) {
+  const m = mentah || {};
+  const perlawanan = SUSUNAN_LIGA.map((p, i) => {
+    const x = m['G' + (i + 1)] || {};
+    return { kod: 'G' + (i + 1), a: p[0], b: p[1], skorA: x.skorA == null ? '' : x.skorA, skorB: x.skorB == null ? '' : x.skorB, status: x.status || 'akan' };
+  });
+  const tamat = perlawanan.filter(x => x.status === 'tamat');
+  const kira = (senarai, rumah) => {
+    const o = {};
+    rumah.forEach(r => { o[r] = { rumah: r, main: 0, menang: 0, seri: 0, kalah: 0, dapat: 0, lepas: 0, mata: 0 }; });
+    senarai.forEach(x => {
+      if (!o[x.a] || !o[x.b]) return;
+      [[x.a, x.skorA, x.skorB], [x.b, x.skorB, x.skorA]].forEach(y => {
+        const q = o[y[0]], hasil = y[1] > y[2] ? 'menang' : y[1] < y[2] ? 'kalah' : 'seri';
+        q.main++; q[hasil]++; q.dapat += y[1]; q.lepas += y[2];
+        q.mata += sistem === 'catur' ? y[1] : MATA_LIGA[hasil];
+      });
+    });
+    return o;
+  };
+  const semua = kira(tamat, RUMAH), kunci = r => { const q = semua[r]; return [q.mata, q.dapat - q.lepas, q.dapat].join('|'); };
+  const kumpul = {};
+  RUMAH.forEach(r => { (kumpul[kunci(r)] = kumpul[kunci(r)] || []).push(r); });
+  const sesama = {};
+  Object.keys(kumpul).forEach(k => { const o = kira(tamat, kumpul[k]); kumpul[k].forEach(r => { sesama[r] = o[r].mata; }); });
+  const putus = m.SERI ? m.SERI.catatan.split(',').map(bersih_) : [];
+  const beza = (x, y) => semua[y].mata - semua[x].mata || (semua[y].dapat - semua[y].lepas) - (semua[x].dapat - semua[x].lepas) ||
+    semua[y].dapat - semua[x].dapat || sesama[y] - sesama[x];
+  const susun = RUMAH.slice().sort((x, y) => beza(x, y) || putus.indexOf(x) - putus.indexOf(y) || RUMAH.indexOf(x) - RUMAH.indexOf(y));
+  const habis = tamat.length === perlawanan.length, seri = [];
+  if (habis && putus.length !== RUMAH.length) susun.forEach((r, i) => {
+    if (i && beza(susun[i - 1], r) === 0) { const k = seri[seri.length - 1]; if (k && k.indexOf(susun[i - 1]) >= 0) k.push(r); else seri.push([susun[i - 1], r]); }
+  });
+  return { sistem: sistem, perlawanan: perlawanan, jadual: susun.map(r => semua[r]), live: perlawanan.some(x => x.status === 'live'),
+    kedudukan: habis && !seri.length ? susun : null, seri: seri };
+}
+/** 2.5 → "2½" (Catur). */
+function teksSetengah_(n) { return n % 1 ? (Math.floor(n) || '') + '½' : String(n); }
+/** Nama wakil rumah dalam acara liga individu (Catur) daripada pendaftaran yang Sah. */
+function wakilLiga_(no) {
+  const o = {};
+  bacaPeserta_().forEach(p => { if (p.no === no && /^Sah/.test(p.status) && !o[p.rumah]) o[p.rumah] = p.nama; });
+  return o;
+}
+
+/**
+ * POST liga (kod admin). tindakan:
+ *  skor {no, perlawanan: G1–G6, skorA, skorB, status: akan|live|tamat}  — "akan" = set semula perlawanan
+ *  seri {no, susunan: [4 rumah]}                                       — putuskan kedudukan yang masih seri
+ * God Master diperlukan bila keputusan acara sudah dihantar (kecuali DITOLAK), sama seperti bracket.
+ */
+function liga_(b) {
+  const no = Number(b.no), tindakan = String(b.tindakan || '');
+  const a = senaraiAcara_().filter(x => x.no === no)[0];
+  if (!a) throw ralat_('Acara tiada.');
+  if (!acaraLiga_(a)) throw ralat_('Acara ini bukan liga.');
+  const sistem = sistemLiga_(a);
+  const kep = bacaKeputusan_().filter(k => k.no === no);
+  const ditolak = kep.some(k => k.status === 'DITOLAK' || k.dikunci);
+  const adaKeputusan = kep.length > 0 && !ditolak;
+  const susunLama = kep.slice().sort((x, y) => x.kedudukan - y.kedudukan).map(k => k.rumah).join(',');
+  if (adaKeputusan) {
+    if (!String(b.godMaster || '').trim()) throw ralat_('Perlu password God Master.');
+    semakGod_(b.godMaster);
+  }
+  let akhir;
+  const lock = kunciKeputusan_();
+  if (!lock.tryLock(20000)) throw ralat_('Sistem sibuk. Cuba lagi.');
+  try {
+    const sh = tabLiga_(), lama = bacaLigaMentah_()[no] || {}, kini = susunLiga_(lama, sistem);
+    if (tindakan === 'skor') {
+      const k = bersih_(b.perlawanan), m = kini.perlawanan.filter(x => x.kod === k)[0];
+      if (!m) throw ralat_('Perlawanan tidak sah.');
+      const st = String(b.status || m.status).toLowerCase();
+      if (['akan', 'live', 'tamat'].indexOf(st) < 0) throw ralat_('Status tidak sah.');
+      if (st === 'akan') m.skorA = m.skorB = '';
+      else if (sistem === 'catur') {
+        const x = Number(b.skorA), y = Number(b.skorB), sah = (b.skorA !== '' && b.skorA != null) && [0, 0.5, 1].indexOf(x) >= 0 && x + y === 1;
+        if (st === 'tamat' && !sah) throw ralat_('Pilih menang atau seri.');
+        m.skorA = st === 'tamat' ? x : ''; m.skorB = st === 'tamat' ? y : '';
+      } else { m.skorA = skorNombor_(b.skorA); m.skorB = skorNombor_(b.skorB); }
+      if (st === 'tamat' && (m.skorA === '' || m.skorB === '')) throw ralat_('Masukkan skor kedua-dua rumah.');
+      if (st === 'tamat' && sistem === 'mata' && m.skorA === m.skorB) throw ralat_('Badminton tiada seri. Semak skor sebelum tamat.');
+      m.status = st; m.baris = lama[k] && lama[k].baris;
+      tulisBaris_(sh, no, k, m);
+      // Skor berubah: keputusan seri yang lama tidak sah lagi
+      if (lama.SERI && lama.SERI.catatan) tulisBaris_(sh, no, 'SERI', { skorA: '', skorB: '', baris: lama.SERI.baris });
+      if (st === 'live' && (a.status === 'akan' || a.status === 'bersedia')) tukarStatus_(no, 'berlangsung', 'ADMIN (web · liga)');
+      log_('ADMIN (web)', 'Skor liga', 'Acara ' + no + ' ' + k + ': ' + m.a + ' ' + m.skorA + '-' + m.skorB + ' ' + m.b + ' (' + st + ')');
+    } else if (tindakan === 'seri') {
+      const p = (b.susunan || []).map(bersih_);
+      if (!kini.seri.length) throw ralat_('Tiada kedudukan seri untuk diputuskan.');
+      if (p.length !== RUMAH.length || RUMAH.some(r => p.indexOf(r) < 0)) throw ralat_('Susunan rumah tidak lengkap.');
+      tulisBaris_(sh, no, 'SERI', { skorA: '', skorB: '', catatan: p.join(','), baris: lama.SERI && lama.SERI.baris });
+      log_('ADMIN (web)', 'Putuskan seri liga', 'Acara ' + no + ': ' + p.join(', '));
+    } else throw ralat_('Tindakan tidak dikenali.');
+    akhir = susunLiga_(bacaLigaMentah_()[no], sistem);
+    buangCache_();
+  } finally {
+    lock.releaseLock();
+  }
+  if (!akhir.kedudukan || (adaKeputusan && akhir.kedudukan.join(',') === susunLama)) return { ok: true, mesej: 'Disimpan.', keputusanDihantar: false };
+  const wakil = a.jenis === 'individu' ? wakilLiga_(no) : {};
+  const r = hantarKeputusan_({ no: no, godMaster: adaKeputusan ? b.godMaster : '', keputusan: akhir.jadual.map(q => ({ rumah: q.rumah, nama: wakil[q.rumah] || '', catatan: teksSetengah_(q.mata) + ' mata liga' })) });
+  return { ok: true, mesej: 'Liga tamat. ' + r.mesej, keputusanDihantar: true };
 }
 
 // =====================================================================
@@ -1819,7 +1971,8 @@ function tukarStatus_(no, status, siapa) {
     const ada = {};
     bacaKeputusan_().forEach(k => { ada[k.no] = 1; });
     // Acara bracket yang masih LIVE di gelanggang lain kekal berlangsung (29 Jan: 3 gelanggang serentak)
-    const br = bacaBracket_(), live = no => !!br[no] && br[no].perlawanan.some(m => m.status === 'live');
+    const br = bacaBracket_(), lg = bacaLigaMentah_(),
+      live = no => (!!br[no] && br[no].perlawanan.some(m => m.status === 'live')) || Object.keys(lg[no] || {}).some(k => lg[no][k].status === 'live');
     // Acara LIGA berjalan berjam-jam serentak (Futsal, Bola Jaring, Badminton; Catur 4 kategori): kekal berlangsung pada hari yang sama,
     // kecuali sukan yang sama pada masa lain (Futsal C bermula = Futsal B sudah habis)
     const hari = x => x.tarikhISO || String(x.tarikh || ''),
@@ -2455,6 +2608,8 @@ function resetUjian() {
       const m = br[no][k];
       if (m.status !== 'akan' || m.catatan) tulisBaris_(shB, Number(no), k, Object.assign({}, m, kosong));
     }));
+    const shL = admin_().getSheetByName(TAB_LIGA);   // skor liga ujian (susunan perlawanan tetap, jadi baris boleh dikosongkan)
+    if (shL && shL.getLastRow() > 1) shL.getRange(2, 1, shL.getLastRow() - 1, 10).clearContent();
     buangProp_('ADA_SEMENTARA'); buangProp_('REKOD_NOTIS');
     const shJ = admin_().getSheetByName(TAB_SIJIL);   // sijil ujian (nombor kembali HS27/01)
     if (shJ && shJ.getLastRow() > 1) shJ.getRange(2, 1, shJ.getLastRow() - 1, LAJUR_SIJIL.length).clearContent();
@@ -2499,8 +2654,8 @@ function resetUjian() {
 const GITHUB_REPO = 'akmalhakim-96/SUKAN-SEKOLAH-TINTA';
 const GITHUB_CABANG = 'claude/new-session-n5uesf';
 // WAJIB dinaikkan setiap kali fail ini diubah (tahun bulan hari + dua digit): kod dipasang sendiri hanya jika nombor ini lebih besar.
-const KOD_VERSI = 2026122506;
-const KOD_NOTA = 'Acara liga boleh berlangsung serentak (Futsal, Bola Jaring, Badminton, Catur)';
+const KOD_VERSI = 2026122507;
+const KOD_NOTA = 'Skor dan kedudukan LIVE liga (Futsal, Bola Jaring, Badminton, Catur)';
 // Kod asas paling lama yang boleh menjalankan fail ini. Naikkan kepada KOD_VERSI HANYA jika Sir mesti menampal semula:
 // kebenaran Google (oauthScopes) baharu, atau trigger / menu / pintu masuk baharu.
 const KOD_ASAS_MIN = 2026122504;

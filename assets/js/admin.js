@@ -17,7 +17,7 @@
 
   var TABS = [
     ['ringkasan', 'Ringkasan'], ['keputusan', 'Keputusan'], ['penyertaan', 'Penyertaan'],
-    ['bracket', 'Bracket'], ['undian', 'Undian'], ['perbarisan', 'Perbarisan'], ['galeri', 'Galeri'], ['sijil', 'Sijil'], ['tetapan', 'Tetapan']
+    ['bracket', 'Bracket & liga'], ['undian', 'Undian'], ['perbarisan', 'Perbarisan'], ['galeri', 'Galeri'], ['sijil', 'Sijil'], ['tetapan', 'Tetapan']
   ];
   // Undian bracket mesyuarat: Penyelaras Sukan sahaja (password undian, disimpan dalam sesi tab ini)
   var UD = null, udKod = '', udSibuk = false, udUbah = false, udMemuat = false, udDraf = { no: null, r: [] };
@@ -362,13 +362,14 @@
     var calon = brCalon();
     if (brNo == null) { var ada = calon.filter(function (a) { return a.bracket; })[0]; brNo = ada ? ada.no : null; }
     var a = cariAcara(brNo);
-    var html = '<div class="card"><h2>Bracket kalah mati</h2><p class="muted">Separuh akhir → Tempat ketiga & Akhir. Skor dipapar LIVE di web ibu bapa, guru dan TV. ' +
-      'Bila Akhir dan Tempat ketiga tamat, keputusan Tempat 1–4 terus dihantar kepada Sir Akmal (SEMENTARA).</p>' +
+    var html = '<div class="card"><h2>Bracket kalah mati & liga</h2><p class="muted">Skor dipapar LIVE di web ibu bapa, guru dan TV. ' +
+      'Bila semua perlawanan tamat, keputusan Tempat 1–4 terus dihantar kepada Sir Akmal (SEMENTARA).</p>' +
       '<label for="br-acara" class="lbl">Acara</label><select id="br-acara" class="fld" data-br-acara><option value="">Pilih acara…</option>' + calon.map(function (x) {
-        return '<option value="' + esc(x.no) + '"' + (String(x.no) === String(brNo) ? ' selected' : '') + '>' + (x.bracket ? '● ' : '') + 'Acara ' + esc(x.no) + ' · ' +
+        return '<option value="' + esc(x.no) + '"' + (String(x.no) === String(brNo) ? ' selected' : '') + '>' + (x.bracket || S.ligaMula(x) ? '● ' : '') + 'Acara ' + esc(x.no) + ' · ' +
           esc(S.tajukAcara(x)) + ' · ' + esc(S.katPendek(x.kategori)) + (x.sesi ? ' · ' + esc(x.sesi) : '') + '</option>';
       }).join('') + '</select></div>';
     if (!a) return html;
+    if (S.liga(a)) return html + viewLiga(a);
     if (!a.bracket || brDraf) return html + brCiptaHTML(a);
     html += '<div class="card"><div class="card-head"><h2>' + esc(S.tajukAcara(a)) + '</h2><span class="adm-simpan" id="br-simpan">' + esc(brSimpan) + '</span></div>' + S.bracketHTML(a) + '</div>';
     if (brPerluGod(a) || brGodPaksa) html += '<div class="card"><p class="muted">' + (brPerluGod(a) ? 'Keputusan acara ini sudah dihantar. ' : '') + ' Ubah skor / padam perlu password God Master' + (brPerluGod(a) ? ' (keputusan dipinda sekali)' : '') + '.</p>' +
@@ -434,7 +435,107 @@
       });
     }).catch(function (er) { brSimpan = ''; setFlash('bad', er.message); render(); });
   }
+  // ---------- LIGA: 6 perlawanan tetap setiap acara ----------
+  var lgEdit = {}, lgSusun = {};
+  function lgCari(no, k) { return cariAcara(no).liga.perlawanan.filter(function (m) { return m.kod === k; })[0]; }
+  function lgNilai(no, k) { var m = lgCari(no, k); return lgEdit[no + '|' + k] || { a: m.skorA === '' ? 0 : m.skorA, b: m.skorB === '' ? 0 : m.skorB }; }
+  function viewLiga(a) {
+    if (!a.liga) return '<div class="card"><p class="muted">Skor liga sedang dipasang. Cuba lagi dalam 10 minit.</p></div>';
+    var l = a.liga, catur = l.sistem === 'catur';
+    var html = '<div class="card"><div class="card-head"><h2>' + esc(S.tajukAcara(a)) + '</h2><span class="adm-simpan" id="br-simpan">' + esc(brSimpan) + '</span></div>' + S.ligaHTML(a) +
+      '<p class="note">' + (catur ? 'Menang 1, seri ½, kalah 0. Jika sama: keputusan sesama mereka.'
+        : (l.sistem === 'mata' ? 'Menang 3, kalah 0.' : 'Menang 3, seri 1, kalah 0.') + ' Jika sama: beza skor, jumlah skor, kemudian keputusan sesama mereka.') + '</p></div>';
+    if (brPerluGod(a)) html += '<div class="card"><p class="muted">Keputusan acara ini sudah dihantar. Ubah skor perlu password God Master (keputusan dipinda sekali).</p>' +
+      '<label for="br-god" class="lbl">Password God Master</label><input id="br-god" class="fld" type="password" data-br-god autocomplete="off" value="' + esc(brGod) + '"></div>';
+    if (l.seri.length) {
+      var s = lgSusun[a.no] || [];
+      html += '<div class="card"><h2 class="mb-s">Kedudukan masih seri</h2><p class="muted">Penyelaras sukan putuskan. Tekan rumah ikut susunan, yang di atas dahulu.</p>' + l.seri.map(function (g) {
+        return '<div class="adm-pen">' + g.map(function (r) {
+          var i = s.filter(function (x) { return g.indexOf(x) >= 0; }).indexOf(r);
+          return '<button type="button" class="chip" data-lg-susun="' + esc(a.no) + '|' + r + '" aria-pressed="' + (i >= 0) + '">' + (i >= 0 ? (i + 1) + '. ' : '') + esc(S.rumah(r).permata) + '</button>';
+        }).join('') + '</div>';
+      }).join('') + '<div class="adm-m-alat"><button type="button" class="btn btn-dark btn-sm" data-lg-seri="' + esc(a.no) + '"' + (s.length < [].concat.apply([], l.seri).length ? ' disabled' : '') + '>Sahkan susunan</button></div></div>';
+    }
+    return html + l.perlawanan.map(function (m) { return lgPerlawananAdmin(a, m, catur); }).join('');
+  }
+  function lgPerlawananAdmin(a, m, catur) {
+    var id = a.no + '|' + m.kod, v = lgNilai(a.no, m.kod), nama = function (r) { return esc(S.rumah(r).permata); };
+    var lencana = m.status === 'live' ? '<span class="br-live"><span class="dot" aria-hidden="true"></span>LIVE</span>' : '<span class="br-tamat">' + (m.status === 'tamat' ? 'Tamat' : 'Belum mula') + '</span>';
+    var kepala = '<h3>Perlawanan ' + m.kod.slice(1) + lencana + '</h3>';
+    var logo = function (r) { return '<span class="adm-skor-r" style="' + S.hv(r) + '"><img src="' + S.rumah(r).logo + '" alt="">' + nama(r) + '</span>'; };
+    if (m.status !== 'live') return '<div class="adm-m">' + kepala + '<div class="adm-lg-b">' + logo(m.a) + '<strong>' + (m.status === 'tamat' ? S.skorLiga(m.skorA) + ' : ' + S.skorLiga(m.skorB) : 'lwn') + '</strong>' + logo(m.b) + '</div>' +
+      '<div class="adm-m-alat">' + (m.status === 'akan' ? '<button type="button" class="btn btn-dark btn-sm" data-lg-status="' + id + '|live">▶ Mula (LIVE)</button>'
+        : '<button type="button" class="btn btn-ghost btn-sm" data-lg-status="' + id + '|live">Buka semula</button>') + '</div></div>';
+    if (catur) return '<div class="adm-m sedang">' + kepala + '<div class="adm-lg-c">' + [[1, 0, m.a], [0.5, 0.5, ''], [0, 1, m.b]].map(function (x) {
+      return '<button type="button" class="btn btn-sm ' + (x[2] ? 'btn-dark' : 'btn-ghost') + '" data-lg-catur="' + id + '|' + x[0] + '|' + x[1] + '">' + (x[2] ? '<span>Menang</span> <span>' + nama(x[2]) + '</span>' : 'Seri') + '</button>';
+    }).join('') + '</div><div class="adm-m-alat"><button type="button" class="btn btn-ghost btn-sm" data-lg-status="' + id + '|akan">Batal mula</button></div></div>';
+    var baris = function (sisi) {
+      var r = m[sisi];
+      return '<div class="adm-skor" style="' + S.hv(r) + '"><div class="adm-skor-r"><img src="' + S.rumah(r).logo + '" alt="">' + nama(r) + '</div><div class="adm-skor-k"><button type="button" data-lg-skor="' + id + '|' + sisi + '|-1" aria-label="Tolak satu">−</button>' +
+        '<input type="number" inputmode="numeric" min="0" max="999" data-lg-isi="' + id + '|' + sisi + '" aria-label="Skor ' + nama(r) + '" value="' + esc(v[sisi]) + '"><button type="button" data-lg-skor="' + id + '|' + sisi + '|1" aria-label="Tambah satu">+</button></div></div>';
+    };
+    return '<div class="adm-m sedang">' + kepala + baris('a') + baris('b') + '<div class="adm-m-alat"><button type="button" class="btn btn-dark btn-sm" data-lg-status="' + id + '|tamat">Tamat perlawanan</button>' +
+      '<button type="button" class="btn btn-ghost btn-sm" data-lg-status="' + id + '|akan">Batal mula</button></div></div>';
+  }
+  function lgSiap(janji) {
+    return janji.then(function (r) {
+      brSimpan = 'Disimpan ✓ ' + new Date().toLocaleTimeString('ms-MY', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      if (r.keputusanDihantar) setFlash('ok', r.mesej);
+      return muat().then(function () {
+        if (!document.activeElement || !document.activeElement.hasAttribute('data-lg-isi')) render();
+        else $('#br-simpan').textContent = brSimpan;
+      });
+    }).catch(function (er) { brSimpan = ''; setFlash('bad', er.message); render(); });
+  }
+  function lgHantar(no, k, status, skor) {
+    var id = no + '|' + k;
+    clearTimeout(brTimer[id]); delete brTimer[id];
+    brSimpan = 'Menyimpan…'; var el = $('#br-simpan'); if (el) el.textContent = brSimpan;
+    return brGilir = lgSiap(brGilir.then(function () {
+      var v = skor || lgNilai(no, k), hantar = JSON.stringify(v);
+      return API.liga(kod, { no: no, tindakan: 'skor', perlawanan: k, skorA: v.a, skorB: v.b, status: status || lgCari(no, k).status, godMaster: brGod }).then(function (r) {
+        if (status === 'akan' || JSON.stringify(lgEdit[id]) === hantar) delete lgEdit[id];
+        return r;
+      });
+    }));
+  }
+  function lgTukar(no, k, sisi, n) {
+    var v = lgEdit[no + '|' + k] = lgNilai(no, k), id = no + '|' + k;
+    v[sisi] = Math.min(999, Math.max(0, Math.round(n) || 0));
+    clearTimeout(brTimer[id]);
+    brTimer[id] = setTimeout(function () { lgHantar(no, k); }, 700);
+    return v[sisi];
+  }
+  function lgKlik(t) {
+    var p;
+    if (t.hasAttribute('data-lg-skor')) {
+      p = t.getAttribute('data-lg-skor').split('|');
+      t.parentNode.querySelector('input').value = lgTukar(p[0], p[1], p[2], Number(lgNilai(p[0], p[1])[p[2]]) + Number(p[3]));
+      return true;
+    }
+    if (t.hasAttribute('data-lg-status')) { p = t.getAttribute('data-lg-status').split('|'); t.disabled = true; lgHantar(p[0], p[1], p[2]); return true; }
+    if (t.hasAttribute('data-lg-catur')) { p = t.getAttribute('data-lg-catur').split('|'); t.disabled = true; lgHantar(p[0], p[1], 'tamat', { a: Number(p[2]), b: Number(p[3]) }); return true; }
+    if (t.hasAttribute('data-lg-susun')) {
+      p = t.getAttribute('data-lg-susun').split('|');
+      var s = lgSusun[p[0]] = lgSusun[p[0]] || [], g = cariAcara(p[0]).liga.seri.filter(function (x) { return x.indexOf(p[1]) >= 0; })[0];
+      if (s.indexOf(p[1]) >= 0) s = lgSusun[p[0]] = s.filter(function (x) { return g.indexOf(x) < 0; });   // tekan semula = mula semula kumpulan ini
+      else s.push(p[1]);
+      var baki = g.filter(function (x) { return s.indexOf(x) < 0; });
+      if (baki.length === 1) s.push(baki[0]);
+      render(); return true;
+    }
+    if (t.hasAttribute('data-lg-seri')) {
+      var no = t.getAttribute('data-lg-seri'), l = cariAcara(no).liga, pilih = lgSusun[no] || [];
+      // Susunan penuh: rumah yang seri ditukar tempat sesama mereka, yang lain kekal
+      var penuh = l.jadual.map(function (q) { return q.rumah; });
+      l.seri.forEach(function (x) { var di = penuh.reduce(function (o, r, i) { return x.indexOf(r) >= 0 ? o.concat(i) : o; }, []), ikut = pilih.filter(function (r) { return x.indexOf(r) >= 0; }); di.forEach(function (d, i) { penuh[d] = ikut[i]; }); });
+      t.disabled = true; delete lgSusun[no];
+      lgSiap(API.liga(kod, { no: no, tindakan: 'seri', susunan: penuh, godMaster: brGod })); return true;
+    }
+    return false;
+  }
   function brKlik(t) {
+    if (lgKlik(t)) return true;
     if (t.hasAttribute('data-br-skor')) {
       var p = t.getAttribute('data-br-skor').split('|'), no = p[0], km = p[1], k = p[2], d = Number(p[3]);
       var a = cariAcara(no), m = a.bracket.perlawanan.filter(function (x) { return x.kod === km; })[0];
@@ -1143,6 +1244,7 @@
     if (el.id === 'god-padam' && padam) padam.god = el.value;
     if (el.id === 'god-tetapan') godTetapan = el.value;
     if (el.hasAttribute('data-br-god')) brGod = el.value;
+    if (el.hasAttribute('data-lg-isi') && el.value !== '') { var li = el.getAttribute('data-lg-isi').split('|'); lgTukar(li[0], li[1], li[2], Number(el.value)); }
     if (el.hasAttribute('data-br-catatan')) {
       var p = el.getAttribute('data-br-catatan').split('|'), a = cariAcara(p[0]), m = a.bracket.perlawanan.filter(function (x) { return x.kod === p[1]; })[0];
       (brEdit[p[0] + p[1]] = brNilai(a, m)).catatan = el.value;

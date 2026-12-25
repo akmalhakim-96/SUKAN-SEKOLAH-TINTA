@@ -2595,3 +2595,64 @@ body.mod-tv .pg-br .br-m .br-live { color: #FF8A98; }
 .pg-br ~ .pg-next li:nth-child(n+2) { display: none; }
 body.mod-tv.tv-fokus .tv-panggung { padding-block: 2.6vh; gap: 1.8vh; }
 .pg-gilir { margin-top: 0; }
+
+/* ===== LIGA: perlawanan + jadual kedudukan ===== */
+.lg-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); gap: 26px 32px; }
+.lg-l { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 8px; }
+.lg-m { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 4px 10px; padding: 8px 12px 10px; border-radius: 14px; background: rgba(11,24,56,.045); }
+.lg-m.sedang { box-shadow: inset 0 0 0 2px #FF4D6A; background: rgba(255,77,106,.06); }
+.lg-k { grid-column: 1 / -1; display: flex; justify-content: center; gap: 8px; font-size: 12px; font-weight: 600; color: var(--muted, #666); }
+.lg-r { display: flex; align-items: center; gap: 7px; min-width: 0; font-size: 14px; color: var(--h-dark); }
+.lg-r b { overflow: hidden; text-overflow: ellipsis; }
+.lg-r:last-child { flex-direction: row-reverse; text-align: end; }
+.lg-r img { width: 26px; height: 26px; flex: none; }
+.lg-r.kalah { opacity: .55; }
+.lg-s { display: flex; align-items: center; justify-content: center; gap: 7px; min-width: 62px; direction: ltr; font-variant-numeric: tabular-nums; }
+html[dir="rtl"] .lg-s { flex-direction: row-reverse; }
+.lg-s b { font-size: 24px; line-height: 1.1; } .lg-s i { font-style: normal; opacity: .4; }
+.lg-m:not(.sedang) .lg-s b { font-size: 18px; }
+.lg-nanti { margin: 0 0 6px; font-size: 13px; font-weight: 600; color: var(--muted, #666); }
+.lg-t { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+.lg-t th, .lg-t td { padding: 7px 4px; text-align: center; border-bottom: 1px solid rgba(11,24,56,.09); }
+.lg-t thead th { font-size: 12px; font-weight: 600; color: var(--muted, #666); }
+.lg-t thead th:first-child, .lg-t tbody th { text-align: start; }
+.lg-t tbody th { width: 100%; white-space: nowrap; color: var(--h-dark); }
+.lg-t tbody th img { display: inline-block; width: 22px; height: 22px; vertical-align: -5px; margin-inline-end: 7px; }
+.lg-t .lg-n { width: 20px; font-weight: 700; color: var(--muted, #666); }
+.lg-t .lg-mata { font-weight: 800; font-size: 17px; }
+.lg-kira { margin: 8px 0 0; font-size: 12px; color: var(--muted, #666); }
+.adm-lg-b { display: grid; grid-template-columns: 1fr auto 1fr; gap: 10px; align-items: center; }
+.adm-lg-b .adm-skor-r:last-child { flex-direction: row-reverse; }
+.adm-lg-b strong { font-size: 18px; font-variant-numeric: tabular-nums; }
+.adm-lg-c { display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px; }
+.adm-lg-c .btn { padding-inline: 8px; }
+.adm-skor-k input { width: 62px; height: 44px; border: 1px solid rgba(0,0,0,.14); border-radius: 12px; background: #fff; color: inherit; text-align: center; font: 800 24px var(--font-body); -moz-appearance: textfield; appearance: textfield; }
+.adm-skor-k input::-webkit-inner-spin-button { -webkit-appearance: none; }
+/* TV: panggung liga */
+body.mod-tv .pg-lg { color: #fff; }
+body.mod-tv .pg-lg .lg { display: grid; gap: 2vh; }
+body.mod-tv .pg-lg .lg-l { margin: 0; gap: 1.4vh; }
+body.mod-tv .pg-lg .lg-m { background: rgba(255,255,255,.08); padding: 1.6vh 1.6vw 2vh; }
+body.mod-tv .pg-lg .lg-r { font-size: max(16px, 1.9vw); color: #fff; gap: 1vw; }
+body.mod-tv .pg-lg .lg-r img { width: max(28px, 3.4vw); height: max(28px, 3.4vw); }
+body.mod-tv .pg-lg .lg-s b { font-size: max(34px, 5vw); } body.mod-tv .pg-lg .lg-s { gap: 1vw; min-width: 9vw; font-size: 2vw; }
+body.mod-tv .pg-lg .lg-m:nth-last-child(n+2) .lg-s b, body.mod-tv .pg-lg .lg-m:nth-child(n+2) .lg-s b { font-size: max(28px, 3.4vw); }
+body.mod-tv .pg-lg .lg-t { font-size: max(14px, 1.35vw); }
+body.mod-tv .pg-lg .lg-t th, body.mod-tv .pg-lg .lg-t td { padding: .8vh .5vw; border-color: rgba(255,255,255,.14); }
+body.mod-tv .pg-lg .lg-t tbody th { color: #fff; }
+body.mod-tv .pg-lg .lg-t tbody th img { width: 1.8vw; height: 1.8vw; vertical-align: -.4vw; }
+body.mod-tv .pg-lg .lg-t .lg-mata { font-size: 1.7vw; }
+body.mod-tv .pg-lg :is(.lg-k, .lg-nanti, .lg-kira, .lg-n, thead th) { color: rgba(255,255,255,.72); font-size: max(12px, 1vw); }
+body.mod-tv .pg-lg .br-live { color: #FF8A98; font-size: 1em; }
+body.mod-tv .pg-lg .lg-kira { display: none; }
+body.mod-tv .tv-panggung:has(.pg-lg) .pg-tajuk { font-size: max(30px, 4vw); }
+body.mod-tv .tv-panggung:has(.pg-lg) { gap: 1.2vh; padding-block: 2vh; }
+body.mod-tv .pg-lg .lg-m { padding-block: 1vh 1.3vh; }
+body.mod-tv .pg-lg .lg-t th, body.mod-tv .pg-lg .lg-t td { padding-block: .35vh; }
+body.mod-tv .pg-lg .lg { gap: 1.2vh; }
+body.mod-tv .pg-lg .lg-s b { font-size: max(32px, 4.2vw); }
+body.mod-tv .pg-lg.pg-br { padding-block: 1.2vh; }
+/* Dua gelanggang serentak: sebelah-menyebelah supaya muat satu skrin */
+body.mod-tv .pg-lg .lg-l:has(.lg-m:nth-child(2)) { grid-template-columns: 1fr 1fr; }
+body.mod-tv .pg-lg .lg-l:has(.lg-m:nth-child(2)) .lg-r { flex-direction: column; justify-self: center; font-size: max(14px, 1.3vw); gap: .4vh; }
+body.mod-tv .pg-lg .lg-l:has(.lg-m:nth-child(2)) .lg-m { padding-inline: .6vw; }

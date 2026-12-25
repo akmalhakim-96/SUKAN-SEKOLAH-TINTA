@@ -45,7 +45,8 @@
   // Pra-acara (kalah mati: separuh akhir, tempat ketiga, akhir) — bracket di bawah
   var praAcara = [[31, 'Futsal', 'L', 'C', 'berpasukan', '07:00', 'berlangsung'], [32, 'Bola Jaring', 'P', 'C', 'berpasukan', '07:00', 'akan'],
     [33, 'Dodgeball', 'L', 'C', 'berpasukan', '08:00', 'akan'], [34, 'Dodgeball', 'P', 'C', 'berpasukan', '08:00', 'akan'],
-    [35, 'Futsal', 'L', 'D', 'berpasukan', '09:00', 'akan'], [36, 'Bola Jaring', 'P', 'D', 'berpasukan', '09:00', 'akan']];
+    [35, 'Futsal', 'L', 'D', 'berpasukan', '09:00', 'akan'], [36, 'Bola Jaring', 'P', 'D', 'berpasukan', '09:00', 'akan'],
+    [37, 'Badminton', 'P', 'C', 'berpasukan', '09:00', 'berlangsung', 'LIGA'], [38, 'Catur', 'L', 'C', 'individu', '09:00', 'akan', 'LIGA']];
   function masaKe(i) {
     if (i === 0) return '07:30';
     var min = 8 * 60 + (i - 1) * 10;
@@ -62,7 +63,7 @@
     };
   });
   praAcara.forEach(function (p) {
-    acara.push({ no: p[0], nama: p[1], jantina: p[2], kategori: p[3], jenis: p[4], masa: p[5], sesi: 'Pra-acara', tarikh: '13/3/2027', tarikhISO: '2027-03-13', kuota: 6, status: p[6], keputusan: null });
+    acara.push({ no: p[0], nama: p[1], jantina: p[2], kategori: p[3], jenis: p[4], masa: p[5], sesi: 'Pra-acara', tarikh: '13/3/2027', tarikhISO: '2027-03-13', kuota: 6, status: p[6], catatan: p[7] || '', keputusan: null });
   });
   function cariAcara(no) { for (var i = 0; i < acara.length; i++) if (acara[i].no === no) return acara[i]; return null; }
 
@@ -184,6 +185,8 @@
       32: { SF1: { a: 'HIJAU', b: 'BIRU', skorA: '', skorB: '', status: 'akan', pemenang: '', catatan: '' },
             SF2: { a: 'MERAH', b: 'KUNING', skorA: '', skorB: '', status: 'akan', pemenang: '', catatan: '' } }
     },
+    // Liga contoh (mentah, seperti tab LIGA)
+    liga: { 37: { G1: { skorA: 21, skorB: 15, status: 'tamat' }, G2: { skorA: 18, skorB: 21, status: 'tamat' }, G3: { skorA: 12, skorB: 9, status: 'live' } } },
     murid: murid,
     kodGuru: { 'DEMO-BIRU': 'BIRU', 'DEMO-KUNING': 'KUNING', 'DEMO-MERAH': 'MERAH', 'DEMO-HIJAU': 'HIJAU' }
   };

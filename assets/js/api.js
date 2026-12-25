@@ -28,7 +28,7 @@
 
   function simpan() {
     try {
-      var s = { tetapanMata: DEMO.tetapanMata, acara: {}, bracket: DEMO.bracket,
+      var s = { tetapanMata: DEMO.tetapanMata, acara: {}, bracket: DEMO.bracket, liga: DEMO.liga,
         infoGuru: { tutupDaftar: DEMO.info.tutupDaftar || null, masaKumpul: DEMO.info.masaKumpul || null, pakaian: DEMO.info.pakaian } };
       DEMO.acara.forEach(function (a) {
         s.acara[a.no] = { status: a.status, keputusan: a.keputusan, status_keputusan: a.status_keputusan, dikunci: !!a.dikunci, dihantar: a.dihantar || null, mulaPada: a.mulaPada || null };
@@ -43,6 +43,7 @@
       if (!s) return;
       if (s.tetapanMata) DEMO.tetapanMata = s.tetapanMata;
       if (s.bracket) DEMO.bracket = s.bracket;
+      if (s.liga) DEMO.liga = s.liga;
       if (s.infoGuru) { DEMO.info.tutupDaftar = s.infoGuru.tutupDaftar; DEMO.info.masaKumpul = s.infoGuru.masaKumpul; if (s.infoGuru.pakaian) DEMO.info.pakaian = s.infoGuru.pakaian; }
       DEMO.acara.forEach(function (a) {
         var o = s.acara && s.acara[a.no];
@@ -150,6 +151,39 @@
       live: KOD_BR.some(function (k) { return br[k].status === 'live'; }) };
   }
 
+  // ---- Liga (sama seperti susunLiga_ dalam Kod.gs) ----
+  var SUSUNAN_LIGA = [['BIRU', 'KUNING'], ['MERAH', 'HIJAU'], ['BIRU', 'MERAH'], ['KUNING', 'HIJAU'], ['BIRU', 'HIJAU'], ['KUNING', 'MERAH']];
+  function sistemLiga(a) { return /CATUR/i.test(a.nama) ? 'catur' : (/BADMINTON/i.test(a.nama) ? 'mata' : 'gol'); }
+  function susunLiga(mentah, sistem) {
+    var m = mentah || {}, perlawanan = SUSUNAN_LIGA.map(function (p, i) {
+      var x = m['G' + (i + 1)] || {};
+      return { kod: 'G' + (i + 1), a: p[0], b: p[1], skorA: x.skorA == null ? '' : x.skorA, skorB: x.skorB == null ? '' : x.skorB, status: x.status || 'akan' };
+    });
+    var tamat = perlawanan.filter(function (x) { return x.status === 'tamat'; }), kumpul = {}, sesama = {}, putus = m.SERI || [], seri = [];
+    function kira(rumah) {
+      var o = {};
+      rumah.forEach(function (r) { o[r] = { rumah: r, main: 0, menang: 0, seri: 0, kalah: 0, dapat: 0, lepas: 0, mata: 0 }; });
+      tamat.forEach(function (x) {
+        if (!o[x.a] || !o[x.b]) return;
+        [[x.a, x.skorA, x.skorB], [x.b, x.skorB, x.skorA]].forEach(function (y) {
+          var q = o[y[0]], h = y[1] > y[2] ? 'menang' : (y[1] < y[2] ? 'kalah' : 'seri');
+          q.main++; q[h]++; q.dapat += y[1]; q.lepas += y[2];
+          q.mata += sistem === 'catur' ? y[1] : { menang: 3, seri: 1, kalah: 0 }[h];
+        });
+      });
+      return o;
+    }
+    var s = kira(RUMAH), bz = function (r) { return s[r].dapat - s[r].lepas; };
+    RUMAH.forEach(function (r) { var k = [s[r].mata, bz(r), s[r].dapat].join('|'); (kumpul[k] = kumpul[k] || []).push(r); });
+    Object.keys(kumpul).forEach(function (k) { var o = kira(kumpul[k]); kumpul[k].forEach(function (r) { sesama[r] = o[r].mata; }); });
+    function beza(x, y) { return s[y].mata - s[x].mata || bz(y) - bz(x) || s[y].dapat - s[x].dapat || sesama[y] - sesama[x]; }
+    var susun = RUMAH.slice().sort(function (x, y) { return beza(x, y) || putus.indexOf(x) - putus.indexOf(y) || RUMAH.indexOf(x) - RUMAH.indexOf(y); }), habis = tamat.length === 6;
+    if (habis && putus.length !== 4) susun.forEach(function (r, i) {
+      if (i && beza(susun[i - 1], r) === 0) { var k = seri[seri.length - 1]; if (k && k.indexOf(susun[i - 1]) >= 0) k.push(r); else seri.push([susun[i - 1], r]); }
+    });
+    return { sistem: sistem, perlawanan: perlawanan, jadual: susun.map(function (r) { return s[r]; }), live: perlawanan.some(function (x) { return x.status === 'live'; }), kedudukan: habis && !seri.length ? susun : null, seri: seri };
+  }
+
   // Data penuh (admin): semua keputusan termasuk SEMENTARA & ditolak
   function dataPenuh() {
     pulih();
@@ -157,6 +191,7 @@
     DEMO.acara.forEach(function (a) { if (a.status === 'berlangsung' && !a.mulaPada) a.mulaPada = new Date(Date.now() - 240000).toISOString(); });
     var acara = salin(DEMO.acara);
     acara.forEach(function (a) { if (DEMO.bracket && DEMO.bracket[a.no]) a.bracket = susunBracket(DEMO.bracket[a.no]); });
+    acara.forEach(function (a) { if (window.Sukan.liga(a)) a.liga = susunLiga((DEMO.liga || {})[a.no], sistemLiga(a)); });
     var rekod = tandaRekod(acara);   // sebelum kiraSemua: bonus pecah rekod
     var m = kiraSemua(acara, DEMO.tetapanMata);
     return {
@@ -260,6 +295,26 @@
       return demo.keputusan(kod, a.no, hantar.kedudukan.map(function (r, i) {
         return { kedudukan: i + 1, rumah: r, catatan: i < 2 ? 'Akhir ' + skor('AKHIR') : 'T3 ' + skor('T3') };
       }), ada ? o.godMaster : '').then(function (r) { return { ok: true, keputusanDihantar: true, mesej: 'Bracket tamat. ' + r.mesej }; });
+    },
+    liga: function (kod, o) {
+      if (!semakAdmin(kod)) return gagal('Kod admin tidak sah.');
+      var a = cariDemo(o.no); if (!a) return gagal('Acara tiada.');
+      var sistem = sistemLiga(a), ada = a.keputusan && a.keputusan.length && !a.dikunci;
+      if (ada && !semakGod(o.godMaster)) return gagal(String(o.godMaster || '').trim() ? 'Password God Master salah.' : 'Perlu password God Master.');
+      DEMO.liga = DEMO.liga || {};
+      var m = DEMO.liga[a.no] = DEMO.liga[a.no] || {};
+      if (o.tindakan === 'seri') m.SERI = o.susunan;
+      else {
+        if (o.status === 'tamat' && sistem === 'mata' && o.skorA === o.skorB) return gagal('Badminton tiada seri. Semak skor sebelum tamat.');
+        var kosong = o.status === 'akan' || (sistem === 'catur' && o.status !== 'tamat');
+        m[o.perlawanan] = { skorA: kosong ? '' : Number(o.skorA), skorB: kosong ? '' : Number(o.skorB), status: o.status }; delete m.SERI;
+        if (o.status === 'live' && (a.status === 'akan' || a.status === 'bersedia')) { a.status = 'berlangsung'; a.mulaPada = new Date().toISOString(); }
+      }
+      simpan();
+      var l = susunLiga(m, sistem), lama = ada ? a.keputusan.map(function (k) { return k.rumah; }).join(',') : '';
+      if (!l.kedudukan || l.kedudukan.join(',') === lama) return Promise.resolve({ ok: true, mesej: 'Disimpan.' });
+      return demo.keputusan(kod, a.no, l.jadual.map(function (q, i) { return { kedudukan: i + 1, rumah: q.rumah, nama: '', catatan: window.Sukan.skorLiga(q.mata) + ' mata liga' }; }), ada ? o.godMaster : '')
+        .then(function (r) { return { ok: true, keputusanDihantar: true, mesej: 'Liga tamat. ' + r.mesej }; });
     },
     buangGambar: function (kod, id) {
       if (!semakAdmin(kod)) return gagal('Kod admin tidak sah.');
@@ -516,6 +571,7 @@
     cari: function (q) { return get({ action: 'cari', q: q }); },
     galeri: function () { return get({ action: 'galeri' }); },
     kongsiGambar: function (o) { return post({ action: 'kongsiGambar', gambar: o.gambar, nama: o.nama || '', tajuk: o.tajuk || '', peranti: peranti() }); },
+    liga: function (kod, o) { return post(Object.assign({ action: 'liga', kod: kod }, o)); },
     bracket: function (kod, o) { return post(Object.assign({ action: 'bracket', kod: kod }, o)); },
     tv: function () { return get({ action: 'tv', t: Date.now() }); },
     undian: function (kod, kodUndian, o) { return post(Object.assign({ action: 'undian', kod: kod, kodUndian: kodUndian }, o)); },
