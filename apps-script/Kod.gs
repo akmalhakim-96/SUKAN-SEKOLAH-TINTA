@@ -1014,7 +1014,7 @@ function dataPenuh_() {
   senarai.forEach(o => { if (br[o.no]) o.bracket = br[o.no]; });
   try {
     const lg = bacaLigaMentah_();
-    senarai.forEach(o => { if (acaraLiga_(o)) o.liga = susunLiga_(lg[o.no], sistemLiga_(o)); });
+    senarai.forEach(o => { if (acaraLiga_(o)) o.liga = susunLiga_(lg[o.no], sistemLiga_(o), pasanganLiga_(o)); });
   } catch (e) { console.error('Liga: ' + e.message); }
   try { tampalPg_(senarai, k => props[k]); } catch (e) { console.error('Pengadil: ' + e.message); }
   const info = info_();
@@ -1395,9 +1395,9 @@ function bacaLigaMentah_() {
  * Perlawanan + jadual kedudukan satu liga. Susunan: mata liga → beza skor → jumlah skor (Badminton: beza set → beza mata) → keputusan sesama rumah yang seri →
  * keputusan Penyelaras (SERI). kedudukan = null selagi belum tamat; seri = kumpulan rumah yang perlu diputuskan.
  */
-function susunLiga_(mentah, sistem) {
+function susunLiga_(mentah, sistem, pasangan) {
   const m = mentah || {};
-  const perlawanan = SUSUNAN_LIGA.map((p, i) => {
+  const perlawanan = (pasangan || SUSUNAN_LIGA).map((p, i) => {
     const x = m['G' + (i + 1)] || {};
     const o = { kod: 'G' + (i + 1), a: p[0], b: p[1], skorA: x.skorA == null ? '' : x.skorA, skorB: x.skorB == null ? '' : x.skorB, status: x.status || 'akan' };
     if (sistem === 'set' && o.status !== 'akan') { o.set = bacaSet_(x.catatan); const n = kiraSet_(o.set); o.skorA = n[0]; o.skorB = n[1]; }
@@ -1467,7 +1467,7 @@ function liga_(b) {
   const lock = kunciKeputusan_();
   if (!lock.tryLock(20000)) throw ralat_('Sistem sibuk. Cuba lagi.');
   try {
-    const sh = tabLiga_(), lama = bacaLigaMentah_()[no] || {}, kini = susunLiga_(lama, sistem);
+    const sh = tabLiga_(), lama = bacaLigaMentah_()[no] || {}, kini = susunLiga_(lama, sistem, pasanganLiga_(a));
     if (tindakan === 'skor') {
       const k = bersih_(b.perlawanan), m = kini.perlawanan.filter(x => x.kod === k)[0];
       if (!m) throw ralat_('Perlawanan tidak sah.');
@@ -1499,7 +1499,7 @@ function liga_(b) {
       tulisBaris_(sh, no, 'SERI', { skorA: '', skorB: '', catatan: p.join(','), baris: lama.SERI && lama.SERI.baris });
       log_('ADMIN (web)', 'Putuskan seri liga', 'Acara ' + no + ': ' + p.join(', '));
     } else throw ralat_('Tindakan tidak dikenali.');
-    akhir = susunLiga_(bacaLigaMentah_()[no], sistem);
+    akhir = susunLiga_(bacaLigaMentah_()[no], sistem, pasanganLiga_(a));
     buangCache_();
   } finally {
     lock.releaseLock();
@@ -1535,7 +1535,38 @@ function formatPengadil_(a) {
   f.liga = acaraLiga_(a);
   return f;
 }
-/** Masa & gelanggang setiap perlawanan ikut Atur Cara Pra-Sukan 2027 (minit selepas masa mula acara dalam SENARAI ACARA). */
+// ---------- Jadual perlawanan (tab JADUAL PERLAWANAN, Sheet Admin) ----------
+// Satu baris setiap perlawanan: NO ACARA | ACARA | PERLAWANAN (G1–G6 / SF1, SF2, T3, AKHIR) | MASA | TEMPAT | RUMAH A | RUMAH B | CATATAN.
+// MASA dan TEMPAT mengatasi nilai lalai di bawah. RUMAH A/B (liga sahaja) menetapkan pasangan G1–G6; jika tidak lengkap, SUSUNAN_LIGA dipakai.
+// Ubah Atur Cara → ubah tab ini sahaja, web ikut. Jangan tukar pasangan selepas liga acara itu bermula (skor disimpan ikut G1–G6).
+const TAB_JADUAL = 'JADUAL PERLAWANAN';
+let _jadual = null;
+/** { no: { kod: { masa: 'HH:MM', tempat, a, b } } }. Tiada tab = {}. */
+function bacaJadual_() {
+  if (_jadual) return _jadual;
+  const out = {};
+  try {
+    const sh = admin_().getSheetByName(TAB_JADUAL);
+    if (sh && sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, 7).getDisplayValues().forEach(r => {
+      const no = Number(r[0]), kod = bersih_(r[2]);
+      if (!String(r[0]).trim() || isNaN(no) || !/^(G[1-6]|SF1|SF2|T3|AKHIR)$/.test(kod)) return;
+      (out[no] = out[no] || {})[kod] = { masa: masaDari_(r[3]), tempat: String(r[4]).trim(), a: bersih_(r[5]), b: bersih_(r[6]) };
+    });
+  } catch (e) { console.error('Jadual perlawanan: ' + e.message); }
+  return (_jadual = out);
+}
+/** Pasangan G1–G6 satu liga: daripada JADUAL PERLAWANAN jika lengkap (6 pasangan berbeza, setiap rumah lawan semua), jika tidak SUSUNAN_LIGA. */
+function pasanganLiga_(a) {
+  const j = bacaJadual_()[a.no] || {}, ada = {};
+  const p = SUSUNAN_LIGA.map((x, i) => { const s = j['G' + (i + 1)]; return s && s.a && s.b ? [s.a, s.b] : null; });
+  const sah = p.every(x => {
+    if (!x || RUMAH.indexOf(x[0]) < 0 || RUMAH.indexOf(x[1]) < 0 || x[0] === x[1]) return false;
+    const k = x.slice().sort().join();
+    return ada[k] ? false : (ada[k] = true);
+  });
+  return sah ? p : SUSUNAN_LIGA;
+}
+/** Masa & gelanggang lalai setiap perlawanan ikut Atur Cara Pra-Sukan 2027 (minit selepas masa mula acara dalam SENARAI ACARA). Tab JADUAL PERLAWANAN mengatasi. */
 const SLOT_DODGEBALL = {
   PB: { SF1: [0, 1], SF2: [0, 2], T3: [24, 3], AKHIR: [48, 1] }, LB: { SF1: [0, 3], SF2: [12, 1], T3: [36, 1], AKHIR: [48, 2] },
   PC: { SF1: [12, 2], SF2: [12, 3], T3: [36, 2], AKHIR: [48, 3] }, LC: { SF1: [24, 1], SF2: [24, 2], T3: [36, 3], AKHIR: [60, 1] }
@@ -1553,8 +1584,8 @@ function slotPerlawanan_(a, kod) {
     s = /DODGEBALL/.test(n) ? d && [d[0], 'Dodgeball Court ' + d[1]] : /PING ?PONG/.test(n) ? p && [p[0], 'Ping Pong Meja ' + p[1]]
       : /FIFA/.test(n) ? [15 * i, 'FIFA Stesen ' + a.kategori] : /BOLA TAMPAR/.test(n) ? [18 * i, 'Gelanggang Bola Tampar'] : null;
   }
-  const j = /^(\d+):(\d+)$/.exec(a.masa || ''), m = j && Number(j[1]) * 60 + Number(j[2]) + (s ? s[0] : 0);
-  return { masa: j ? dua_(Math.floor(m / 60)) + ':' + dua_(m % 60) : '', tempat: s ? s[1] : (a.tempat || '') };
+  const j = /^(\d+):(\d+)$/.exec(a.masa || ''), m = j && Number(j[1]) * 60 + Number(j[2]) + (s ? s[0] : 0), x = (bacaJadual_()[a.no] || {})[kod] || {};
+  return { masa: x.masa || (j ? dua_(Math.floor(m / 60)) + ':' + dua_(m % 60) : ''), tempat: x.tempat || (s ? s[1] : (a.tempat || '')) };
 }
 
 // ---------- Kiraan skor (sama seperti assets/js/pengadil.js) ----------
@@ -1678,7 +1709,7 @@ function keadaanPg_(a, kod) {
   const liga = acaraLiga_(a), mentah = (liga ? bacaLigaMentah_() : bacaBracketMentah_())[a.no] || {};
   if (perlawananPg_(a).indexOf(kod) < 0) throw ralat_('Perlawanan tidak sah.');
   if (!liga && !mentah.SF1) throw ralat_('Undian acara ini belum dibuat.');
-  const susun = liga ? susunLiga_(mentah, sistemLiga_(a)) : susunBracket_(JSON.parse(JSON.stringify(mentah)));
+  const susun = liga ? susunLiga_(mentah, sistemLiga_(a), pasanganLiga_(a)) : susunBracket_(JSON.parse(JSON.stringify(mentah)));
   const m = susun.perlawanan.filter(x => x.kod === kod)[0];
   if (!m.a || !m.b) throw ralat_('Menunggu keputusan separuh akhir.');
   m.baris = mentah[kod] && mentah[kod].baris;
@@ -1808,7 +1839,7 @@ const NAMA_G = kod => NAMA_PERLAWANAN[kod] || 'Perlawanan ' + kod.slice(1);
 /** Kedudukan acara jika semua perlawanan sudah tamat. */
 function susunPg_(a) {
   const liga = acaraLiga_(a), m = (liga ? bacaLigaMentah_() : bacaBracketMentah_())[a.no] || {};
-  const s = liga ? susunLiga_(m, sistemLiga_(a)) : susunBracket_(m);
+  const s = liga ? susunLiga_(m, sistemLiga_(a), pasanganLiga_(a)) : susunBracket_(m);
   return { liga: liga, s: s, habis: s.perlawanan.every(x => x.status === 'tamat'), kedudukan: s.kedudukan };
 }
 /** Baris keputusan Tempat 1–4 daripada liga / bracket yang sudah tamat. */
@@ -3116,8 +3147,8 @@ function resetUjian() {
 const GITHUB_REPO = 'akmalhakim-96/SUKAN-SEKOLAH-TINTA';
 const GITHUB_CABANG = 'claude/new-session-n5uesf';
 // WAJIB dinaikkan setiap kali fail ini diubah (tahun bulan hari + dua digit): kod dipasang sendiri hanya jika nombor ini lebih besar.
-const KOD_VERSI = 2026122601;
-const KOD_NOTA = 'Ruang pengadil: skor LIVE, tandatangan, Telegram setiap perlawanan';
+const KOD_VERSI = 2026122602;
+const KOD_NOTA = 'Jadual perlawanan (masa, court, pasangan) dibaca dari tab JADUAL PERLAWANAN';
 // Kod asas paling lama yang boleh menjalankan fail ini. Naikkan kepada KOD_VERSI HANYA jika Sir mesti menampal semula:
 // kebenaran Google (oauthScopes) baharu, atau trigger / menu / pintu masuk baharu.
 const KOD_ASAS_MIN = 2026122504;

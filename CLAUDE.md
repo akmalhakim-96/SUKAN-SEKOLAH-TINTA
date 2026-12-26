@@ -61,7 +61,7 @@ token Telegram. Semua dalam Apps Script Script Properties. Data contoh mesti nam
   dilihat/ditukar di web admin › Pengadil). Ramai boleh masuk; yang tekan Mula sahaja boleh ubah skor perlawanan itu, lain lihat sahaja; admin boleh "Lepaskan scoring".
   Mula → LIVE di semua web → + / − → semua set / separuh masa tamat → tandatangan (terkunci sebelum itu) → TERUS ke Telegram SETIAP perlawanan (jangan kumpul 6).
   Sir Lulus/Gagal setiap perlawanan (auto lulus ikut AUTO RASMI); Gagal → pulang kepada pengadil. Semua perlawanan acara lulus → keputusan 1–4 terus RASMI tanpa mesej kelulusan kedua.
-  Kiraan ikut sukan: formatPengadil_ (Kod.gs) dan S.pg* (common.js) / pengadil.js mesti sama. Masa & gelanggang: slotPerlawanan_ ikut Atur Cara; ubah Atur Cara → ubah di situ.
+  Kiraan ikut sukan: formatPengadil_ (Kod.gs) dan S.pg* (common.js) / pengadil.js mesti sama. Masa, gelanggang & pasangan liga: dibaca dari tab JADUAL PERLAWANAN dalam Sheet Admin (NO ACARA, ACARA, PERLAWANAN G1–G6/SF1/SF2/T3/AKHIR, MASA, TEMPAT, RUMAH A, RUMAH B, CATATAN); ubah Atur Cara → ubah tab itu, bukan kod. slotPerlawanan_ / SUSUNAN_LIGA hanya lalai jika tab kosong. Jangan ubah pasangan selepas liga bermula.
   Dodgeball ikut Atur Cara: terbaik 3 pusingan, skor = pemain yang tinggal (mula 6). Skor semasa dalam Script Properties PG_<no>_<perlawanan>; rekod tandatangan dalam tab PENGADIL.
   Tab Keputusan dan Bracket & liga admin kekal; perlawanan yang dipegang pengadil tidak boleh diubah di situ. Nama pengadil tidak dihantar ke web awam.
 - Status acara "bersedia": admin tekan Sedia → kad kuning "Sila bersedia" di semua paparan.
