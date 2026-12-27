@@ -910,11 +910,11 @@ function doGet(e) {
   const baharu = pintu_('doGet'); if (baharu) return baharu(e);
   const p = (e && e.parameter) || {};
   try {
-    if (p.action === 'awam') return json_(awamJSON_());
-    if (p.action === 'cari') return json_(cari_(p.q));
+    if (p.action === 'awam') return json_(awamWeb_(p));
+    if (p.action === 'cari') { if (!bolehPenuh_(p.pas)) throw ralat_('Laman belum dibuka.'); return json_(cari_(p.q)); }
     if (p.action === 'notis') return json_(notis_(p.e));
     if (p.action === 'galeri') return json_(galeri_());
-    if (p.action === 'tv') return json_(tvJSON_());
+    if (p.action === 'tv') return json_(bolehPenuh_(p.pas) ? tvJSON_() : { ok: false, tutup: true });
     if (p.action === 'sijil') return json_(sijilAwam_(p.s));
     return json_({ ok: true, nama: 'Hari Sukan 2027 · Sekolah Tinta' });
   } catch (err) {
@@ -929,6 +929,9 @@ function doPost(e) {
   try {
     switch (b.action) {
       case 'guru': return json_(guru_(b));
+      case 'ucap': return json_(ucap_(b));
+      case 'masukAwam': semakAdmin_(b); return json_({ ok: true, pas: pasAwam_() });
+      case 'tirai': semakAdmin_(b); return json_(tiraiAdmin_(b));
       case 'langgan': return json_(langgan_(b));
       case 'hentiLanggan': return json_(hentiLanggan_(b));
       case 'ujiAmaran': return json_(ujiAmaran_(b));
@@ -1069,6 +1072,120 @@ function awamJSON_() {
   const s = JSON.stringify(d);
   try { cache.put('awam', s, 30); } catch (e) { console.warn('Cache awam: ' + e); }
   return s;
+}
+
+// =====================================================================
+// HALAMAN "COMING SOON" (permintaan Sir Akmal, 27 Dis 2026): web ibu bapa ditutup sehingga Sir membukanya di
+// web admin › Coming soon. Semasa ditutup, jadual / carian / undian TIDAK dihantar kepada sesiapa tanpa pas.
+// =====================================================================
+/** Tetapan (Script Properties TIRAI): { buka, tajuk, sub, ayat, tarikh, muzik, ucapan, tapis }. Kosong = ditutup dengan teks lalai. */
+function tirai_() { try { return JSON.parse(prop_('TIRAI') || '{}') || {}; } catch (e) { return {}; } }
+/** Pas baca sahaja (rawak): diberi kepada telefon yang sudah memasukkan kod admin atau password rumah. */
+function pasAwam_() {
+  let p = prop_('PAS_AWAM');
+  if (!p) { p = Utilities.getUuid().replace(/-/g, ''); setProp_('PAS_AWAM', p); }
+  return p;
+}
+function bolehPenuh_(pas) { return tirai_().buka === true || (!!pas && String(pas) === prop_('PAS_AWAM')); }
+function laman_(t) {
+  return { tajuk: t.tajuk || '', sub: t.sub || '', ayat: t.ayat || '', muzik: t.muzik || '', ucapan: t.ucapan !== false };
+}
+function awamWeb_(p) {
+  const t = tirai_(), contoh = p.tirai === '1';
+  if (!contoh && bolehPenuh_(p.pas)) return awamJSON_().replace(/^\{/, '{"tutup":' + (t.buka !== true) + ',"penuh":true,');
+  const cache = CacheService.getScriptCache();
+  let tarikh = t.tarikh || cache.get('tiraiTarikh');
+  if (!tarikh) { tarikh = info_().tarikhISO || ''; cache.put('tiraiTarikh', tarikh || '-', 300); }
+  // Bentuk data dikekalkan (acara kosong) supaya web versi lama tidak rosak
+  return { tutup: true, kodVersi: KOD_VERSI, info: { tarikhISO: tarikh === '-' ? null : tarikh }, acara: [], amaran: null,
+    rumah: RUMAH.map((r, i) => ({ id: r, mata: 0, kedudukan: i + 1 })), laman: laman_(t), ucapan: t.ucapan === false ? [] : ucapan_() };
+}
+
+/** Ucapan pelawat: senarai terkini sahaja (Script Properties UCAPAN, had 9 KB). */
+const HAD_UCAPAN = 40, HURUF_UCAPAN = 40;
+function ucapan_() {
+  const cache = CacheService.getScriptCache(), c = cache.get('ucapan');
+  const s = c || prop_('UCAPAN') || '[]';
+  if (!c) cache.put('ucapan', s, 600);
+  try { return JSON.parse(s); } catch (e) { return []; }
+}
+function simpanUcapan_(l) {
+  l = l.slice(-HAD_UCAPAN);
+  while (l.length && Utilities.newBlob(JSON.stringify(l)).getBytes().length > 8500) l.shift();
+  setProp_('UCAPAN', JSON.stringify(l));
+  CacheService.getScriptCache().put('ucapan', JSON.stringify(l), 600);
+  return l;
+}
+// Kata kesat BM / English. PENUH = padan satu perkataan; MANA = padan di mana-mana walaupun huruf dijarak atau diganti nombor.
+const KESAT_PENUH = ['babi', 'anjing', 'sial', 'sialan', 'bodo', 'bodoh', 'bangang', 'bengap', 'bahlul', 'celaka', 'haram', 'tahi', 'taik', 'barua', 'jubo', 'jubur', 'burit', 'konek', 'kote', 'tetek', 'pantat', 'keling', 'gampang',
+  'lancau', 'cibai', 'setan', 'syaitan', 'iblis', 'mati', 'bunuh', 'sex', 'seks', 'ass', 'arse', 'cock', 'dick', 'cunt', 'crap', 'damn', 'hell', 'gay', 'fag', 'slut', 'kill', 'die', 'stupid', 'idiot', 'dumb', 'loser', 'hodoh', 'gemuk', 'wtf', 'stfu', 'kms', 'kys', 'rape', 'tits', 'boob', 'boobs', 'anal', 'cum', 'nude', 'hitler', 'nazi', 'puki', 'pukimak', 'pundek', 'lahanat'];
+const KESAT_MANA = ['bodoh', 'pukimak', 'kimak', 'butoh', 'lancau', 'cibai', 'bangsat', 'jahanam', 'pelacur', 'fuck', 'fuk', 'shit', 'bitch', 'bastard', 'asshole', 'nigger', 'nigga', 'porn', 'penis', 'vagina', 'whore', 'motherf', 'bodohbabi', 'pantatmak', 'kepalabapak'];
+function rataKata_(s) {
+  const g = { '0': 'o', '1': 'i', '3': 'e', '4': 'a', '5': 's', '7': 't', '8': 'b', '@': 'a', '$': 's', '!': 'i' };
+  return String(s).normalize('NFKD').toLowerCase().replace(/[0134578@$!]/g, c => g[c]).replace(/[\u0300-\u036f]/g, '');
+}
+function kesat_(teks, tambahan) {
+  const r = rataKata_(teks), senarai = KESAT_PENUH.concat(String(tambahan || '').split(/[,\n]/).map(x => rataKata_(x).trim()).filter(x => x.length > 1));
+  const kata = r.split(/[^a-z\u0600-\u06ff]+/).filter(String);
+  // Huruf dijarakkan satu-satu: "b a b i" → "babi"
+  (r.match(/(?:^|[^a-z])(?:[a-z][^a-z]+){2,}[a-z](?![a-z])/g) || []).forEach(x => kata.push(x.replace(/[^a-z]/g, '')));
+  // Huruf diulang: "babiii", "booodoh". Setiap perkataan diperiksa sendiri supaya "push it" tidak tersangkut.
+  return kata.some(k => {
+    const b = [k, k.replace(/(.)\1{2,}/g, '$1'), k.replace(/(.)\1{2,}/g, '$1$1'), k.replace(/(.)\1+/g, '$1')];
+    return b.some(x => senarai.indexOf(x) >= 0 || KESAT_MANA.some(m => x.indexOf(m) >= 0));
+  });
+}
+function ucap_(b) {
+  const t = tirai_();
+  if (t.buka === true || t.ucapan === false) throw ralat_('Ruang ucapan ditutup.');
+  const teks = Array.from(String(b.teks || '').replace(/[\u0000-\u001f\u007f<>\u200b-\u200f\u202a-\u202e\u2060-\u2069]/g, ' ').replace(/\s+/g, ' ').trim()).slice(0, HURUF_UCAPAN).join('');
+  if (!teks) throw ralat_('Taip ucapan dahulu.');
+  if (/https?:|www\.|\.(com|my|net|org|me|link)\b|@\w/i.test(teks) || teks.replace(/\D/g, '').length > 5) throw ralat_('Pautan dan nombor telefon tidak dibenarkan.');
+  if (kesat_(teks, t.tapis)) throw ralat_('Mari guna ayat yang baik dan bersemangat.');
+  // Had: 1 setiap 4 saat dan 15 setiap 10 minit bagi satu telefon; 60 seminit untuk semua
+  const cache = CacheService.getScriptCache(), al = String(b.alat || '-').replace(/[^\w-]/g, '').slice(0, 40), minit = Math.floor(Date.now() / 60000);
+  const kt = 'uc1_' + al, kh = 'ucn_' + al, ks = 'ucs_' + minit;
+  if (cache.get(kt)) throw ralat_('Tunggu sebentar sebelum hantar lagi.');
+  const n = Number(cache.get(kh)) || 0, m = Number(cache.get(ks)) || 0;
+  if (n >= 15 || m >= 60) throw ralat_('Terlalu banyak ucapan. Cuba lagi sebentar.');
+  cache.put(kt, '1', 4); cache.put(kh, String(n + 1), 600); cache.put(ks, String(m + 1), 120);
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(8000)) throw ralat_('Sistem sibuk. Cuba lagi.');
+  try {
+    const u = { id: Utilities.getUuid().slice(0, 8), t: Date.now(), s: teks };
+    simpanUcapan_(ucapan_().concat([u]));
+    return { ok: true, ucapan: u };
+  } finally { lock.releaseLock(); }
+}
+
+/** Web admin › Coming soon (kod admin): baca / simpan tetapan, buka atau tutup web, padam ucapan. */
+function tiraiAdmin_(b) {
+  const tindakan = String(b.tindakan || 'baca');
+  let mesej = '';
+  if (tindakan !== 'baca') {
+    const lock = LockService.getScriptLock();
+    if (!lock.tryLock(8000)) throw ralat_('Sistem sibuk. Cuba lagi.');
+    try {
+      const t = tirai_(), x = b.tetapan || {}, teks = (v, n) => String(v == null ? '' : v).replace(/[<>]/g, '').trim().slice(0, n);
+      if (tindakan === 'simpan') {
+        const tarikh = teks(x.tarikh, 10), muzik = teks(x.muzik, 400);
+        if (tarikh && !/^\d{4}-\d{2}-\d{2}$/.test(tarikh)) throw ralat_('Tarikh tidak sah.');
+        if (muzik && !/^https:\/\/\S+$/i.test(muzik)) throw ralat_('Pautan muzik mesti bermula dengan https://');
+        Object.assign(t, { tajuk: teks(x.tajuk, 40), sub: teks(x.sub, 40), ayat: teks(x.ayat, 80), tarikh: tarikh, muzik: muzik, ucapan: x.ucapan !== false, tapis: teks(x.tapis, 600) });
+        mesej = 'Halaman coming soon disimpan.';
+      } else if (tindakan === 'web') {
+        t.buka = b.buka === true;
+        mesej = t.buka ? 'Web kini DIBUKA kepada awam.' : 'Web kini DITUTUP. Orang awam nampak halaman coming soon.';
+      } else if (tindakan === 'padamUcapan') { simpanUcapan_(ucapan_().filter(u => u.id !== b.id)); mesej = 'Ucapan dipadam.'; }
+      else if (tindakan === 'kosongUcapan') { simpanUcapan_([]); mesej = 'Semua ucapan dipadam.'; }
+      else throw ralat_('Tindakan tidak dikenali.');
+      if (tindakan === 'simpan' || tindakan === 'web') setProp_('TIRAI', JSON.stringify(t));
+      CacheService.getScriptCache().remove('tiraiTarikh');
+    } finally { lock.releaseLock(); }
+    log_('ADMIN (web)', 'Coming soon', mesej);
+  }
+  const k = tirai_();
+  return { ok: true, mesej: mesej, pas: pasAwam_(), tetapan: Object.assign(laman_(k), { buka: k.buka === true, tarikh: k.tarikh || '', tapis: k.tapis || '' }), tarikhInfo: info_().tarikhISO || '', ucapan: ucapan_() };
 }
 
 // =====================================================================
@@ -2419,7 +2536,7 @@ function guru_(b) {
     .map(m => ({ nama: m.nama, kelas: m.kelas, kategori: m.kategori, jantina: m.jantina, acara: idx[m.key] || [] }))
     .sort((a, b) => a.nama.localeCompare(b.nama));
   const semak = bacaPeserta_().filter(p => p.rumah === r && !SAH.test(p.status)).length;
-  return { rumah: r, ahli: ahli, semak: semak, sheetUrl: 'https://docs.google.com/spreadsheets/d/' + prop_('SHEET_' + r) + '/edit' };
+  return { rumah: r, pas: pasAwam_(), ahli: ahli, semak: semak, sheetUrl: 'https://docs.google.com/spreadsheets/d/' + prop_('SHEET_' + r) + '/edit' };
 }
 
 /** Admin: semua murid + data penuh (termasuk keputusan SEMENTARA dan DITOLAK). */
@@ -2427,7 +2544,8 @@ function adminMurid_() {
   const M = master_(), idx = indeksPeserta_();
   return {
     murid: M.murid.filter(m => m.rumah).map(m => ({ nama: m.nama, kelas: m.kelas, kategori: m.kategori, jantina: m.jantina, rumah: m.rumah, acara: idx[m.key] || [] })),
-    data: dataPenuh_()
+    data: dataPenuh_(),
+    pas: pasAwam_()
   };
 }
 
@@ -3175,8 +3293,8 @@ function resetUjian() {
 const GITHUB_REPO = 'akmalhakim-96/SUKAN-SEKOLAH-TINTA';
 const GITHUB_CABANG = 'claude/new-session-n5uesf';
 // WAJIB dinaikkan setiap kali fail ini diubah (tahun bulan hari + dua digit): kod dipasang sendiri hanya jika nombor ini lebih besar.
-const KOD_VERSI = 2026122704;
-const KOD_NOTA = 'PANDUAN Sheet rumah papar tarikh tutup pendaftaran setiap peringkat';
+const KOD_VERSI = 2026122705;
+const KOD_NOTA = 'Halaman coming soon: web ibu bapa ditutup sehingga dibuka di web admin';
 // Kod asas paling lama yang boleh menjalankan fail ini. Naikkan kepada KOD_VERSI HANYA jika Sir mesti menampal semula:
 // kebenaran Google (oauthScopes) baharu, atau trigger / menu / pintu masuk baharu.
 const KOD_ASAS_MIN = 2026122504;

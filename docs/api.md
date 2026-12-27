@@ -30,6 +30,10 @@ Kunci lain (`TG_OFFSET`, `TG_MSG_<no>`, `LENGKAP_<no>`, `ADA_SEMENTARA`, `SEMAK_
 
 ## GET `?action=awam`
 
+Semasa web ditutup (halaman coming soon) dan tiada `pas` yang sah: `{ "tutup": true, "info": { "tarikhISO": "…" }, "acara": [], "laman": {…}, "ucapan": [{ "id", "t", "s" }] }`.
+Dengan pas atau selepas dibuka: data penuh di bawah + `"penuh": true`. `cari` dan `tv` juga perlukan pas semasa ditutup.
+POST berkaitan: `ucap` `{teks, alat}`, `masukAwam` `{kod}` → `{pas}`, `tirai` `{kod, tindakan: baca|simpan|web|padamUcapan|kosongUcapan}`.
+
 ```json
 {
   "dikemaskini": "2027-03-14T02:43:00Z",
