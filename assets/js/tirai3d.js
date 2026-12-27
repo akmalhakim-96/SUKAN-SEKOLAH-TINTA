@@ -141,7 +141,7 @@ export function mula(kanvas) {
   // --- Pelari, bayang cahaya di kaki, dan pantulan di trek ---
   const kabur = kanvasTeks(128, 128, c => { const g = c.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.35, 'rgba(255,255,255,.35)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(0, 0, 128, 128); });
   const jejakTex = kanvasTeks(8, 256, c => { const g = c.createLinearGradient(0, 0, 0, 256); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(.7, 'rgba(255,255,255,.35)'); g.addColorStop(1, 'rgba(255,255,255,1)'); c.fillStyle = g; c.fillRect(0, 0, 8, 256); });
-  const bentuk = binaBadan(.0155);
+  const bentuk = binaBadan(innerWidth > 900 ? .0155 : .019);
   const semua = PERMATA.map((p, i) => {
     const r = pelari(p, env, bentuk), x = i - 1.5;
     adegan.add(r.akar);
