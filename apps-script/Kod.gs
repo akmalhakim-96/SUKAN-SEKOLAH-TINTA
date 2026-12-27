@@ -2135,12 +2135,12 @@ function infoKosong_() {
   return { tarikh: null, tarikhISO: null, masa: null, lokasi: null, petaUrl: null, tema: null,
     pakaian: { BIRU: null, KUNING: null, MERAH: null, HIJAU: null }, ketua: { BIRU: null, KUNING: null, MERAH: null, HIJAU: null },
     nota: [], penaja: [], sosial: {}, infopack: null, galeri: null, jawatankuasa: null,
-    tutupDaftar: null, masaKumpul: null };
+    tutupDaftar: null, tutupSenarai: [], masaKumpul: null };
 }
 function info_() {
   const sh = tab_(TAB.INFO);
   if (sh.getLastRow() < 2) return infoKosong_();
-  const rg = sh.getRange(2, 1, sh.getLastRow() - 1, 2);
+  const rg = sh.getRange(2, 1, sh.getLastRow() - 1, Math.max(2, Math.min(3, sh.getLastColumn())));
   const v = rg.getValues(), d = rg.getDisplayValues();
   const info = infoKosong_();
   v.forEach((r, i) => {
@@ -2159,10 +2159,11 @@ function info_() {
     else if (k.indexOf('PENAJA') === 0) info.penaja.push(val);
     else if (['FACEBOOK', 'INSTAGRAM', 'TIKTOK', 'YOUTUBE'].indexOf(k) >= 0) { if (pautan) info.sosial[k.toLowerCase()] = pautan; }
     else if (k.indexOf('KETUA ') === 0) { const h = k.slice(6).trim(); if (RUMAH.indexOf(h) >= 0) info.ketua[h] = val; }
-    else if (k === 'TUTUP PENDAFTARAN') {
-      // Tarikh tutup pendaftaran (web admin › Tetapan › Info untuk guru) → yyyy-MM-dd
-      if (r[1] instanceof Date) info.tutupDaftar = Utilities.formatDate(r[1], admin_().getSpreadsheetTimeZone(), 'yyyy-MM-dd');
-      else if (/^\d{4}-\d{2}-\d{2}$/.test(String(r[1]).trim())) info.tutupDaftar = String(r[1]).trim();
+    else if (k.indexOf('TUTUP PENDAFTARAN') === 0) {
+      // Satu baris setiap peringkat: "TUTUP PENDAFTARAN PRE EVENT 1" | tarikh | acara (lajur C, pilihan).
+      // "TUTUP PENDAFTARAN" sahaja = tarikh umum (web admin › Tetapan › Info untuk guru).
+      const iso = r[1] instanceof Date ? Utilities.formatDate(r[1], admin_().getSpreadsheetTimeZone(), 'yyyy-MM-dd') : tarikhDari_(r[1], d[i][1]);
+      if (iso) info.tutupSenarai.push({ label: k.slice(17).trim(), tarikh: iso, acara: String((d[i][2] || '')).trim() });
     }
     else if (k === 'MASA BERKUMPUL') info.masaKumpul = val;
     else if (k === 'MASA') info.masa = val;
@@ -2171,6 +2172,11 @@ function info_() {
     else if (k.indexOf('PAKAIAN ') === 0) { const h = k.slice(8).trim(); if (RUMAH.indexOf(h) >= 0) info.pakaian[h] = val; }
     else if (k.indexOf('NOTA') === 0) info.nota.push(val);
   });
+  // Tarikh tutup paling dekat yang belum lepas (jika semua sudah lepas: yang terakhir)
+  info.tutupSenarai.sort((a, b) => a.tarikh < b.tarikh ? -1 : a.tarikh > b.tarikh ? 1 : 0);
+  const kini = Utilities.formatDate(new Date(), admin_().getSpreadsheetTimeZone(), 'yyyy-MM-dd');
+  const dekat = info.tutupSenarai.filter(x => x.tarikh >= kini)[0] || info.tutupSenarai[info.tutupSenarai.length - 1];
+  if (dekat) { info.tutupDaftar = dekat.tarikh; info.tutupLabel = dekat.label; info.tutupAcara = dekat.acara; }
   return info;
 }
 function peraturan_() {
@@ -3159,8 +3165,8 @@ function resetUjian() {
 const GITHUB_REPO = 'akmalhakim-96/SUKAN-SEKOLAH-TINTA';
 const GITHUB_CABANG = 'claude/new-session-n5uesf';
 // WAJIB dinaikkan setiap kali fail ini diubah (tahun bulan hari + dua digit): kod dipasang sendiri hanya jika nombor ini lebih besar.
-const KOD_VERSI = 2026122702;
-const KOD_NOTA = 'Borang rumah: NO ikut kuota dan DIISI kira semua baris';
+const KOD_VERSI = 2026122703;
+const KOD_NOTA = 'Tarikh tutup pendaftaran ikut peringkat (INFO: TUTUP PENDAFTARAN <peringkat>)';
 // Kod asas paling lama yang boleh menjalankan fail ini. Naikkan kepada KOD_VERSI HANYA jika Sir mesti menampal semula:
 // kebenaran Google (oauthScopes) baharu, atau trigger / menu / pintu masuk baharu.
 const KOD_ASAS_MIN = 2026122504;

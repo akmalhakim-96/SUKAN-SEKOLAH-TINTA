@@ -1193,8 +1193,14 @@
     }
     var asas = location.href.replace(/[^/]*$/, '');
     var inf = DATA.info || {}, pk = inf.pakaian || {};
+    function tutupBerperingkat(i) { return (i.tutupSenarai || []).some(function (x) { return x.label; }); }
     var html = '<div class="card"><h2 class="mb-s">Info untuk guru</h2><p class="note mb">Dipapar di halaman guru rumah. Kosongkan untuk sembunyi.</p><form id="info-guru-form">' +
-      '<div class="mata-row two"><label><span>Tarikh tutup pendaftaran</span><input type="date" name="tutup" value="' + esc(inf.tutupDaftar || '') + '"></label>' +
+      '<div class="mata-row two">' + (tutupBerperingkat(inf)
+        // Tarikh ikut peringkat ditetapkan dalam tab INFO Sheet Admin (TUTUP PENDAFTARAN <peringkat>)
+        ? '<div><span class="lbl">Tarikh tutup pendaftaran</span><ul class="note">' + inf.tutupSenarai.map(function (x) {
+            return '<li>' + esc(x.label || 'Umum') + ': ' + esc(S.tarikhPapar(x.tarikh)) + (x.acara ? ' (' + esc(x.acara) + ')' : '') + '</li>';
+          }).join('') + '</ul><p class="note">Ubah dalam tab INFO Sheet Admin.</p><input type="hidden" name="tutup" value=""></div>'
+        : '<label><span>Tarikh tutup pendaftaran</span><input type="date" name="tutup" value="' + esc(inf.tutupDaftar || '') + '"></label>') +
       '<label><span>Masa berkumpul (hari sukan)</span><input type="text" name="kumpul" maxlength="200" placeholder="cth. 7:00 pagi" value="' + esc(inf.masaKumpul || '') + '"></label></div>' +
       '<p class="lbl">Pakaian setiap rumah</p><div class="mata-row two">' + S.URUTAN_RUMAH.map(function (r) {
         return '<label><span>Rumah ' + esc(S.rumah(r).warna) + '</span><input type="text" name="pk' + r + '" maxlength="200" value="' + esc(pk[r] || '') + '"></label>';
