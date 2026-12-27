@@ -1511,7 +1511,7 @@ function liga_(b) {
 
 // =====================================================================
 // RUANG PENGADIL (/pengadil, permintaan Sir Akmal 25 Dis 2026): pengadil buat skor LIVE sendiri, ganti kertas skor.
-// Satu kod untuk semua pengadil (Script Properties KOD_PENGADIL, dijana sendiri; dilihat di web admin › Pengadil).
+// Satu kod untuk semua pengadil (Script Properties KOD_PENGADIL, ditaip sendiri oleh Sir di web admin › Pengadil).
 // Yang tekan Mula sahaja boleh ubah skor perlawanan itu; pengadil lain lihat sahaja. Semua set / separuh masa tamat →
 // tandatangan → perlawanan itu TERUS dihantar ke Telegram (setiap perlawanan, tidak dikumpul) → Sir tekan Lulus / Gagal.
 // Semua perlawanan satu acara lulus → keputusan Tempat 1–4 terus RASMI (Sir tidak perlu luluskan dua kali).
@@ -1730,7 +1730,7 @@ function adaKeputusanPg_(no) { return bacaKeputusan_().some(k => k.no === no && 
  */
 function pengadil_(b) {
   const k = prop_('KOD_PENGADIL');
-  if (!k) throw ralat_('Kod pengadil belum ada. Buka web admin › Pengadil dahulu.');
+  if (!k) throw ralat_('Kod pengadil belum ditetapkan. Tetapkan di web admin › Pengadil dahulu.');
   if (!sama_(b.kodP, k)) { Utilities.sleep(1200); throw ralat_('Kod pengadil salah.'); }
   const nama = teksPendek_(b.nama, 40), alat = String(b.alat || '').replace(/[^a-z0-9]/gi, '').slice(0, 24);
   if (!nama || !alat) throw ralat_('Taip nama anda.');
@@ -1946,14 +1946,18 @@ function autoPg_() {
 
 // ---------- Web admin › Pengadil (kod admin) ----------
 function pengadilAdmin_(b) {
-  const janaKod = () => {
-    let k = '';
-    do { k = String(100000 + Math.floor(Math.random() * 900000)); } while (['KOD_ADMIN', 'GOD_MASTER', 'KOD_UNDIAN'].concat(RUMAH.map(r => 'KOD_' + r)).some(x => sama_(k, prop_(x))));
-    setProp_('KOD_PENGADIL', k);
-  };
   let mesej = '';
-  if (b.tindakan === 'kodBaru') { janaKod(); log_('ADMIN (web)', 'Tukar kod pengadil', ''); mesej = 'Kod pengadil ditukar. Beri kod baharu kepada semua pengadil.'; }
-  else if (!prop_('KOD_PENGADIL')) janaKod();
+  // Kod ditaip sendiri oleh Sir (bukan dijana). Kod admin tidak dibenarkan: pengadil akan boleh masuk web admin.
+  if (b.tindakan === 'kod') {
+    const k = String(b.kodBaru == null ? '' : b.kodBaru).trim();
+    if (k.length < 4) throw ralat_('Kod pengadil terlalu pendek (minimum 4 aksara).');
+    if (k.length > 30) throw ralat_('Kod pengadil terlalu panjang (maksimum 30 aksara).');
+    if (sama_(k, prop_('KOD_ADMIN'))) throw ralat_('Kod pengadil tidak boleh sama dengan kod admin, kerana pengadil akan boleh masuk web admin.');
+    if (['GOD_MASTER', 'KOD_UNDIAN'].concat(RUMAH.map(r => 'KOD_' + r)).some(x => sama_(k, prop_(x)))) { Utilities.sleep(1200); throw ralat_('Kod ini sudah digunakan di tempat lain. Pilih kod lain.'); }
+    setProp_('KOD_PENGADIL', k);
+    log_('ADMIN (web)', 'Tetapkan kod pengadil', '');
+    mesej = 'Kod pengadil disimpan. Beri kod ini kepada semua pengadil.';
+  }
   if (b.tindakan === 'lepas') {
     const no = Number(b.no), kod = bersih_(b.perlawanan), r = bacaPg_(no, kod);
     if (!r || !r.o || (r.st !== 'live' && r.st !== 'gagal')) throw ralat_('Tiada pengadil yang memegang perlawanan ini.');
@@ -1965,7 +1969,7 @@ function pengadilAdmin_(b) {
     const sh = tabPengadil_(), i = barisPengadil_(sh, Number(b.no), bersih_(b.perlawanan));
     return { ok: true, ttd: i ? String(sh.getRange(i, 12).getValue()) : '' };
   }
-  return { ok: true, mesej: mesej, kod: prop_('KOD_PENGADIL'), perlawanan: senaraiPengadil_('') };
+  return { ok: true, mesej: mesej, kod: prop_('KOD_PENGADIL') || '', perlawanan: senaraiPengadil_('') };
 }
 
 // =====================================================================
@@ -2674,8 +2678,8 @@ function tetapKod_(b) {
   RUMAH.forEach(r => { akhir[r] = baru[r] || prop_('KOD_' + r); });
   const senarai = RUMAH.filter(r => akhir[r]).map(r => String(akhir[r]).toUpperCase());
   if (new Set(senarai).size !== senarai.length) throw ralat_('Setiap rumah mesti ada password yang berlainan.');
-  const terlarang = [prop_('KOD_ADMIN'), prop_('GOD_MASTER')].filter(Boolean).map(v => String(v).toUpperCase());
-  if (senarai.some(v => terlarang.indexOf(v) >= 0) || (undi && terlarang.indexOf(undi.toUpperCase()) >= 0)) throw ralat_('Password tidak boleh sama dengan kod admin atau God Master.');
+  const terlarang = [prop_('KOD_ADMIN'), prop_('GOD_MASTER'), prop_('KOD_PENGADIL')].filter(Boolean).map(v => String(v).toUpperCase());
+  if (senarai.some(v => terlarang.indexOf(v) >= 0) || (undi && terlarang.indexOf(undi.toUpperCase()) >= 0)) throw ralat_('Password tidak boleh sama dengan kod admin, God Master atau kod pengadil.');
   Object.keys(baru).forEach(r => setProp_('KOD_' + r, baru[r]));
   if (undi) setProp_('KOD_UNDIAN', undi);
   log_('ADMIN (web)', 'Tetapkan password (God Master)', Object.keys(baru).concat(undi ? ['UNDIAN'] : []).join(', '));
@@ -3147,8 +3151,8 @@ function resetUjian() {
 const GITHUB_REPO = 'akmalhakim-96/SUKAN-SEKOLAH-TINTA';
 const GITHUB_CABANG = 'claude/new-session-n5uesf';
 // WAJIB dinaikkan setiap kali fail ini diubah (tahun bulan hari + dua digit): kod dipasang sendiri hanya jika nombor ini lebih besar.
-const KOD_VERSI = 2026122602;
-const KOD_NOTA = 'Jadual perlawanan (masa, court, pasangan) dibaca dari tab JADUAL PERLAWANAN';
+const KOD_VERSI = 2026122701;
+const KOD_NOTA = 'Kod pengadil ditaip sendiri di web admin › Pengadil (tidak lagi dijana)';
 // Kod asas paling lama yang boleh menjalankan fail ini. Naikkan kepada KOD_VERSI HANYA jika Sir mesti menampal semula:
 // kebenaran Google (oauthScopes) baharu, atau trigger / menu / pintu masuk baharu.
 const KOD_ASAS_MIN = 2026122504;

@@ -105,16 +105,21 @@
   }
 
   // ---------- PENGADIL: pantau semua gelanggang, link & kod pengadil, lepaskan scoring ----------
+  var pgaTaip = '';   // kod baharu yang sedang ditaip (kekal bila skrin dikemas kini)
   var PGA = null, pgaMuat = false, pgaRalat = '', pgaSah = '';   // pgaSah: butang yang menunggu tekan kali kedua
   function muatPengadil(o) {
-    if (pgaMuat) return Promise.resolve(); pgaMuat = true;
-    return API.pengadilAdmin(kod, o || {}).then(function (r) { PGA = r; pgaRalat = ''; if (r.mesej) setFlash('ok', r.mesej); })
+    if (pgaMuat) return o ? new Promise(function (ya) { setTimeout(ya, 300); }).then(function () { return muatPengadil(o); }) : Promise.resolve();
+    pgaMuat = true;
+    return API.pengadilAdmin(kod, o || {}).then(function (r) { PGA = r; pgaRalat = ''; if (r.mesej) { setFlash('ok', r.mesej); if (o && o.kodBaru) pgaTaip = ''; }
+      else if (o && o.kodBaru) setFlash('bad', 'Sistem sedang dikemas kini. Cuba lagi dalam 10 minit.'); })
       .catch(function (e) {
         var teks = e.message === 'Tindakan tidak dikenali.' ? 'Ruang pengadil sedang dipasang. Cuba lagi dalam 10 minit.' : e.message;
         if (o) setFlash('bad', teks); else pgaRalat = teks;
-      }).then(function () { pgaMuat = false; if (tab === 'pengadil') render(); });
+      }).then(function () { pgaMuat = false; if (tab === 'pengadil' && (o || !pgaMenaip())) render(); });
   }
-  setInterval(function () { if (kod && tab === 'pengadil' && !document.hidden && !pgaSah) muatPengadil(); }, 10000);
+  function pgaMenaip() { var a = document.activeElement; return !!a && a.id === 'pga-kod'; }   // jangan tutup papan kekunci telefon
+  setInterval(function () { if (kod && tab === 'pengadil' && !document.hidden && !pgaSah && !pgaMenaip()) muatPengadil(); }, 10000);
+  document.addEventListener('input', function (e) { if (e.target.id === 'pga-kod') pgaTaip = e.target.value; });
   function viewPengadil() {
     if (!PGA) { if (!pgaMuat && !pgaRalat) muatPengadil(); return '<div class="card"><h2 class="mb-s">Pengadil</h2><p class="empty">' + esc(pgaRalat || 'Memuatkan…') + '</p></div>'; }
     var link = location.href.replace(/[^/]*$/, '') + 'pengadil', l = PGA.perlawanan;
@@ -134,17 +139,20 @@
     };
     return '<div class="card"><h2 class="mb-s">Pengadil</h2><p class="note mb">Hantar link dan kod ini kepada semua pengadil. Yang tekan Mula sahaja boleh ubah skor; pengadil lain boleh lihat sahaja.</p>' +
       '<ul class="links"><li><span><strong>Link pengadil</strong><small>' + esc(link) + '</small></span><button type="button" class="btn btn-ghost btn-sm" data-salin="' + esc(link) + '">Salin</button></li>' +
-      '<li><span><strong>Kod pengadil</strong><code class="rf-kod">' + esc(PGA.kod) + '</code></span><span class="rf-dua"><button type="button" class="btn btn-ghost btn-sm" data-salin="' + esc(PGA.kod) + '">Salin</button>' +
-      '<button type="button" class="btn btn-ghost btn-sm" data-pga-kod>' + (pgaSah === 'kod' ? 'Tekan lagi untuk sahkan' : 'Tukar kod') + '</button></span></li></ul></div>' +
+      '<li><span><strong>Kod pengadil</strong>' + (PGA.kod ? '<code class="rf-kod" data-asal>' + esc(PGA.kod) + '</code></span><button type="button" class="btn btn-ghost btn-sm" data-salin="' + esc(PGA.kod) + '">Salin</button>' : '<small>Belum ditetapkan</small></span>') + '</li></ul>' +
+      '<form id="pga-form"><label for="pga-kod" class="lbl">' + (PGA.kod ? 'Tukar kod pengadil' : 'Tetapkan kod pengadil') + '</label>' +
+      '<input id="pga-kod" class="fld" type="text" minlength="4" maxlength="30" autocomplete="off" autocapitalize="off" spellcheck="false" required placeholder="Taip kod yang anda mahu" value="' + esc(pgaTaip) + '">' +
+      '<p class="note">Minimum 4 aksara, huruf atau nombor. Jangan guna kod admin. Selepas ditukar, pengadil perlu masuk semula dengan kod baharu.</p>' +
+      '<button type="submit" class="btn btn-dark mt">Simpan kod</button></form></div>' +
       blok('Sedang berlangsung', live, 'Tiada perlawanan LIVE sekarang.') + blok('Menunggu Lulus daripada Sir di Telegram', semak, '') + blok('Tamat', siap, '');
   }
   function pgaKlik(t) {
-    var minta = t.hasAttribute('data-pga-kod') ? 'kod' : t.getAttribute('data-pga-lepas');
+    var minta = t.getAttribute('data-pga-lepas');
     if (minta) {
       if (pgaSah !== minta) { pgaSah = minta; render(); setTimeout(function () { if (pgaSah === minta) { pgaSah = ''; if (tab === 'pengadil') render(); } }, 6000); return true; }
       pgaSah = ''; t.disabled = true; t.textContent = 'Sebentar…';
       var p = minta.split('|');
-      muatPengadil(minta === 'kod' ? { tindakan: 'kodBaru' } : { tindakan: 'lepas', no: Number(p[0]), perlawanan: p[1] });
+      muatPengadil({ tindakan: 'lepas', no: Number(p[0]), perlawanan: p[1] });
       return true;
     }
     if (t.hasAttribute('data-pga-ttd')) {
@@ -1364,6 +1372,10 @@
     e.preventDefault();
     if (f.id === 'admin-form') { var k = $('#admin-kod').value.trim().toUpperCase(); if (k) masuk(k); }
     else if (f.id === 'editor') hantarEdit();
+    else if (f.id === 'pga-form') {
+      var pb = f.querySelector('button'); pb.disabled = true; pb.textContent = 'Menyimpan…';
+      muatPengadil({ tindakan: 'kod', kodBaru: pgaTaip.trim() });
+    }
     else if (f.id === 'perb-form') {
       var markah = {};
       S.URUTAN_RUMAH.forEach(function (r) { markah[r] = Number(f.elements[r].value); });

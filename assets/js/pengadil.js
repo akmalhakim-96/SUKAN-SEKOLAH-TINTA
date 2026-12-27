@@ -125,7 +125,7 @@
   function viewMasuk() {
     return '<div class="card"><form id="pg-masuk" class="login"><div class="login-head">' + S.permataKecil() + '<div><h2>Masuk sebagai pengadil</h2><p>Satu link dan satu kod untuk semua pengadil</p></div></div>' +
       '<label for="pg-nama">Nama anda</label><input id="pg-nama" maxlength="40" autocomplete="name" required value="' + esc((siapa && siapa.nama) || '') + '">' +
-      '<label for="pg-kod">Kod pengadil</label><input id="pg-kod" inputmode="numeric" autocomplete="off" required>' +
+      '<label for="pg-kod">Kod pengadil</label><input id="pg-kod" autocomplete="off" autocapitalize="off" spellcheck="false" required>' +
       '<button type="submit" class="btn btn-dark"' + (sibuk ? ' disabled' : '') + '>' + (sibuk ? 'Sebentar…' : 'Masuk') + '</button></form></div>';
   }
   function kad(x) {
