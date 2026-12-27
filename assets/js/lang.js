@@ -125,6 +125,14 @@
     'Bagus! Notifikasi sudah sedia. Anda boleh tutup tetingkap ini.': 'Great! Notifications are ready. You can close this window.', 'Notifikasi disekat. Benarkan dalam tetapan telefon, kemudian cuba lagi.': 'Notifications are blocked. Allow them in your phone settings, then try again.',
     'Kebenaran notifikasi belum diberi.': 'Notification permission has not been given.', 'Notifikasi belum disediakan oleh sekolah.': 'The school has not set up notifications yet.',
     'Panggilan': 'Call', 'Baik, faham': 'OK, got it', 'Sila lapor ke': 'Please report to the', 'Kumpulkan peserta dan hantar ke': 'Gather the athletes and send them to the', 'sekarang.': 'now.',
+    'Kami baru hantar satu notifikasi ujian. Apa yang berlaku?': 'We just sent a test notification. What happened?', 'Mesej sudah tiba di telefon ini': 'The message has reached this phone', 'Berbunyi dan mesej pop-up': 'Sound and pop-up message', 'Berbunyi, tiada pop-up': 'Sound, but no pop-up',
+    'Tukar bunyi atau hidupkan pop-up': 'Change the sound or turn on pop-ups', 'Hidupkan pop-up di telefon anda': 'Turn on pop-ups on your phone', 'Telefon biasanya menetapkan notifikasi laman web kepada bunyi sahaja. Tukar sekali sahaja:': 'Phones usually set website notifications to sound only. You only need to change this once:', 'Sudah pop-up': 'It pops up now',
+    'Pop-up:': 'Pop-up:', 'Tukar bunyi:': 'Change sound:', 'buka': 'open', ', kemudian hidupkan': ', then turn on',
+    'Sepanduk': 'Banners', 'Tetapan › Bunyi & Haptik › Amaran Lalai': 'Settings › Sounds & Haptics › Default Alerts', '(iOS 17.2 ke atas). Bunyi app lain yang guna bunyi lalai turut bertukar.': '(iOS 17.2 or later). Other apps that use the default sound will change too.', 'Leret bar atas ke bawah,': 'Swipe down from the top of the screen,',
+    'tekan lama': 'press and hold', 'notifikasi ujian, kemudian pilih': 'the test notification, then choose', 'jika ada senarai.': 'if you see a list.', 'hidupkan': 'turn on',
+    'Pop-up': 'Pop-up', '(Pop on screen).': '(Pop on screen).', 'tekan': 'tap', ', kemudian pilih bunyi yang anda suka.': ', then choose the sound you like.',
+    'Samsung: pilihan ini tiada? Buka': 'Samsung: option not there? Open', 'Tetapan › Notifikasi › Tetapan lanjutan': 'Settings › Notifications › Advanced settings', ', hidupkan': ', turn on', 'Urus kategori notifikasi': 'Manage notification categories',
+    ', kemudian cuba semula.': ', then try again.',
     'Ujian amaran Hari Sukan': 'Sports Day test alert', 'Acara anak anda dipanggil. Buka app untuk butiran.': "Your child's event has been called. Open the app for details.",
 
     // ---------- Paparan TV & cabutan ----------

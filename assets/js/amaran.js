@@ -7,7 +7,8 @@
   var S = window.Sukan, API = window.SukanAPI, C = window.SUKAN_CONFIG || {}, esc = S.esc, $ = S.$;
   var KUNCI = 'sukan_amaran_v1';
   var kunciAwam = null, promptPasang = null, draf = [], mesej = '', sibuk = false, tCari = null;
-  var uji = null; // null | 'hantar' | 'tanya' | 'tidak'
+  var uji = null; // null | 'hantar' | 'tanya' | 'tidak' | 'popup'
+  var mesejUji = null; // mesej ujian yang benar-benar tiba di telefon ini (daripada service worker)
   var IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   var APP = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
 
@@ -77,9 +78,9 @@
   }
   // Hantar satu amaran ujian ke telefon ini, kemudian tanya: berbunyi atau tidak?
   function hantarUji() {
-    uji = 'hantar'; mesej = ''; render();
+    uji = 'hantar'; mesej = ''; mesejUji = null; render();
     var ep = baca().endpoint;
-    API.ujiAmaran(ep).then(function () { uji = 'tanya'; })
+    API.ujiAmaran(ep).then(function () { if (uji === 'hantar') uji = 'tanya'; })
       .catch(function (er) { uji = null; mesej = er.message; })
       .then(render);
   }
@@ -145,22 +146,46 @@
         (on ? '<button type="button" class="btn ' + (baca().diuji ? 'btn-ghost' : 'btn-dark') + ' am-penuh" data-uji' + (sibuk ? ' disabled' : '') + '>' + S.ikonSedia() + ' Uji bunyi</button>' +
             '<button type="button" class="btn btn-ghost am-penuh" data-matikan' + (sibuk ? ' disabled' : '') + '>Matikan notifikasi</button>'
           : '<button type="button" class="btn btn-dark am-penuh" data-hidup' + (!senarai.length || sibuk ? ' disabled' : '') + '>' + (sibuk ? 'Sedang memasang…' : 'Pasang notifikasi') + '</button>') +
-        '<p class="am-nota">Pastikan telefon tidak dalam mod senyap.' +
-          (on && !IOS ? ' Mahu bunyi lain yang lebih kuat? <b>Tetapan › Apps › Chrome › Notifikasi</b> › pilih laman ini › <b>Bunyi</b>.' : '') + (API.demo ? ' Mod contoh: cuba tekan <b>Sedia</b> di laman admin pada telefon yang sama.' : '') + '</p>' +
+        (on ? panduanHTML() : '') +
+        '<p class="am-nota">Pastikan telefon tidak dalam mod senyap.' + (API.demo ? ' Mod contoh: cuba tekan <b>Sedia</b> di laman admin pada telefon yang sama.' : '') + '</p>' +
         (promptPasang && !APP ? '<button type="button" class="btn btn-ghost btn-sm am-penuh" data-pasang>Pasang app di skrin utama (pilihan)</button>' : '');
     }
     d.innerHTML = html;
   }
 
+  // Web tidak boleh memilih bunyi atau memaksa pop-up: kedua-duanya tetapan telefon. Android menetapkan
+  // notifikasi laman web kepada "bunyi sahaja" (IMPORTANCE_DEFAULT); hanya pengguna boleh menghidupkan pop-up.
+  // Tekan lama notifikasi = jalan paling pendek, sama untuk Chrome dan app yang dipasang.
+  function langkahTetapan() {
+    return '<ol class="am-langkah">' + (IOS
+      ? '<li><b>Pop-up:</b> buka <b>Tetapan › Pemberitahuan › Sukan Tinta</b>, kemudian hidupkan <b>Sepanduk</b> dan <b>Bunyi</b>.</li>' +
+        '<li><b>Tukar bunyi:</b> buka <b>Tetapan › Bunyi &amp; Haptik › Amaran Lalai</b> (iOS 17.2 ke atas). Bunyi app lain yang guna bunyi lalai turut bertukar.</li>'
+      : '<li>Leret bar atas ke bawah, <b>tekan lama</b> notifikasi ujian, kemudian pilih <b>Tetapan</b>.</li>' +
+        '<li>Pilih <b>sport.sekolahtinta.my</b> jika ada senarai.</li>' +
+        '<li><b>Pop-up:</b> hidupkan <b>Pop-up</b> (Pop on screen).</li>' +
+        '<li><b>Tukar bunyi:</b> tekan <b>Bunyi</b>, kemudian pilih bunyi yang anda suka.</li>') + '</ol>' +
+      (IOS ? '' : '<p class="am-nota">Samsung: pilihan ini tiada? Buka <b>Tetapan › Notifikasi › Tetapan lanjutan</b>, hidupkan <b>Urus kategori notifikasi</b>, kemudian cuba semula.</p>');
+  }
+  function panduanHTML() {
+    return '<details class="am-panduan"><summary>' + S.ikonLoceng() + '<span>Tukar bunyi atau hidupkan pop-up</span></summary>' + langkahTetapan() + '</details>';
+  }
   function ujiHTML() {
     var nama = baca().anak.map(function (k) { return esc(k.nama.split(' ')[0]); }).join(' & ');
     if (uji === 'hantar') return '<div class="am-uji"><p class="am-uji-tanya">Menghantar notifikasi ujian…</p><p class="am-nota">Tunggu sebentar.</p></div>';
     if (uji === 'tanya') return '<div class="am-uji"><p class="am-status">✓ Notifikasi dipasang untuk ' + nama + '</p>' +
       '<p class="am-uji-langkah">Langkah terakhir: ujian</p>' +
-      '<p class="am-uji-tanya">Kami baru hantar satu notifikasi ujian. Adakah telefon anda berbunyi?</p>' +
-      '<div class="am-uji-pilih"><button type="button" class="btn btn-dark" data-uji-ya>Ya, berbunyi</button>' +
+      '<p class="am-uji-tanya">Kami baru hantar satu notifikasi ujian. Apa yang berlaku?</p>' +
+      (mesejUji ? '<div class="am-tiba" role="status"><small>Mesej sudah tiba di telefon ini</small><strong>' + esc(mesejUji.tajuk) + '</strong><p>' + esc(mesejUji.isi) + '</p></div>' : '') +
+      '<div class="am-uji-pilih am-uji-tiga"><button type="button" class="btn btn-dark" data-uji-ya>Berbunyi dan mesej pop-up</button>' +
+      '<button type="button" class="btn btn-ghost" data-uji-popup>Berbunyi, tiada pop-up</button>' +
       '<button type="button" class="btn btn-ghost" data-uji-tidak>Tidak berbunyi</button></div>' +
+      panduanHTML() +
       '<p class="am-nota">Tiada apa-apa muncul? Tunggu 10 saat, kemudian pilih <b>Tidak berbunyi</b>.</p></div>';
+    if (uji === 'popup') return '<div class="am-uji"><p class="am-uji-tanya">Hidupkan pop-up di telefon anda</p>' +
+      '<p class="am-nota">Telefon biasanya menetapkan notifikasi laman web kepada bunyi sahaja. Tukar sekali sahaja:</p>' + langkahTetapan() +
+      '<div class="am-uji-pilih"><button type="button" class="btn btn-dark" data-uji>Uji sekali lagi</button>' +
+      '<button type="button" class="btn btn-ghost" data-uji-ya>Sudah pop-up</button></div>' +
+      '<button type="button" class="btn btn-ghost btn-sm am-penuh" data-uji-tutup>Kembali</button></div>';
     // uji === 'tidak': langkah membaiki, ringkas
     var tip = IOS
       ? '<li>Matikan mod senyap (suis di tepi iPhone) dan <b>Fokus / Jangan Ganggu</b>.</li>' +
@@ -206,6 +231,7 @@
     }
     if (t.hasAttribute('data-uji')) { hantarUji(); return; }
     if (t.hasAttribute('data-uji-ya')) { tandaDiuji(); return; }
+    if (t.hasAttribute('data-uji-popup')) { uji = 'popup'; render(); return; }
     if (t.hasAttribute('data-uji-tidak')) { uji = 'tidak'; render(); return; }
     if (t.hasAttribute('data-uji-tutup')) { uji = null; render(); return; }
     if (t.hasAttribute('data-matikan')) { sibuk = true; render(); matikan().then(function () { sibuk = false; mesej = 'Notifikasi dimatikan.'; render(); }); return; }
@@ -232,6 +258,13 @@
       }).catch(function (er) { out.innerHTML = '<li class="am-nota">' + esc(er.message) + '</li>'; });
     }, 400);
   }
+
+  // Mesej ujian tiba semasa helaian dibuka: papar isinya di sini walaupun telefon tidak pop-up
+  document.addEventListener('panggilan:push', function (e) {
+    var n = ((e.detail && e.detail.notis) || []).filter(function (x) { return x.tag === 'uji'; }).pop();
+    if (!n || (uji !== 'hantar' && uji !== 'tanya')) return;
+    mesejUji = n; uji = 'tanya'; render();
+  });
 
   // ---------- API untuk parent.js ----------
   window.Amaran = {

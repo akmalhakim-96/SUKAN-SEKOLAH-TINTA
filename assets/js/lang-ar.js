@@ -105,6 +105,14 @@
     'Matikan': 'أوقف', 'Penjimat bateri': 'توفير البطارية', 'untuk Chrome jika ada.': 'لمتصفح Chrome إن كان مفعّلًا.', 'Cuba langkah ini, kemudian uji sekali lagi:': 'جرّب هذه الخطوات ثم اختبر مجددًا:', 'Uji sekali lagi': 'اختبار مرة أخرى', 'Sudah berbunyi': 'يعمل الآن', 'Jika masih tidak berbunyi, jangan risau: kad': 'إذا لم يصدر صوت بعد، فلا تقلق: بطاقة', 'tetap dipaparkan di laman utama.': 'تظل ظاهرة في الصفحة الرئيسية.',
     'Notifikasi dimatikan.': 'تم إيقاف الإشعارات.', 'Tambah': 'إضافة', 'Bagus! Notifikasi sudah sedia. Anda boleh tutup tetingkap ini.': 'رائع! الإشعارات جاهزة. يمكنك إغلاق هذه النافذة.', 'Notifikasi disekat. Benarkan dalam tetapan telefon, kemudian cuba lagi.': 'الإشعارات محظورة. اسمح بها في إعدادات الهاتف ثم حاول مرة أخرى.',
     'Kebenaran notifikasi belum diberi.': 'لم يُمنح إذن الإشعارات بعد.', 'Notifikasi belum disediakan oleh sekolah.': 'لم تُجهّز المدرسة الإشعارات بعد.', 'Panggilan': 'استدعاء', 'Baik, faham': 'حسنًا، فهمت', 'Sila lapor ke': 'يرجى التوجه إلى', 'sekarang.': 'الآن.',
+    'Kami baru hantar satu notifikasi ujian. Apa yang berlaku?': 'أرسلنا إشعارًا تجريبيًا. ماذا حدث؟', 'Mesej sudah tiba di telefon ini': 'وصلت الرسالة إلى هذا الهاتف', 'Berbunyi dan mesej pop-up': 'صوت مع ظهور الرسالة', 'Berbunyi, tiada pop-up': 'صوت دون ظهور الرسالة',
+    'Tukar bunyi atau hidupkan pop-up': 'تغيير الصوت أو تفعيل النوافذ المنبثقة', 'Hidupkan pop-up di telefon anda': 'فعّل النوافذ المنبثقة على هاتفك', 'Telefon biasanya menetapkan notifikasi laman web kepada bunyi sahaja. Tukar sekali sahaja:': 'عادةً ما تضبط الهواتف إشعارات المواقع على الصوت فقط. غيّر ذلك مرة واحدة فقط:', 'Sudah pop-up': 'تظهر الآن',
+    'Pop-up:': 'النافذة المنبثقة:', 'Tukar bunyi:': 'تغيير الصوت:', 'buka': 'افتح', ', kemudian hidupkan': '، ثم فعّل',
+    'Sepanduk': 'الشعارات', 'Tetapan › Bunyi & Haptik › Amaran Lalai': 'الإعدادات › الأصوات واللمس › التنبيهات الافتراضية', '(iOS 17.2 ke atas). Bunyi app lain yang guna bunyi lalai turut bertukar.': '(iOS 17.2 أو أحدث). سيتغير أيضًا صوت التطبيقات الأخرى التي تستخدم الصوت الافتراضي.', 'Leret bar atas ke bawah,': 'اسحب من أعلى الشاشة إلى الأسفل، ثم',
+    'tekan lama': 'اضغط مطولًا', 'notifikasi ujian, kemudian pilih': 'على الإشعار التجريبي، ثم اختر', 'Tetapan': 'الإعدادات', 'jika ada senarai.': 'إذا ظهرت قائمة.',
+    'hidupkan': 'فعّل', 'Pop-up': 'النافذة المنبثقة', '(Pop on screen).': '(Pop on screen).', 'tekan': 'اضغط على',
+    ', kemudian pilih bunyi yang anda suka.': '، ثم اختر الصوت الذي تفضله.', 'Samsung: pilihan ini tiada? Buka': 'سامسونج: لا تجد هذا الخيار؟ افتح', 'Tetapan › Notifikasi › Tetapan lanjutan': 'الإعدادات › الإشعارات › الإعدادات المتقدمة', ', hidupkan': '، وفعّل',
+    'Urus kategori notifikasi': 'إدارة فئات الإشعارات', ', kemudian cuba semula.': '، ثم حاول مرة أخرى.',
     'Ujian amaran Hari Sukan': 'تنبيه تجريبي ليوم الرياضة', 'Acara anak anda dipanggil. Buka app untuk butiran.': 'تم استدعاء فعالية طفلك. افتح التطبيق لمعرفة التفاصيل.',
 
     // Sijil
