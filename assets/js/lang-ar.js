@@ -117,6 +117,7 @@
     '✓ Notifikasi dipasang · sudah diuji': '✓ الإشعارات مفعّلة · تم الاختبار', 'Langkah terakhir (wajib): pop-up': 'الخطوة الأخيرة (إلزامية): النافذة المنبثقة', 'Kami baru hantar satu notifikasi ujian. Adakah mesej pop-up di skrin?': 'أرسلنا إشعارًا تجريبيًا. هل ظهرت الرسالة على شاشتك؟', 'Ya, mesej pop-up': 'نعم، ظهرت الرسالة',
     'Bunyi sahaja, tiada pop-up': 'صوت فقط دون ظهور الرسالة', 'Wajib: hidupkan pop-up di telefon anda': 'إلزامي: فعّل النوافذ المنبثقة على هاتفك', 'Sudah hidupkan, uji sekali lagi': 'فعّلتها، اختبر مرة أخرى', 'Notifikasi belum siap: pop-up wajib dihidupkan.': 'لم يكتمل تفعيل الإشعارات: يجب تفعيل النوافذ المنبثقة.',
     'Selesaikan': 'أكمل', 'Selesaikan notifikasi': 'أكمل الإشعارات',
+    'Kongsi gambar': 'مشاركة الصورة', 'Muat turun': 'تنزيل', 'Kiraan hari ke Hari Sukan': 'العد التنازلي ليوم الرياضة', 'Main semula animasi': 'إعادة تشغيل الحركة',
     'Ujian amaran Hari Sukan': 'تنبيه تجريبي ليوم الرياضة', 'Acara anak anda dipanggil. Buka app untuk butiran.': 'تم استدعاء فعالية طفلك. افتح التطبيق لمعرفة التفاصيل.',
 
     // Sijil

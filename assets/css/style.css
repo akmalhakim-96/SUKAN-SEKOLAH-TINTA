@@ -2734,3 +2734,22 @@ button.rf-kad { cursor: pointer; } button.rf-kad:hover { border-color: var(--bra
 .rf-dialog { width: min(480px, calc(100vw - 16px)); max-height: calc(100dvh - 16px); overflow: auto; } .rf-dialog h2 { margin: 0; font-size: 22px; } .rf-ralat { margin: 10px 0 0; color: var(--bad-ink); font-weight: 600; font-size: 14px; }
 .rf-ttd { width: min(480px, calc(100vw - 24px)); } .rf-ttd svg { display: block; width: 100%; margin-bottom: 12px; border: 1px solid var(--line); border-radius: 12px; background: #fff; } .rf-ttd path { fill: none; stroke: #12235A; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
 @media (prefers-reduced-motion: reduce) { .rf-cip.rf-live::before { animation: none; } }
+
+/* ---------- Popup kiraan hari (hitung.js) ---------- */
+button.hero-detik { border: 0; font: inherit; color: #2A2200; cursor: pointer; }
+button.hero-detik:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.hitung { width: 100%; max-width: none; height: 100%; height: 100dvh; max-height: none; margin: 0; padding: 0; border: 0; background: rgba(5,11,28,.94); overflow: auto; }
+.hitung:focus { outline: 0; }
+.hitung::backdrop { background: rgba(5,11,28,.6); }
+.hitung-isi { position: relative; box-sizing: border-box; width: min(100%, calc((100dvh - 150px) * .8 + 32px)); max-width: 620px; min-height: 100%; margin: 0 auto; padding: 16px; display: flex; flex-direction: column; justify-content: center; gap: 14px; }
+.hitung-gambar { display: block; width: 100%; padding: 0; border: 0; background: none; cursor: pointer; }
+.hitung-gambar canvas { display: block; width: 100%; height: auto; border-radius: 22px; }
+.hitung-tutup { align-self: flex-end; width: 44px; height: 44px; border: 0; border-radius: 50%; background: rgba(255,255,255,.14); color: #fff; font-size: 17px; cursor: pointer; }
+.hitung-butang { display: flex; gap: 10px; min-height: 52px; }
+.hitung-butang p { margin: auto; color: #fff; font-size: 14px; }
+.hitung-butang .btn { flex: 1; min-height: 52px; }
+.hitung-butang .hitung-kongsi { flex: 1.6; background: #FFD83D; color: #2A2200; }
+.hitung-butang .hitung-lain { background: rgba(255,255,255,.14); color: #fff; }
+.hitung[open] .hitung-isi { animation: hitungMasuk .35s cubic-bezier(.2,.8,.2,1); }
+@keyframes hitungMasuk { from { transform: scale(.9); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .hitung[open] .hitung-isi { animation: none; } }
