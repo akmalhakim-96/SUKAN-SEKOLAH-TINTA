@@ -137,6 +137,7 @@
     '✓ Notifikasi dipasang · sudah diuji': '✓ Notifications on · tested', 'Langkah terakhir (wajib): pop-up': 'Last step (required): pop-up', 'Kami baru hantar satu notifikasi ujian. Adakah mesej pop-up di skrin?': 'We just sent a test notification. Did the message pop up on your screen?', 'Ya, mesej pop-up': 'Yes, it popped up',
     'Bunyi sahaja, tiada pop-up': 'Sound only, no pop-up', 'Wajib: hidupkan pop-up di telefon anda': 'Required: turn on pop-ups on your phone', 'Sudah hidupkan, uji sekali lagi': 'I\'ve turned it on, test again', 'Notifikasi belum siap: pop-up wajib dihidupkan.': 'Notifications not finished: pop-ups must be turned on.',
     'Selesaikan': 'Finish', 'Selesaikan notifikasi': 'Finish notifications',
+    'Kongsi gambar': 'Share image', 'Muat turun': 'Download', 'Kiraan hari ke Hari Sukan': 'Countdown to Sports Day', 'Main semula animasi': 'Replay animation',
     'Ujian amaran Hari Sukan': 'Sports Day test alert', 'Acara anak anda dipanggil. Buka app untuk butiran.': "Your child's event has been called. Open the app for details.",
 
     // ---------- Paparan TV & cabutan ----------

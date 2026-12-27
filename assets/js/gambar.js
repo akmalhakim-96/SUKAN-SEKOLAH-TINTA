@@ -115,5 +115,5 @@
       });
   }
 
-  window.GambarMarkah = { lukis: lukis };
+  window.GambarMarkah = { lukis: lukis, muat: muatGambar };
 })();

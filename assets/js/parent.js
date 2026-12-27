@@ -240,8 +240,8 @@
       return;
     }
     S.lembut($('#info-mini'), '');
-    var detik = n == null ? '' : (n > 0 ? '<div class="hero-detik"><strong data-kira="' + n + '">' + n + '</strong><span>hari lagi</span></div>'
-      : (n === 0 ? '<div class="hero-detik hari-ini"><strong>Hari ini!</strong></div>' : ''));
+    var detik = n == null ? '' : (n > 0 ? '<button type="button" class="hero-detik" data-hitung aria-haspopup="dialog"><strong data-kira="' + n + '">' + n + '</strong><span>hari lagi</span></button>'
+      : (n === 0 ? '<button type="button" class="hero-detik hari-ini" data-hitung aria-haspopup="dialog"><strong>Hari ini!</strong></button>' : ''));
     var peta = i.petaUrl && /^https:\/\//.test(i.petaUrl) ? ' <a class="hero-peta" href="' + esc(i.petaUrl) + '" target="_blank" rel="noopener">' + IKON_PETA + 'Peta</a>' : '';
     S.lembut($('#hero'), '<section class="card hero hero-ringkas" aria-label="Hari Sukan 2027">' +
       '<div class="hero-atas"><span class="hero-kicker">' + esc(i.tema || 'Sukan Tahunan Sekolah Tinta') + '</span>' + detik + '</div>' +
@@ -1268,6 +1268,7 @@
     var t = e.target.closest('button, a');
     if (!t) return;
     if (t.id === 'cuba-lagi') { muat(); return; }
+    if (t.hasAttribute('data-hitung')) { window.Hitung.buka({ n: hariLagi((DATA.info || {}).tarikhISO), info: DATA.info || {}, url: urlAwam() }); return; }
     if (t.hasAttribute('data-tutup-rumah')) { tutupRumah(); return; }
     if (t.hasAttribute('data-tutup-kongsi')) { tutupKongsi(); return; }
     if (t.hasAttribute('data-tutup-galeri')) { tutupPenuh(); return; }
