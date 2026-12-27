@@ -817,6 +817,7 @@ function selaraskanAcara_(acara, paksa) {
         try { sh.setName(namaTab_(a)); } catch (e) { console.warn('Nama tab ' + namaTab_(a) + ': ' + e); }
       }
       if ((!samaData || paksa) && WARNA_SESI[a.sesi]) sh.setTabColor(WARNA_SESI[a.sesi]);
+      if (!samaData || paksa) nomborBorang_(sh, a);   // kuota mungkin berubah
     });
     binaPanduan_(ss, senarai, tabs);
     laporan.push(r + ': dikemas kini' + (dicipta ? ', ' + dicipta + ' tab baharu' : ''));
@@ -824,6 +825,12 @@ function selaraskanAcara_(acara, paksa) {
   return laporan;
 }
 
+/** Lajur NO 1..kuota (sekurang-kurangnya) dan kiraan DIISI (E2) merangkumi semua baris peserta. */
+function nomborBorang_(sh, a) {
+  const n = BARIS_AKHIR - BARIS_MULA + 1, k = Math.min(Math.max(a.kuota || 0, 1), n);
+  sh.getRange(BARIS_MULA, 1, k, 1).setValues(Array.from({ length: k }, (_, i) => [i + 1]));   // baris selepas kuota tidak diusik
+  sh.getRange('E2').setFormula('=COUNTA(B' + BARIS_MULA + ':B' + BARIS_AKHIR + ')');
+}
 function buatTabAcara_(ss, tabs, a) {
   const contoh = Object.keys(tabs).map(k => tabs[k])[0];
   if (!contoh) throw new Error('Tiada tab acara untuk dijadikan contoh dalam ' + ss.getName());
@@ -832,6 +839,7 @@ function buatTabAcara_(ss, tabs, a) {
   sh.getRange('A2').setValue(a.no);
   sh.getRange(BARIS_MULA, 2, BARIS_AKHIR - BARIS_MULA + 1, 4).clearContent();
   sh.getRange(BARIS_MULA, 6, BARIS_AKHIR - BARIS_MULA + 1, 1).setValue(false);
+  nomborBorang_(sh, a);   // tab contoh mungkin kuota lain (cth. 2)
   if (WARNA_SESI[a.sesi]) sh.setTabColor(WARNA_SESI[a.sesi]);
   // Letak selepas tab acara bernombor lebih kecil
   const semua = ss.getSheets();
