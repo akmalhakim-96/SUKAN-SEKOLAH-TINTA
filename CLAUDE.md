@@ -57,7 +57,7 @@ token Telegram. Semua dalam Apps Script Script Properties. Data contoh mesti nam
   Sama mata: beza skor → jumlah skor → keputusan sesama mereka → Penyelaras putuskan. Catur 1/½/0. Badminton terbaik 3 set, 21 mata tanpa deuce
   (Sir Akmal, 25 Dis 2026): 1-1 = Set 3, Tamat hanya selepas satu rumah menang 2 set; sama mata: beza set → beza mata → sesama. Mata set dalam CATATAN tab LIGA.
   Semua tamat → tempat 1–4 terus SEMENTARA → Telegram Sir (tiada mesej Telegram setiap perlawanan). God Master sama seperti bracket.
-- Ruang pengadil `/pengadil` (permintaan Sir Akmal, 25 Dis 2026; ganti kertas skor): satu link + satu KOD PENGADIL (Script Properties KOD_PENGADIL, dijana sendiri,
+- Ruang pengadil `/pengadil` (permintaan Sir Akmal, 25 Dis 2026; ganti kertas skor): satu link + satu KOD PENGADIL (Script Properties KOD_PENGADIL, DITAIP sendiri oleh Sir, 27 Dis 2026: jangan jana rawak; tidak boleh sama dengan kod admin,
   dilihat/ditukar di web admin › Pengadil). Ramai boleh masuk; yang tekan Mula sahaja boleh ubah skor perlawanan itu, lain lihat sahaja; admin boleh "Lepaskan scoring".
   Mula → LIVE di semua web → + / − → semua set / separuh masa tamat → tandatangan (terkunci sebelum itu) → TERUS ke Telegram SETIAP perlawanan (jangan kumpul 6).
   Sir Lulus/Gagal setiap perlawanan (auto lulus ikut AUTO RASMI); Gagal → pulang kepada pengadil. Semua perlawanan acara lulus → keputusan 1–4 terus RASMI tanpa mesej kelulusan kedua.
