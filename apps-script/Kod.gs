@@ -3159,8 +3159,8 @@ function resetUjian() {
 const GITHUB_REPO = 'akmalhakim-96/SUKAN-SEKOLAH-TINTA';
 const GITHUB_CABANG = 'claude/new-session-n5uesf';
 // WAJIB dinaikkan setiap kali fail ini diubah (tahun bulan hari + dua digit): kod dipasang sendiri hanya jika nombor ini lebih besar.
-const KOD_VERSI = 2026122701;
-const KOD_NOTA = 'Kod pengadil ditaip sendiri di web admin › Pengadil (tidak lagi dijana)';
+const KOD_VERSI = 2026122702;
+const KOD_NOTA = 'Borang rumah: NO ikut kuota dan DIISI kira semua baris';
 // Kod asas paling lama yang boleh menjalankan fail ini. Naikkan kepada KOD_VERSI HANYA jika Sir mesti menampal semula:
 // kebenaran Google (oauthScopes) baharu, atau trigger / menu / pintu masuk baharu.
 const KOD_ASAS_MIN = 2026122504;
