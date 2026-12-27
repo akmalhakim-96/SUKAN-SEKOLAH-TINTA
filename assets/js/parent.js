@@ -101,6 +101,9 @@
   function barisAmaran() {
     var A = window.Amaran;
     if (!A || !A.tersedia()) return '';
+    if (A.hidup() && !A.siap()) {
+      return '<button type="button" class="sedia-amaran" data-amaran>' + S.ikonLoceng() + '<span>Notifikasi belum siap: pop-up wajib dihidupkan.</span><b>Selesaikan</b></button>';
+    }
     if (A.hidup()) {
       return '<button type="button" class="sedia-amaran on" data-amaran>' + S.ikonLoceng() + '<span>Notifikasi dipasang untuk ' +
         esc(A.anak().map(function (k) { return k.nama.split(' ')[0]; }).join(', ')) + '</span><b>Urus</b></button>';
@@ -684,7 +687,7 @@
         'Lapor di khemah ' + esc(h.permata) + ' (Rumah ' + esc(h.warna) + ') sekarang.</p></div>';
     }
     var A = window.Amaran, ikut = A && A.ikut(k);
-    var btnAmaran = A && A.tersedia() ? '<button type="button" class="btn btn-sm btn-amaran' + (ikut ? ' on' : '') + '" data-amaran-anak="' + idx + '">' + S.ikonLoceng() + (ikut ? 'Notifikasi dipasang' : 'Pasang notifikasi') + '</button>' : '';
+    var btnAmaran = A && A.tersedia() ? '<button type="button" class="btn btn-sm btn-amaran' + (ikut ? ' on' : '') + '" data-amaran-anak="' + idx + '">' + S.ikonLoceng() + (ikut ? (A.siap() ? 'Notifikasi dipasang' : 'Selesaikan notifikasi') : 'Pasang notifikasi') + '</button>' : '';
     var kenapa = btnAmaran && !ikut ? '<p class="kid-kenapa"><b>Kenapa?</b> Bila acara anak hampir bermula, telefon anda akan berbunyi supaya anak sempat lapor di khemah rumah. Tak perlu pantau web sepanjang hari. Percuma dan boleh dimatikan bila-bila masa.</p>' : '';
     html += claimHTML(k);
     if (!ev.length) {
@@ -861,9 +864,9 @@
     var A = window.Amaran;
     if (A && A.tersedia()) {
       html += '<div class="card"><h2 class="mb-s">Notifikasi telefon <small class="pilihan">pilihan</small></h2>' +
-        '<p class="note mb">' + (A.hidup() ? 'Notifikasi dipasang untuk ' + esc(A.anak().map(function (k) { return k.nama; }).join(', ')) + '.'
+        '<p class="note mb">' + (A.hidup() && !A.siap() ? 'Notifikasi belum siap: pop-up wajib dihidupkan.' : A.hidup() ? 'Notifikasi dipasang untuk ' + esc(A.anak().map(function (k) { return k.nama; }).join(', ')) + '.'
           : 'Telefon berbunyi bila acara anak anda diminta bersedia, supaya anak sempat lapor di khemah rumah. Tak perlu pantau web sepanjang hari. Tidak wajib: web tetap boleh digunakan tanpa notifikasi.') + '</p>' +
-        '<button type="button" class="btn btn-ghost btn-sm" data-amaran>' + S.ikonLoceng() + (A.hidup() ? 'Urus notifikasi' : 'Pasang notifikasi') + '</button></div>';
+        '<button type="button" class="btn btn-ghost btn-sm" data-amaran>' + S.ikonLoceng() + (A.hidup() ? (A.siap() ? 'Urus notifikasi' : 'Selesaikan') : 'Pasang notifikasi') + '</button></div>';
     }
     var lajur = [], nLajur = Math.max(ind.length, ber.length, 1);
     for (var lx = 0; lx < nLajur; lx++) lajur.push(lx);

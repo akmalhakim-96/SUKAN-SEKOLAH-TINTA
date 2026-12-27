@@ -28,6 +28,10 @@
   }
   function hidup() { var s = baca(); return !!(s.hidup && s.anak.length && 'Notification' in window && Notification.permission === 'granted'); }
 
+  // Pop-up WAJIB (keputusan Sir Akmal): pemasangan dikira siap hanya selepas ibu bapa nampak mesej ujian pop-up.
+  // Pelayar tidak memberitahu web sama ada pop-up hidup, jadi pengesahan datang daripada jawapan ujian.
+  function siap() { return hidup() && !!baca().popup; }
+
   // ---------- service worker & langganan ----------
   function daftarSW() {
     return navigator.serviceWorker.register('sw.js?api=' + encodeURIComponent((C.API_URL || '').trim()), { scope: './' })
@@ -68,7 +72,7 @@
     return pushSub().then(function (json) {
       return API.langgan(json, anak.map(function (k) { return { nama: k.nama, kelas: k.kelas }; })).then(function () {
         var lama = baca();
-        tulis({ hidup: true, anak: anak, endpoint: json.endpoint, diuji: !!(lama.hidup && lama.diuji && lama.endpoint === json.endpoint) }); ubah();
+        tulis({ hidup: true, anak: anak, endpoint: json.endpoint, popup: !!(lama.hidup && lama.popup && lama.endpoint === json.endpoint) }); ubah();
       });
     });
   }
@@ -84,7 +88,7 @@
       .catch(function (er) { uji = null; mesej = er.message; })
       .then(render);
   }
-  function tandaDiuji() { var s = baca(); s.diuji = true; tulis(s); uji = null; mesej = 'Bagus! Notifikasi sudah sedia. Anda boleh tutup tetingkap ini.'; render(); }
+  function tandaDiuji() { var s = baca(); s.popup = true; tulis(s); uji = null; mesej = 'Bagus! Notifikasi sudah sedia. Anda boleh tutup tetingkap ini.'; render(); ubah(); }
   // Semak langganan masih wujud (contoh: selepas pelayar membersihkan data)
   function semakLangganan() {
     if (API.demo || !baca().hidup || !('serviceWorker' in navigator)) return;
@@ -135,7 +139,9 @@
     } else {
       var senarai = on ? baca().anak : draf;
       if (on && uji) { html += ujiHTML(); d.innerHTML = html; return; }
-      html += (on ? '<p class="am-status">✓ Notifikasi dipasang' + (baca().diuji ? ' · sudah diuji' : '') + '</p>' : '') +
+      html += (!on ? '' : siap() ? '<p class="am-status">✓ Notifikasi dipasang · sudah diuji</p>' :
+          '<div class="am-belum"><strong>Belum siap: pop-up wajib dihidupkan</strong><p>Tanpa pop-up, telefon hanya berbunyi dan anda mungkin terlepas panggilan anak.</p>' +
+          '<button type="button" class="btn btn-dark am-penuh" data-uji' + (sibuk ? ' disabled' : '') + '>Uji pop-up sekarang</button></div>') +
         '<h3 class="am-sub">Anak anda</h3>' +
         (senarai.length ? '<ul class="am-senarai">' + senarai.map(function (k) { return anakHTML(k, true); }).join('') + '</ul>'
           : '<p class="am-nota">Belum ada. Taip nama anak di bawah.</p>') +
@@ -143,7 +149,7 @@
         '<input id="am-cari" class="fld" type="search" placeholder="Taip nama anak untuk tambah" autocomplete="off" enterkeyhint="search">' +
         '<ul id="am-hasil" class="am-hasil"></ul>' +
         (mesej ? '<p class="am-mesej" role="status">' + esc(mesej) + '</p>' : '') +
-        (on ? '<button type="button" class="btn ' + (baca().diuji ? 'btn-ghost' : 'btn-dark') + ' am-penuh" data-uji' + (sibuk ? ' disabled' : '') + '>' + S.ikonSedia() + ' Uji bunyi</button>' +
+        (on ? (siap() ? '<button type="button" class="btn btn-ghost am-penuh" data-uji' + (sibuk ? ' disabled' : '') + '>' + S.ikonSedia() + ' Uji notifikasi</button>' : '') +
             '<button type="button" class="btn btn-ghost am-penuh" data-matikan' + (sibuk ? ' disabled' : '') + '>Matikan notifikasi</button>'
           : '<button type="button" class="btn btn-dark am-penuh" data-hidup' + (!senarai.length || sibuk ? ' disabled' : '') + '>' + (sibuk ? 'Sedang memasang…' : 'Pasang notifikasi') + '</button>') +
         (on ? panduanHTML() : '') +
@@ -170,22 +176,18 @@
     return '<details class="am-panduan"><summary>' + S.ikonLoceng() + '<span>Tukar bunyi atau hidupkan pop-up</span></summary>' + langkahTetapan() + '</details>';
   }
   function ujiHTML() {
-    var nama = baca().anak.map(function (k) { return esc(k.nama.split(' ')[0]); }).join(' & ');
     if (uji === 'hantar') return '<div class="am-uji"><p class="am-uji-tanya">Menghantar notifikasi ujian…</p><p class="am-nota">Tunggu sebentar.</p></div>';
-    if (uji === 'tanya') return '<div class="am-uji"><p class="am-status">✓ Notifikasi dipasang untuk ' + nama + '</p>' +
-      '<p class="am-uji-langkah">Langkah terakhir: ujian</p>' +
-      '<p class="am-uji-tanya">Kami baru hantar satu notifikasi ujian. Apa yang berlaku?</p>' +
+    if (uji === 'tanya') return '<div class="am-uji"><p class="am-uji-langkah">Langkah terakhir (wajib): pop-up</p>' +
+      '<p class="am-uji-tanya">Kami baru hantar satu notifikasi ujian. Adakah mesej pop-up di skrin?</p>' +
       (mesejUji ? '<div class="am-tiba" role="status"><small>Mesej sudah tiba di telefon ini</small><strong>' + esc(mesejUji.tajuk) + '</strong><p>' + esc(mesejUji.isi) + '</p></div>' : '') +
-      '<div class="am-uji-pilih am-uji-tiga"><button type="button" class="btn btn-dark" data-uji-ya>Berbunyi dan mesej pop-up</button>' +
-      '<button type="button" class="btn btn-ghost" data-uji-popup>Berbunyi, tiada pop-up</button>' +
+      '<div class="am-uji-pilih am-uji-tiga"><button type="button" class="btn btn-dark" data-uji-ya>Ya, mesej pop-up</button>' +
+      '<button type="button" class="btn btn-ghost" data-uji-popup>Bunyi sahaja, tiada pop-up</button>' +
       '<button type="button" class="btn btn-ghost" data-uji-tidak>Tidak berbunyi</button></div>' +
       panduanHTML() +
       '<p class="am-nota">Tiada apa-apa muncul? Tunggu 10 saat, kemudian pilih <b>Tidak berbunyi</b>.</p></div>';
-    if (uji === 'popup') return '<div class="am-uji"><p class="am-uji-tanya">Hidupkan pop-up di telefon anda</p>' +
+    if (uji === 'popup') return '<div class="am-uji"><p class="am-uji-tanya">Wajib: hidupkan pop-up di telefon anda</p>' +
       '<p class="am-nota">Telefon biasanya menetapkan notifikasi laman web kepada bunyi sahaja. Tukar sekali sahaja:</p>' + langkahTetapan() +
-      '<div class="am-uji-pilih"><button type="button" class="btn btn-dark" data-uji>Uji sekali lagi</button>' +
-      '<button type="button" class="btn btn-ghost" data-uji-ya>Sudah pop-up</button></div>' +
-      '<button type="button" class="btn btn-ghost btn-sm am-penuh" data-uji-tutup>Kembali</button></div>';
+      '<div class="am-uji-pilih am-uji-tiga"><button type="button" class="btn btn-dark" data-uji>Sudah hidupkan, uji sekali lagi</button></div></div>';
     // uji === 'tidak': langkah membaiki, ringkas
     var tip = IOS
       ? '<li>Matikan mod senyap (suis di tepi iPhone) dan <b>Fokus / Jangan Ganggu</b>.</li>' +
@@ -195,8 +197,7 @@
         '<li>Buka <b>Tetapan › Apps › Chrome › Notifikasi</b>: benarkan, dan pastikan laman ini dibenarkan.</li>' +
         '<li>Matikan <b>Penjimat bateri</b> untuk Chrome jika ada.</li>';
     return '<div class="am-uji"><p class="am-uji-tanya">Cuba langkah ini, kemudian uji sekali lagi:</p><ol class="am-langkah">' + tip + '</ol>' +
-      '<div class="am-uji-pilih"><button type="button" class="btn btn-dark" data-uji>Uji sekali lagi</button>' +
-      '<button type="button" class="btn btn-ghost" data-uji-ya>Sudah berbunyi</button></div>' +
+      '<div class="am-uji-pilih am-uji-tiga"><button type="button" class="btn btn-dark" data-uji>Uji sekali lagi</button></div>' +
       '<p class="am-nota">Jika masih tidak berbunyi, jangan risau: kad <b>Sila bersedia</b> tetap dipaparkan di laman utama.</p>' +
       '<button type="button" class="btn btn-ghost btn-sm am-penuh" data-uji-tutup>Kembali</button></div>';
   }
@@ -271,7 +272,7 @@
     set: function (amaran) { kunciAwam = amaran && amaran.kunci ? amaran.kunci : null; },
     // Tunjuk butang amaran? Mod sebenar perlukan kunci daripada pelayan.
     tersedia: function () { return (API.demo || !!kunciAwam) && keadaan() !== 'tidak'; },
-    hidup: hidup,
+    hidup: hidup, siap: siap,
     pushSub: pushSub, hentiPush: hentiPush, keadaan: keadaan,
     anak: function () { return hidup() ? baca().anak : []; },
     ikut: function (k) { return hidup() && baca().anak.some(function (x) { return sama(x, k); }); },

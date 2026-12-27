@@ -113,6 +113,10 @@
     'hidupkan': 'فعّل', 'Pop-up': 'النافذة المنبثقة', '(Pop on screen).': '(Pop on screen).', 'tekan': 'اضغط على',
     ', kemudian pilih bunyi yang anda suka.': '، ثم اختر الصوت الذي تفضله.', 'Samsung: pilihan ini tiada? Buka': 'سامسونج: لا تجد هذا الخيار؟ افتح', 'Tetapan › Notifikasi › Tetapan lanjutan': 'الإعدادات › الإشعارات › الإعدادات المتقدمة', ', hidupkan': '، وفعّل',
     'Urus kategori notifikasi': 'إدارة فئات الإشعارات', ', kemudian cuba semula.': '، ثم حاول مرة أخرى.',
+    'Belum siap: pop-up wajib dihidupkan': 'لم يكتمل: يجب تفعيل النوافذ المنبثقة', 'Tanpa pop-up, telefon hanya berbunyi dan anda mungkin terlepas panggilan anak.': 'بدون النوافذ المنبثقة يصدر الهاتف صوتًا فقط وقد يفوتك استدعاء طفلك.', 'Uji pop-up sekarang': 'اختبر النافذة المنبثقة الآن', 'Uji notifikasi': 'اختبار الإشعار',
+    '✓ Notifikasi dipasang · sudah diuji': '✓ الإشعارات مفعّلة · تم الاختبار', 'Langkah terakhir (wajib): pop-up': 'الخطوة الأخيرة (إلزامية): النافذة المنبثقة', 'Kami baru hantar satu notifikasi ujian. Adakah mesej pop-up di skrin?': 'أرسلنا إشعارًا تجريبيًا. هل ظهرت الرسالة على شاشتك؟', 'Ya, mesej pop-up': 'نعم، ظهرت الرسالة',
+    'Bunyi sahaja, tiada pop-up': 'صوت فقط دون ظهور الرسالة', 'Wajib: hidupkan pop-up di telefon anda': 'إلزامي: فعّل النوافذ المنبثقة على هاتفك', 'Sudah hidupkan, uji sekali lagi': 'فعّلتها، اختبر مرة أخرى', 'Notifikasi belum siap: pop-up wajib dihidupkan.': 'لم يكتمل تفعيل الإشعارات: يجب تفعيل النوافذ المنبثقة.',
+    'Selesaikan': 'أكمل', 'Selesaikan notifikasi': 'أكمل الإشعارات',
     'Ujian amaran Hari Sukan': 'تنبيه تجريبي ليوم الرياضة', 'Acara anak anda dipanggil. Buka app untuk butiran.': 'تم استدعاء فعالية طفلك. افتح التطبيق لمعرفة التفاصيل.',
 
     // Sijil

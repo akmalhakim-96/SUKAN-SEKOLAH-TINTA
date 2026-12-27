@@ -75,6 +75,7 @@ token Telegram. Semua dalam Apps Script Script Properties. Data contoh mesti nam
   Butang dipapar walaupun anak belum ada acara (langganan ikut nama anak).
   Bunyi & pop-up notifikasi TIDAK boleh ditetapkan oleh web (Android: saluran laman web = bunyi sahaja; pengguna hidupkan pop-up / tukar bunyi sendiri).
   Panduan ada dalam helaian "Pasang notifikasi" (langkahTetapan, amaran.js); jawapan ujian: pop-up / tiada pop-up / tidak berbunyi.
+  Pop-up WAJIB (keputusan Sir Akmal, 27 Dis 2026): selagi ibu bapa belum sahkan mesej ujian pop-up, status "Belum siap" (Amaran.siap, medan popup); bunyi tetap dihantar.
 
 - Galeri foto (permintaan Sir Akmal): folder Drive "Galeri Sukan 2027" (dicipta `pasangGaleri()`, ID dalam
   Script Properties GALERI_FOLDER, dikongsi Anyone with link · Viewer). Muat naik → keluar di web dalam 2 minit

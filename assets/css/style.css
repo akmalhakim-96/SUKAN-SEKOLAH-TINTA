@@ -358,6 +358,9 @@ img { display: block; }
 .am-tiba small { display: block; font-size: 12px; margin-bottom: 4px; }
 .am-tiba strong { display: block; font-size: 15px; }
 .am-tiba p { margin: 2px 0 0; font-size: 14px; }
+.am-belum { padding: 12px 14px; border-radius: 14px; background: #FFF1C9; color: #5A3600; }
+.am-belum strong { display: block; font-size: 15px; }
+.am-belum p { margin: 4px 0 0; font-size: 14px; }
 .am-panduan { margin-top: 12px; border-radius: 14px; background: var(--soft); }
 .am-panduan summary { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 14px; font-size: 15px; font-weight: 700; color: var(--brand); cursor: pointer; list-style: none; }
 .am-panduan summary::-webkit-details-marker { display: none; }
