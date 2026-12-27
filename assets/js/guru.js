@@ -184,7 +184,12 @@
       var hari = Math.round((t - new Date(k.getFullYear(), k.getMonth(), k.getDate())) / 864e5);
       var tajuk = hari > 0 ? 'Pendaftaran ditutup dalam <b class="gi-besar">' + hari + ' hari</b>'
         : (hari === 0 ? 'Pendaftaran ditutup <b class="gi-besar">hari ini</b>' : 'Pendaftaran sudah ditutup');
-      bar.push(baris('⏳', tajuk, '<span class="sub">' + esc(S.tarikhPapar(info.tutupDaftar)) + '</span>'));
+      var lain = (info.tutupSenarai || []).filter(function (x) { return x.label && x.tarikh > info.tutupDaftar; });
+      bar.push(baris('⏳', tajuk, '<span class="sub">' + (info.tutupLabel ? esc(info.tutupLabel) + ' · ' : '') + esc(S.tarikhPapar(info.tutupDaftar)) +
+        (info.tutupAcara ? ' · ' + esc(info.tutupAcara) : '') + '</span>' +
+        (lain.length ? '<ul class="gi-kurang">' + lain.map(function (x) {
+          return '<li><span>' + esc(x.label) + (x.acara ? ' · ' + esc(x.acara) : '') + '</span><span class="pill">' + esc(S.tarikhPapar(x.tarikh)) + '</span></li>';
+        }).join('') + '</ul>' : '')));
     }
     // 2. Acara belum cukup kuota
     var kurang = acaraKuota.map(function (a) {
