@@ -2,6 +2,7 @@
    malam. Dimuat oleh tirai.js hanya bila halaman itu dipapar. mula(kanvas) → { lukis(t), saiz(), dorong(), henti() }.
    Kanvas lut sinar: angka kiraan hari (HTML) berada di BELAKANG pelari. */
 import * as THREE from './vendor/three.module.min.js';
+import { binaBadan, binaTulang } from './badan3d.js';
 
 const PERMATA = [
   { warna: 0x1E6BFF, gelap: 0x06226E, cahaya: '#4C8DFF' },   // SAPPHIRE
@@ -28,37 +29,6 @@ function lengkung(titik, f) {
   return (2 * u3 - 3 * u2 + 1) * b[1] + (u3 - 2 * u2 + u) * m1 + (-2 * u3 + 3 * u2) * c[1] + (u3 - u2) * m2;
 }
 
-/** Anggota badan: bentuk larik bersegi (macam permata dipotong) tergantung ke bawah dari sendi. */
-function anggota(profil, segi, pipih) {
-  const g = new THREE.LatheGeometry(profil.map(p => new THREE.Vector2(p[0], -p[1])), segi || 7);
-  // Potongan tidak sekata supaya kelihatan seperti kristal, bukan patung kayu (ikut kedudukan: tepi kekal bercantum)
-  const v = g.attributes.position;
-  for (let i = 0; i < v.count; i++) {
-    const x = v.getX(i), y = v.getY(i), z = v.getZ(i), n = Math.sin(Math.round(x * 500) * 12.9 + Math.round(y * 500) * 78.2 + Math.round(z * 500) * 37.7) * 43758.5;
-    const k = 1 + ((n - Math.floor(n)) - .5) * .2;
-    v.setXYZ(i, x * k, y + (k - 1) * .12, z * k);
-  }
-  if (pipih) g.scale(pipih[0], 1, pipih[1]);
-  return g;
-}
-const BENTUK = {
-  paha: anggota([[0, -.03], [.085, .0], [.108, .12], [.09, .28], [.062, .43], [0, .46]]),
-  betis: anggota([[0, -.03], [.062, .0], [.074, .11], [.05, .27], [.034, .41], [0, .44]]),
-  lengan: anggota([[0, -.05], [.078, -.01], [.07, .1], [.045, .25], [0, .29]], 6),
-  hasta: anggota([[0, -.03], [.047, .01], [.046, .09], [.028, .22], [0, .24]], 6),
-  tangan: new THREE.IcosahedronGeometry(.05, 0).scale(.8, 1.15, 1),
-  dada: anggota([[0, -.56], [.07, -.54], [.185, -.485], [.215, -.38], [.17, -.17], [.125, -.02], [.14, .05], [0, .1]].slice().reverse().map(p => [p[0], p[1]]), 9, [1.12, .68]),
-  pinggul: anggota([[0, -.1], [.14, -.06], [.155, .05], [.1, .15], [0, .18]], 8, [1.05, .8]),
-  leher: anggota([[.052, -.12], [.056, .02]], 6),
-  kepala: new THREE.IcosahedronGeometry(.115, 1).scale(.84, 1.12, .98),
-  kasut: (() => {
-    const s = new THREE.Shape();
-    s.moveTo(-.075, 0); s.lineTo(.16, 0); s.lineTo(.185, .03); s.lineTo(.1, .075); s.lineTo(.03, .11); s.lineTo(-.06, .1); s.closePath();
-    const g = new THREE.ExtrudeGeometry(s, { depth: .06, bevelEnabled: true, bevelThickness: .012, bevelSize: .01, bevelSegments: 1 });
-    g.translate(0, -.1, -.03); g.rotateY(-Math.PI / 2);
-    return g;
-  })()
-};
 // Batu permata potongan brilliant
 const BATU = new THREE.LatheGeometry([[0, -1], [.98, .08], [1, .16], [.62, .48], [0, .48]].map(p => new THREE.Vector2(p[0], p[1])), 8);
 
@@ -75,52 +45,67 @@ function persekitaran(renderer) {   // pantulan studio: jalur cahaya lembut atas
   return rt.texture;
 }
 
-function pelari(p, env) {
-  const bahan = new THREE.MeshPhysicalMaterial({
-    color: p.warna, emissive: p.gelap, emissiveIntensity: .45, metalness: .5, roughness: .1, clearcoat: 1, clearcoatRoughness: .06,
-    flatShading: true, envMap: env, envMapIntensity: 1.7
-  });
-  const cerah = new THREE.MeshPhysicalMaterial({ color: 0xffffff, emissive: p.warna, emissiveIntensity: .5, metalness: .2, roughness: .2, flatShading: true, envMap: env });
-  const akar = new THREE.Group(), badan = new THREE.Group(); akar.add(badan);
-  const pasang = (bentuk, induk, x, y, z, m) => { const o = new THREE.Mesh(bentuk, m || bahan); o.position.set(x, y, z); induk.add(o); return o; };
-  const sendi = (induk, x, y, z) => { const g = new THREE.Group(); g.position.set(x, y, z); induk.add(g); return g; };
-  const pinggul = sendi(badan, 0, 0, 0); pasang(BENTUK.pinggul, pinggul, 0, 0, 0);
-  const tulang = sendi(badan, 0, .08, 0); pasang(BENTUK.dada, tulang, 0, 0, 0);
-  pasang(BENTUK.leher, tulang, 0, .565, .015);
-  const kepala = sendi(tulang, 0, .7, .035); pasang(BENTUK.kepala, kepala, 0, 0, 0);
-  const kaki = [], tangan = [];
-  [-1, 1].forEach(s => {
-    const h = sendi(pinggul, s * .095, -.03, 0); pasang(BENTUK.paha, h, 0, 0, 0);
-    const l = sendi(h, 0, -.44, 0); pasang(BENTUK.betis, l, 0, 0, 0);
-    const b = sendi(l, 0, -.42, 0); pasang(BENTUK.kasut, b, 0, 0, 0, cerah);
-    kaki.push({ h, l, b });
-    const bahu = sendi(tulang, s * .25, .44, 0); pasang(BENTUK.lengan, bahu, 0, 0, 0);
-    const siku = sendi(bahu, 0, -.27, 0); pasang(BENTUK.hasta, siku, 0, 0, 0); pasang(BENTUK.tangan, siku, 0, -.25, 0);
-    bahu.rotation.z = s * .13;
-    tangan.push({ bahu, siku, s });
-  });
+/** Bahan kristal gelap: pantulan studio + cahaya permata di tepi badan (fresnel); baju warna rumah, kasut putih. */
+function bahanKristal(p, env, cermin) {
+  const b = new THREE.MeshPhysicalMaterial({ color: p.warna, metalness: .55, roughness: .24, clearcoat: .35, clearcoatRoughness: .2, envMap: env, envMapIntensity: 1.25,
+    side: cermin ? THREE.BackSide : THREE.FrontSide, transparent: !!cermin, opacity: cermin ? .22 : 1 });
+  const u = { tepi: { value: new THREE.Color(p.cahaya) }, kuat: { value: 1 } };
+  b.userData.u = u;
+  b.onBeforeCompile = s => {
+    s.uniforms.uTepi = u.tepi; s.uniforms.uKuat = u.kuat;
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vAsal;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvAsal = position;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uTepi; uniform float uKuat; varying vec3 vAsal;')
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        // Kawasan pakaian ikut pose asas badan: baju berlengan pendek, seluar pendek, kasut
+        float ax = abs(vAsal.x), y0 = vAsal.y, lengan = smoothstep(-.004, .004, ax - (.135 + (1.415 - y0) * .385)), panjang = (ax - .185) * .359 + (1.415 - y0) * .932;
+        #define TEPI(v) smoothstep(-.0025, .0025, v)
+        float kasut = 1. - TEPI(y0 - .098), seluar = TEPI(y0 - .682) * (1. - TEPI(y0 - .93)) * (1. - step(.3, ax));
+        float baju = TEPI(y0 - .93) * (1. - TEPI(y0 - ax * .35 - 1.452)) * mix(1., 1. - TEPI(panjang - .135), lengan), fabrik = max(baju, seluar);
+        // Jalur putih pada dada, tepi seluar dan ikat kepala
+        float jalur = baju * smoothstep(.004, .0, abs(vAsal.y - 1.262 - abs(vAsal.x) * .35) - .016);
+        jalur = max(jalur, baju * lengan * smoothstep(.003, .0, abs(panjang - .118) - .008));
+        jalur = max(jalur, seluar * smoothstep(.004, .0, abs(vAsal.z) - .012) * step(.12, abs(vAsal.x)));
+        jalur = max(jalur, smoothstep(.003, .0, abs(vAsal.y - 1.703) - .011) * step(1.6, vAsal.y));
+        vec3 jt = diffuseColor.rgb;
+        diffuseColor.rgb = mix(jt * .5, jt, baju);
+        diffuseColor.rgb = mix(diffuseColor.rgb, jt * .3 + vec3(.0, .004, .02), seluar);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.93, .95, 1.), max(kasut, jalur));`)
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(.2, .5, max(fabrik, jalur));')
+      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = mix(.45, .1, max(max(fabrik, kasut), jalur));')
+      .replace('#include <opaque_fragment>', `float fr = pow(1. - clamp(abs(dot(normalize(vViewPosition), normal)), 0., 1.), 2.4);
+        outgoingLight += uTepi * fr * 1.5 * uKuat * (1. - kasut * .7) * (1. - fabrik * .35);
+        #include <opaque_fragment>`);
+  };
+  return b;
+}
+
+function pelari(p, env, bentuk, cermin) {
+  const bahan = bahanKristal(p, env, cermin), akar = new THREE.Group(), badan = new THREE.Group(), t = binaTulang();
+  const kulit = new THREE.SkinnedMesh(bentuk, bahan); kulit.frustumCulled = false; kulit.renderOrder = cermin ? 2 : 4;
+  badan.add(t[0]); badan.add(kulit); akar.add(badan); akar.updateMatrixWorld(true);
+  kulit.bind(new THREE.Skeleton(t));
+  const asas = t[0].position.y, kaki = [[t[7], t[8], t[9]], [t[10], t[11], t[12]]], tangan = [[t[3], t[4], -1], [t[5], t[6], 1]];
   return {
     akar, bahan,
     gerak(f, laju) {
       let rendah = 9;
       kaki.forEach((k, i) => {
         const q = f + i * .5, a = lengkung(PINGGUL, q), b = lengkung(LUTUT, q), c = lengkung(BUKU, q);
-        k.h.rotation.x = -a * DARJAH; k.l.rotation.x = b * DARJAH; k.b.rotation.x = -c * DARJAH;
-        const A = a * DARJAH, B = (a - b) * DARJAH;
-        rendah = Math.min(rendah, -.03 - .44 * Math.cos(A) - .42 * Math.cos(B));
+        k[0].rotation.x = -a * DARJAH; k[1].rotation.x = b * DARJAH; k[2].rotation.x = -c * DARJAH;
+        k[0].rotation.z = (i ? -1 : 1) * 2.5 * DARJAH;
+        rendah = Math.min(rendah, -.025 - .415 * Math.cos(a * DARJAH) - .415 * Math.cos((a - b) * DARJAH));
       });
       const ayun = Math.sin((f + .02) * Math.PI * 2);
-      tangan.forEach(t => {
-        const w = t.s < 0 ? -1 : 1;   // tangan berlawanan dengan kaki
-        t.bahu.rotation.x = (ayun * w * 52 + 8) * DARJAH;
-        t.siku.rotation.x = -(92 + ayun * -w * 20) * DARJAH;
-        t.siku.rotation.z = -t.s * .22;
+      tangan.forEach(([bahu, siku, s]) => {
+        const w = ayun * s;   // tangan berlawanan dengan kaki
+        bahu.rotation.set((w * 50 + 6) * DARJAH, 0, -s * 13 * DARJAH);
+        siku.rotation.set(-(96 - w * 16) * DARJAH, 0, -s * 16 * DARJAH);
       });
-      // Fasa terbang: badan naik sedikit di antara dua langkah
-      const terbang = Math.max(0, Math.sin(f * Math.PI * 4 - 1.35)) * .075;
-      badan.position.y = -rendah + .105 + terbang;
-      pinggul.rotation.y = -ayun * .16; tulang.rotation.y = ayun * .2;
-      badan.rotation.x = (9 + laju * 4) * DARJAH; kepala.rotation.x = -(8 + laju * 3) * DARJAH; kepala.rotation.y = -ayun * .12;
+      const terbang = Math.max(0, Math.sin(f * Math.PI * 4 - 1.35)) * .07;   // kedua-dua kaki terapung antara langkah
+      t[0].position.y = asas; badan.position.y = -rendah + .085 + terbang - asas;
+      t[0].rotation.set((6 + laju * 3) * DARJAH, -ayun * .13, Math.cos(f * Math.PI * 2) * .025);
+      t[1].rotation.set((3 + laju * 2) * DARJAH, ayun * .26, 0);
+      t[2].rotation.set(-(8 + laju * 4) * DARJAH, -ayun * .12, 0);
     }
   };
 }
@@ -141,9 +126,9 @@ export function mula(kanvas) {
     c.fillStyle = '#0a1a46'; c.fillRect(0, 0, 512, 512);
     PERMATA.forEach((p, i) => {
       const x = i * 128, g = c.createLinearGradient(x, 0, x + 128, 0);
-      g.addColorStop(0, p.cahaya + '00'); g.addColorStop(.5, p.cahaya + '66'); g.addColorStop(1, p.cahaya + '00');
+      g.addColorStop(0, p.cahaya + '00'); g.addColorStop(.5, p.cahaya + '3c'); g.addColorStop(1, p.cahaya + '00');
       c.fillStyle = g; c.fillRect(x, 0, 128, 512);
-      c.fillStyle = p.cahaya + '55'; c.fillRect(x + 44, 60, 40, 150);
+      c.fillStyle = p.cahaya + '30'; c.fillRect(x + 61, 40, 6, 190);
     });
     c.fillStyle = '#ffffff'; for (let i = 0; i <= 4; i++) c.fillRect(Math.min(507, Math.max(0, i * 128 - 2.5)), 0, 5, 512);
   });
@@ -155,34 +140,49 @@ export function mula(kanvas) {
 
   // --- Pelari, bayang cahaya di kaki, dan pantulan di trek ---
   const kabur = kanvasTeks(128, 128, c => { const g = c.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.35, 'rgba(255,255,255,.35)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(0, 0, 128, 128); });
+  const jejakTex = kanvasTeks(8, 256, c => { const g = c.createLinearGradient(0, 0, 0, 256); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(.7, 'rgba(255,255,255,.35)'); g.addColorStop(1, 'rgba(255,255,255,1)'); c.fillStyle = g; c.fillRect(0, 0, 8, 256); });
+  const bentuk = binaBadan(.0155);
   const semua = PERMATA.map((p, i) => {
-    const r = pelari(p, env), x = i - 1.5;
+    const r = pelari(p, env, bentuk), x = i - 1.5;
     adegan.add(r.akar);
-    const cermin = pelari(p, env); cermin.akar.scale.y = -1; adegan.add(cermin.akar);
-    cermin.bahan.side = THREE.BackSide; cermin.akar.traverse(o => { if (o.isMesh) { o.material.side = THREE.BackSide; o.material.transparent = true; o.material.opacity = .28; o.renderOrder = 2; } });
+    const cermin = pelari(p, env, bentuk, true); cermin.akar.scale.y = -1; adegan.add(cermin.akar);
     const lampu = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 1.7), new THREE.MeshBasicMaterial({ map: kabur, color: p.cahaya, transparent: true, opacity: .75, blending: THREE.AdditiveBlending, depthWrite: false }));
     lampu.rotation.x = -Math.PI / 2; lampu.position.y = .012; lampu.renderOrder = 3; adegan.add(lampu);
     const aura = new THREE.Sprite(new THREE.SpriteMaterial({ map: kabur, color: p.cahaya, transparent: true, opacity: .34, blending: THREE.AdditiveBlending, depthWrite: false }));
     aura.scale.set(2.3, 3, 1); aura.renderOrder = 0; adegan.add(aura);
-    return { p, r, cermin, lampu, aura, x, fasa: i * .29, z: 0 };
+    // Jejak cahaya laju di belakang pelari
+    const jejak = [[-.2, 1.12, .012, 5], [.2, 1.2, .009, 6.5], [-.09, .5, .008, 4.4], [.1, .34, .011, 5.6], [0, .02, .3, 7]].map(q => {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(q[2], q[3]).translate(0, q[3] / 2, 0), new THREE.MeshBasicMaterial({ map: jejakTex, color: p.cahaya, transparent: true, opacity: q[1] < .1 ? .3 : .8, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+      m.rotation.x = -Math.PI / 2; m.userData.q = q; m.renderOrder = 3; adegan.add(m); return m;
+    });
+    return { p, r, cermin, lampu, aura, jejak, x, fasa: i * .29, z: 0 };
   });
 
-  // --- Permata terapung + serpihan yang meluncur melepasi kamera ---
+  // --- Permata terapung + garis laju halus yang meluncur melepasi kamera ---
   const batu = PERMATA.map((p, i) => {
     const m = new THREE.Mesh(BATU, new THREE.MeshPhysicalMaterial({ color: p.warna, emissive: p.gelap, emissiveIntensity: .8, metalness: .35, roughness: .05, clearcoat: 1, flatShading: true, envMap: env, envMapIntensity: 1.7 }));
     adegan.add(m); return m;
   });
-  const BIL = 110, serpih = new THREE.InstancedMesh(new THREE.OctahedronGeometry(.035, 0), new THREE.MeshBasicMaterial({ toneMapped: false }), BIL), acu = [];
+  const BIL = 90, serpih = new THREE.InstancedMesh(new THREE.BoxGeometry(.007, .007, .16), new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, opacity: .55, blending: THREE.AdditiveBlending, depthWrite: false }), BIL), acu = [];
   const w = new THREE.Color();
   for (let i = 0; i < BIL; i++) {
     const rn = k => { const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return v - Math.floor(v); };
     acu.push({ x: (rn(1) - .5) * 11, y: .1 + rn(2) * 4.6, z: rn(3), l: .6 + rn(4) * .9, s: .5 + rn(5) });
-    serpih.setColorAt(i, w.set(PERMATA[i % 4].cahaya));
+    serpih.setColorAt(i, w.set(i % 3 ? '#BFD4FF' : PERMATA[i % 4].cahaya));
   }
   adegan.add(serpih);
 
+  // --- Lampu limpah stadium jauh di belakang ---
+  const limpah = [];
+  for (let i = 0; i < 10; i++) {
+    const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: kabur, color: 0xdfe9ff, transparent: true, opacity: .8, blending: THREE.AdditiveBlending, depthWrite: false }));
+    const s = i % 2 ? 1 : -1, b = i >> 1; m.position.set(s * (3.2 + b * 1.7), 4.6 + (b % 2) * .25, -13 + b * .8); m.scale.setScalar(1.15); m.renderOrder = 0; adegan.add(m);
+    const g = new THREE.Sprite(m.material.clone()); g.material.opacity = .28; g.position.copy(m.position); g.scale.set(6, .12, 1); adegan.add(g);
+    limpah.push([m, g, i]);
+  }
+
   // --- Letusan cahaya bila ada ucapan baharu ---
-  let dorong = 0, masaLalu = 0, jarak = 0, W = 0, H = 0, tegak = 1, lebar = 1.35;
+  let dorong = 0, masaLalu = 0, jarak = 0, W = 0, H = 0, tegak = 1, lebar = 1.35, atas = 0, bawah = 0;
   const boneka = new THREE.Object3D();
 
   function saiz() {
@@ -190,8 +190,11 @@ export function mula(kanvas) {
     renderer.setPixelRatio(Math.min(devicePixelRatio || 1, W > 900 ? 1.5 : 2)); renderer.setSize(W, H, false);
     kamera.aspect = W / H; tegak = Math.min(1, Math.max(0, (1.35 - W / H) / .85));   // 1 = telefon menegak
     kamera.fov = 30 + tegak * 10; kamera.updateProjectionMatrix();
-    lebar = 1.35 - tegak * .6; trek.scale.x = lebar;
+    lebar = 1.35 - tegak * .7; trek.scale.x = lebar;
   }
+
+  /** Ruang kosong antara tajuk dan label (piksel): pelari sentiasa muat di dalamnya pada semua saiz skrin. */
+  function ruang(a, b) { atas = a; bawah = b; }
 
   function lukis(t) {
     const dt = Math.min(.05, Math.max(0, t - masaLalu)); masaLalu = t;
@@ -208,26 +211,41 @@ export function mula(kanvas) {
       [o.r, o.cermin].forEach(r => { r.gerak(f, laju); r.akar.position.set(x, 0, o.z); });
       o.lampu.position.x = x; o.lampu.position.z = o.z; o.aura.position.set(x, 1.05, o.z - .5);
       const denyut = Math.max(0, depan) * .3 + dorong * .5;
-      o.aura.material.opacity = .22 + denyut * .5; o.r.bahan.emissiveIntensity = .5 + denyut;
+      o.aura.material.opacity = .22 + denyut * .5; o.r.bahan.userData.u.kuat.value = .9 + denyut * 1.3;
+      o.jejak.forEach(m => { const q = m.userData.q; m.position.set(x + q[0], q[1], o.z - .12); m.scale.y = (.8 + laju * .35 + Math.sin(t * 3 + i + q[1] * 9) * .08) * masuk; });
     });
-    batu.forEach((m, i) => {
-      const s = i % 2 ? 1 : -1, luar = i > 1 ? 1 : 0, sebar = 1.02 + (1 - tegak) * 2.4;
-      m.position.set(s * (sebar + luar * (.7 - tegak * .35) + Math.sin(t * .5 + i) * .12), 2.45 + luar * (1.05 + tegak * .5) + Math.sin(t * .8 + i * 1.7) * .13, -1.9 - luar * .8);
-      m.rotation.set(.38 + Math.sin(t * .6 + i) * .16, t * (.7 + i * .06) + i, s * .16);
-      m.scale.setScalar((.24 + luar * .05) * masuk * (1 + dorong * .18));
-    });
+    limpah.forEach(([m, g, i]) => { const h = Math.min(1, Math.max(0, t * 1.6 - (i >> 1) * .35)) * (.86 + Math.sin(t * 1.3 + i) * .14); m.material.opacity = .75 * h; g.material.opacity = .3 * h; });
     acu.forEach((a, i) => {
       const z = ((a.z + jarak * a.l * .16) % 1) * 19 - 15;
-      boneka.position.set(a.x + (Math.abs(a.x) < .4 ? .8 : 0), a.y, z); boneka.rotation.set(t * a.s * 2, t * a.s * 3, 0);
+      boneka.position.set(a.x + (Math.abs(a.x) < .4 ? .8 : 0), a.y, z); boneka.rotation.set(0, 0, 0);
       boneka.scale.set(a.s, a.s, a.s * (1 + laju * 3.4)); boneka.updateMatrix(); serpih.setMatrixAt(i, boneka.matrix);
     });
     serpih.instanceMatrix.needsUpdate = true;
     // Kamera berayun perlahan: depan rendah → suku kiri → suku kanan
-    const sudut = Math.sin(t * .27) * (.17 + (1 - tegak) * .33), jauh = 7.1 + tegak * 2.5 + Math.sin(t * .19) * .45 + (1 - masuk) * 2, tinggi = 1.02 + Math.sin(t * .33) * .22;
+    const sudut = Math.sin(t * .27) * (.17 + (1 - tegak) * .33), tinggi = 1.02 + Math.sin(t * .33) * .22;
+    const tanV = Math.tan(kamera.fov * DARJAH / 2), tanH = tanV * kamera.aspect, cs = Math.cos(sudut), sn = Math.sin(sudut), dasar = bawah || H * .72, h = Math.max(60, dasar - atas);
+    // Jarak paling dekat yang masih memuatkan keempat-empat pelari: lebar skrin dan tinggi ruang
+    let jauh = Math.max(5.2, 1.95 * H / (2 * tanV * h * (.76 + (1 - tegak) * .02)));
+    semua.forEach(o => { const x = o.x * lebar, z = masuk < .98 ? 0 : o.z; jauh = Math.max(jauh, (Math.abs(x * cs - z * sn) + .44) / tanH + x * sn + z * cs); });
+    jauh += (Math.sin(t * .19) + 1) * .2 + (1 - masuk) * 2;
     kamera.position.set(Math.sin(sudut) * jauh, tinggi, Math.cos(sudut) * jauh);
     kamera.lookAt(0, 1.32 + tegak * .12, 0); kamera.rotateZ(Math.sin(t * .27) * -.025);
+    // Kaki pelari berada di atas label, walau apa pun bentuk skrin
+    kamera.clearViewOffset(); kamera.updateMatrixWorld(); boneka.position.set(0, 0, .8);
+    const kaki = (1 - boneka.position.project(kamera).y) / 2 * H;
+    const alih = kaki - (dasar - h * .06);
+    kamera.setViewOffset(W, H, 0, alih, W, H);
+    // Permata melekat pada skrin (bukan trek) supaya tidak pernah menutup angka: di tepi bila skrin lebar, sebaris di atas angka bila menegak
+    batu.forEach((m, i) => {
+      const s = i % 2 ? 1 : -1, luar = i > 1 ? 1 : 0, d = 8, lebarSkrin = W > H;
+      const px = lebarSkrin ? .87 - luar * .1 : .84 - luar * .5, py = lebarSkrin ? atas + h * (.16 + luar * .5) : atas + Math.min(h * .07, 37);
+      const g = Math.min(lebarSkrin ? h * .05 : Math.min(h * .045, 19), 34) * 2 * tanV * d / H;   // jejari dalam piksel → unit 3D
+      m.position.set(s * px * tanH * d, ((H / 2 - py - alih) / (H / 2)) * tanV * d + Math.sin(t * .8 + i * 1.7) * g * .25, -d).applyMatrix4(kamera.matrixWorld);
+      m.quaternion.copy(kamera.quaternion); m.rotateX(.38 + Math.sin(t * .6 + i) * .14); m.rotateY(t * (.7 + i * .06) + i);
+      m.scale.setScalar(g * masuk * (1 + dorong * .2));
+    });
     renderer.render(adegan, kamera);
   }
   saiz();
-  return { lukis, saiz, jimat() { renderer.setPixelRatio(1); renderer.setSize(W, H, false); }, dorong() { dorong = Math.min(1.4, dorong + .8); }, henti() { renderer.dispose(); } };
+  return { lukis, saiz, ruang, jimat() { renderer.setPixelRatio(1); renderer.setSize(W, H, false); }, dorong() { dorong = Math.min(1.4, dorong + .8); }, henti() { renderer.dispose(); } };
 }

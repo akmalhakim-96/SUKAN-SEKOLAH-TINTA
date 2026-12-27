@@ -162,9 +162,9 @@ token Telegram. Semua dalam Apps Script Script Properties. Data contoh mesti nam
   kerana reka bentuk sijil ialah kanvas; tertinggal → disambung sendiri. Sijil BATAL → failnya ke Trash. Jangan kongsi folder ini.
   Masa depan (BELUM dibina): keputusan masuk sistem PAJSK sekolah.
 
-- Halaman COMING SOON (permintaan Sir Akmal, 27 Dis 2026; tirai.js, tirai3d.js, muzik.js, tirai.css): menutup web ibu bapa dan #tv sehingga dibuka di web admin › Coming soon
+- Halaman COMING SOON (permintaan Sir Akmal, 27 Dis 2026; tirai.js, tirai3d.js, badan3d.js, muzik.js, tirai.css): menutup web ibu bapa dan #tv sehingga dibuka di web admin › Coming soon
   (Script Properties TIRAI; kosong = DITUTUP). Semasa ditutup pelayan tidak menghantar jadual/carian/undian (awamWeb_) kecuali dengan PAS_AWAM (diberi selepas kod admin / password rumah).
-  Guru, pengadil, admin, lulus, sijil tidak terkesan. MESTI sentiasa beranimasi (jangan statik). Ucapan pelawat (UCAPAN, 40 terkini) ditapis kesat_; muzik hanya selepas sentuhan pertama (peraturan pelayar).
+  Guru, pengadil, admin, lulus, sijil tidak terkesan. MESTI sentiasa beranimasi (jangan statik), profesional, dan tiada apa bertindih / terkeluar pada telefon, tablet, komputer (susun() mengira ruang antara tajuk dan label). Ucapan pelawat (UCAPAN, 40 terkini) ditapis kesat_; muzik hanya selepas sentuhan pertama (peraturan pelayar).
 
 - Dua bahasa (keputusan Sir Akmal): butang EN | BM di atas kanan setiap laman (<span data-bahasa></span>), pilihan diingat (localStorage `sukan_bahasa`).
   Teks dalam kod KEKAL ditulis dalam BM; assets/js/lang.js menterjemah di skrin. SETIAP teks baharu: tambah dalam KAMUS/CORAK lang.js.
