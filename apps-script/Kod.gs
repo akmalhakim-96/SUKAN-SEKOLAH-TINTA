@@ -860,9 +860,19 @@ function buatTabAcara_(ss, tabs, a) {
   return sh;
 }
 
+/** PANDUAN baris 3: tarikh tutup pendaftaran setiap peringkat, dari tab INFO Sheet Admin. */
+function tutupPanduan_(sh) {
+  let l = [];
+  try { l = info_().tutupSenarai || []; } catch (e) { console.warn('Tarikh tutup: ' + e); }
+  const tk = iso => { const p = iso.split('-'); return Number(p[2]) + '/' + Number(p[1]) + '/' + p[0]; };
+  const teks = l.length ? '⏳ Tarikh tutup pendaftaran: ' + l.map(x => (x.label || 'Semua acara') + (x.acara ? ' (' + x.acara + ')' : '') + ' ' + tk(x.tarikh)).join(' · ') : '';
+  const c = sh.getRange('A3');
+  if (String(c.getValue()) !== teks) c.setValue(teks).setFontWeight('bold');
+}
 function binaPanduan_(ss, senarai, tabs) {
   const sh = ss.getSheetByName('PANDUAN');
   if (!sh) return;
+  tutupPanduan_(sh);
   const n = senarai.length, mula = PANDUAN_MULA, akhir = mula + n - 1;
   const f = senarai.map((a, i) => {
     const ar = i + 2, pr = mula + i, t = tabs[a.no];
@@ -3165,8 +3175,8 @@ function resetUjian() {
 const GITHUB_REPO = 'akmalhakim-96/SUKAN-SEKOLAH-TINTA';
 const GITHUB_CABANG = 'claude/new-session-n5uesf';
 // WAJIB dinaikkan setiap kali fail ini diubah (tahun bulan hari + dua digit): kod dipasang sendiri hanya jika nombor ini lebih besar.
-const KOD_VERSI = 2026122703;
-const KOD_NOTA = 'Tarikh tutup pendaftaran ikut peringkat (INFO: TUTUP PENDAFTARAN <peringkat>)';
+const KOD_VERSI = 2026122704;
+const KOD_NOTA = 'PANDUAN Sheet rumah papar tarikh tutup pendaftaran setiap peringkat';
 // Kod asas paling lama yang boleh menjalankan fail ini. Naikkan kepada KOD_VERSI HANYA jika Sir mesti menampal semula:
 // kebenaran Google (oauthScopes) baharu, atau trigger / menu / pintu masuk baharu.
 const KOD_ASAS_MIN = 2026122504;
