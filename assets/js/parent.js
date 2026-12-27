@@ -445,7 +445,7 @@
   var udAnimHingga = 0, TVST = null, tvUndiT = null, udKad = {}, udUrutan = null, udJalurKunci = null, udDedahT = null, udMasukT = null, udAkhir = '';
   function tarikTV() {
     if (document.hidden || !document.body.classList.contains('mod-tv') || !API.tv) return;
-    API.tv().then(function (st) { if (st && st.ok !== false) terapTV(st); }).catch(function () { /* cuba lagi kemudian */ });
+    (T.tutup ? Promise.resolve(null) : API.tv()).then(function (st) { if (st && st.ok !== false) terapTV(st); }).catch(function () { /* cuba lagi kemudian */ });
   }
   function udSenaraiTV(st) {
     var no = st && st.senarai ? st.senarai : S.undiLalai(DATA.acara);
@@ -968,7 +968,7 @@
   var GALERI_SEMAK = false;
   var GALERI = null, GALERI_KONGSI = false, slaidGaleri = null, slaidMini = null, slaidPenuh = null, slaidTV = null;
   function muatGaleri() {
-    if (!API.galeri) return Promise.resolve();
+    if (!API.galeri || T.tutup) return Promise.resolve();
     return API.galeri().then(function (d) {
       GALERI = (d && d.gambar) || [];
       GALERI_KONGSI = !!(d && d.kongsi);
@@ -1195,8 +1195,11 @@
     renderPenapis(); renderJadual(); renderInfo();
     if (cariSusunan && $('#cari-hasil')) $('#cari-hasil').innerHTML = binaHasil();
   }
-  var KUNCI_CACHE = 'sukan_cache_v1';
+  var KUNCI_CACHE = 'sukan_cache_v1', T = window.Tirai;
+  document.addEventListener('tirai:semak', function () { muat(); });
+  document.addEventListener('tirai:buka', function () { muat(); muatGaleri(); });
   function paparCache() {
+    if (T.tutup) return;   // web belum dibuka: jadual lama dalam telefon pun tidak dipapar
     // Paparan segera dari data kali lepas (tiada skrin kosong); data segar menggantikannya dengan animasi
     try {
       var c = JSON.parse(localStorage.getItem(KUNCI_CACHE));
@@ -1208,7 +1211,8 @@
   }
   function simpanCache(d) { try { localStorage.setItem(KUNCI_CACHE, JSON.stringify(d)); } catch (e) { /* penuh: abaikan */ } }
   function muat() {
-    return API.awam().then(function (d) {
+    return API.awam(T.contoh).then(function (d) {
+      if (T.terap(d)) { DATA = null; try { localStorage.removeItem(KUNCI_CACHE); } catch (e) { /* abaikan */ } return; }
       DATA = d; simpanCache(d);
       S.setTarikhUtama((DATA.info || {}).tarikhISO);
       if (!DATA.acara) DATA.acara = [];
@@ -1216,7 +1220,7 @@
       renderSemua();
       semakPanggilan();
     }).catch(function (e) {
-      if (DATA) return; // kekalkan data lama jika muat semula gagal
+      if (DATA || T.tutup) return; // kekalkan data lama jika muat semula gagal
       $('#live').innerHTML = '<div class="card"><p><strong>Tidak dapat memuat data.</strong></p><p class="note">' + esc(e.message) +
         '</p><button type="button" class="btn btn-dark btn-sm mt" id="cuba-lagi">Cuba lagi</button></div>';
     });

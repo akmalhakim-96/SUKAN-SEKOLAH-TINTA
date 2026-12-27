@@ -333,8 +333,14 @@
       return new Promise(function (ok) { setTimeout(function () { ok({ ok: true, menunggu: false }); }, 700); });
     },
     // Data awam (ibu bapa & guru): hanya keputusan RASMI
-    awam: function () {
+    awam: function (contoh) {
+      var tr = tiraiDemo(), adaPas = false;
+      try { adaPas = localStorage.getItem('sukan_pas') === 'demo'; } catch (e) { /* abaikan */ }
+      if (contoh || (!tr.buka && !adaPas && !/guru/.test(location.pathname))) {
+        return Promise.resolve({ tutup: true, info: { tarikhISO: tr.tarikh || DEMO.info.tarikhISO }, acara: [], rumah: [], laman: tr, ucapan: tr.ucapan === false ? [] : tr.senarai });
+      }
       var d = dataPenuh();
+      d.tutup = !tr.buka; d.penuh = true;
       d.sementara = 0;
       d.amaran = { kunci: '', contoh: true };
       d.acara.forEach(function (a) {
@@ -342,6 +348,23 @@
         if (!a.keputusan) { delete a.status_keputusan; delete a.dikunci; delete a.dihantar; }
       });
       return Promise.resolve(d);
+    },
+    ucap: function (teks) {
+      var tr = tiraiDemo(), u = { id: Math.random().toString(36).slice(2, 10), t: Date.now(), s: String(teks).trim().slice(0, 40) };
+      if (/bodoh|babi/i.test(u.s)) return gagal('Mari guna ayat yang baik dan bersemangat.');
+      tr.senarai = tr.senarai.concat([u]).slice(-40); simpanTirai(tr);
+      return Promise.resolve({ ok: true, ucapan: u });
+    },
+    masukAwam: function (kod) { return semakAdmin(kod) ? Promise.resolve({ ok: true, pas: 'demo' }) : gagal('Kod admin tidak sah.'); },
+    tirai: function (kod, o) {
+      if (!semakAdmin(kod)) return gagal('Kod admin tidak sah.');
+      var tr = tiraiDemo(), m = '';
+      if (o.tindakan === 'simpan') { Object.assign(tr, o.tetapan); m = 'Halaman coming soon disimpan.'; }
+      if (o.tindakan === 'web') { tr.buka = o.buka; m = tr.buka ? 'Web kini DIBUKA kepada awam.' : 'Web kini DITUTUP. Orang awam nampak halaman coming soon.'; }
+      if (o.tindakan === 'padamUcapan') { tr.senarai = tr.senarai.filter(function (u) { return u.id !== o.id; }); m = 'Ucapan dipadam.'; }
+      if (o.tindakan === 'kosongUcapan') { tr.senarai = []; m = 'Semua ucapan dipadam.'; }
+      simpanTirai(tr);
+      return Promise.resolve({ ok: true, mesej: m, pas: 'demo', tetapan: tr, tarikhInfo: DEMO.info.tarikhISO, ucapan: tr.senarai });
     },
     cari: function (q) {
       var hasil = DEMO.murid.filter(function (m) { return padan(m.nama, q); }).slice(0, 5).map(function (m) {
@@ -549,6 +572,13 @@
     resetContoh: function () { try { localStorage.removeItem(KUNCI); localStorage.removeItem(KUNCI_UNDI); } catch (e) { /* abaikan */ } location.reload(); }
   };
 
+  function tiraiDemo() {
+    try { var t = JSON.parse(localStorage.getItem('sukan_demo_tirai')); if (t) return t; } catch (e) { /* abaikan */ }
+    return { buka: false, tajuk: '', sub: '', ayat: '', tarikh: '', muzik: '', ucapan: true, tapis: '',
+      senarai: ['Semangat! 🔥', 'Go Ruby ❤️', 'Tak sabar nak lari!', 'Go Sapphire 💙', 'Jumpa di padang', 'Go Emerald 💚', 'Topaz juara 💛', 'Good luck everyone'].map(function (s, i) { return { id: 'd' + i, t: Date.now() - (20 - i) * 60000, s: s }; }) };
+  }
+  function simpanTirai(t) { try { localStorage.setItem('sukan_demo_tirai', JSON.stringify(t)); } catch (e) { /* abaikan */ } }
+
   // =========================================================
   // MOD SEBENAR — Apps Script Web App
   // =========================================================
@@ -568,20 +598,30 @@
       return p;
     } catch (e) { return ''; }
   }
+  // Pas baca sahaja semasa web ditutup (halaman coming soon). Halaman guru menetapkannya sendiri melalui API.pas.
+  function pas() {
+    if (window.SukanAPI && window.SukanAPI.pas) return window.SukanAPI.pas;
+    if (/guru/.test(location.pathname)) return '';
+    try { return localStorage.getItem('sukan_pas') || ''; } catch (e) { return ''; }
+  }
+  function bersama(o) { var p = pas(); if (p) o.pas = p; return o; }
   function post(body) {
     // text/plain supaya tiada "preflight" CORS dengan Apps Script
     return fetch(URL_API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) }).then(jawapan);
   }
   var sebenar = {
-    awam: function () { return get({ action: 'awam' }); },
-    cari: function (q) { return get({ action: 'cari', q: q }); },
+    awam: function (contoh) { return get(contoh ? { action: 'awam', tirai: 1 } : bersama({ action: 'awam' })); },
+    cari: function (q) { return get(bersama({ action: 'cari', q: q })); },
+    ucap: function (teks) { return post({ action: 'ucap', teks: teks, alat: peranti() }); },
+    masukAwam: function (kod) { return post({ action: 'masukAwam', kod: kod }); },
+    tirai: function (kod, o) { return post(Object.assign({ action: 'tirai', kod: kod }, o)); },
     galeri: function () { return get({ action: 'galeri' }); },
     kongsiGambar: function (o) { return post({ action: 'kongsiGambar', gambar: o.gambar, nama: o.nama || '', tajuk: o.tajuk || '', peranti: peranti() }); },
     liga: function (kod, o) { return post(Object.assign({ action: 'liga', kod: kod }, o)); },
     pengadil: function (siapa, o) { return post(Object.assign({ action: 'pengadil' }, siapa, o)); },
     pengadilAdmin: function (kod, o) { return post(Object.assign({ action: 'pengadilAdmin', kod: kod }, o)); },
     bracket: function (kod, o) { return post(Object.assign({ action: 'bracket', kod: kod }, o)); },
-    tv: function () { return get({ action: 'tv', t: Date.now() }); },
+    tv: function () { return get(bersama({ action: 'tv', t: Date.now() })); },
     undian: function (kod, kodUndian, o) { return post(Object.assign({ action: 'undian', kod: kod, kodUndian: kodUndian }, o)); },
     buangGambar: function (kod, id) { return post({ action: 'buangGambar', kod: kod, id: id }); },
     guru: function (kod, rumah) { return post({ action: 'guru', kod: kod, rumah: rumah || '' }); },

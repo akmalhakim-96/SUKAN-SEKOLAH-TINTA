@@ -65,9 +65,15 @@
       (API.demo ? '<p class="demo-codes">Mod contoh: cuba ' + demoKod.map(function (k) { return '<code>' + k + '</code>'; }).join(', ') + '.</p>' : '') +
       '</form></div>';
   }
+  /** Semasa web ibu bapa ditutup, data acara hanya diberi dengan pas yang datang bersama data guru. */
+  function denganPas(r) {
+    if (r[0].pas) API.pas = r[0].pas;
+    if (!r[1].tutup || r[1].penuh || !r[0].pas) return r;
+    return API.awam().then(function (d) { return [r[0], d]; });
+  }
   function masuk(kod) {
     $('#guru-app').innerHTML = '<p class="empty">Memuatkan…</p>';
-    return Promise.all([API.guru(kod, RUMAH_PAUTAN), DATA ? Promise.resolve(DATA) : API.awam()]).then(function (r) {
+    return Promise.all([API.guru(kod, RUMAH_PAUTAN), DATA ? Promise.resolve(DATA) : API.awam()]).then(denganPas).then(function (r) {
       guru = r[0]; DATA = r[1]; S.setTarikhUtama((DATA.info || {}).tarikhISO); gFilter = 'belum'; gCari = ''; gHad = 30; kodSesi = kod;
       try { localStorage.setItem(KUNCI_SESI, kod); } catch (e) { /* abaikan */ }
       if (window.Amaran) window.Amaran.set(DATA.amaran);
@@ -162,7 +168,8 @@
   var paksaNo = window.Panggilan ? window.Panggilan.noDariAlamat() : null;
   function segar() {
     if (!guru || document.hidden || !kodSesi) return;
-    Promise.all([API.awam(), API.guru(kodSesi, RUMAH_PAUTAN)]).then(function (r) {
+    Promise.all([API.guru(kodSesi, RUMAH_PAUTAN), API.awam()]).then(denganPas).then(function (x) {
+      var r = [x[1], x[0]];
       DATA = r[0]; S.setTarikhUtama((DATA.info || {}).tarikhISO); guru.ahli = r[1].ahli; guru.semak = r[1].semak;
       var lv = $('#g-live'); if (lv) S.lembut(lv, liveGuru());
       var el = $('#g-sedia'); if (el) el.innerHTML = kadSediaGuru(guru.ahli, S.rumah(guru.rumah));

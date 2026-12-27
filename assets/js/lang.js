@@ -138,6 +138,55 @@
     'Bunyi sahaja, tiada pop-up': 'Sound only, no pop-up', 'Wajib: hidupkan pop-up di telefon anda': 'Required: turn on pop-ups on your phone', 'Sudah hidupkan, uji sekali lagi': 'I\'ve turned it on, test again', 'Notifikasi belum siap: pop-up wajib dihidupkan.': 'Notifications not finished: pop-ups must be turned on.',
     'Selesaikan': 'Finish', 'Selesaikan notifikasi': 'Finish notifications',
     'Kongsi gambar': 'Share image', 'Muat turun': 'Download', 'Kiraan hari ke Hari Sukan': 'Countdown to Sports Day', 'Main semula animasi': 'Replay animation',
+    'Empat permata. Satu juara.': 'Four jewels. One champion.',
+    'Taip kata semangat…': 'Type a cheer…',
+    '🔈 Bunyi': '🔈 Sound',
+    '🔇 Bunyi': '🔇 Sound',
+    '🔊 Bunyi': '🔊 Sound',
+    'Masuk sebagai admin': 'Admin sign in',
+    'Taip ucapan dahulu.': 'Type a cheer first.',
+    'Pautan dan nombor telefon tidak dibenarkan.': 'Links and phone numbers are not allowed.',
+    'Mari guna ayat yang baik dan bersemangat.': 'Let\'s keep it kind and positive.',
+    'Tunggu sebentar sebelum hantar lagi.': 'Wait a moment before sending again.',
+    'Terlalu banyak ucapan. Cuba lagi sebentar.': 'Too many messages. Try again shortly.',
+    'Ruang ucapan ditutup.': 'Messages are closed.',
+    'Web masih ditutup kepada awam. Hanya telefon ini nampak halaman penuh.': 'The site is still closed to the public. Only this phone sees the full site.',
+    'Buka di web admin': 'Open it in web admin',
+    'Tutup semula': 'Close again',
+    'Hantar': 'Send',
+    'Web DIBUKA kepada awam': 'Site is OPEN to the public',
+    'Web DITUTUP: orang awam nampak halaman coming soon': 'Site is CLOSED: the public sees the coming soon page',
+    'Semua orang boleh lihat jadual, carian anak dan papan markah.': 'Everyone can see the schedule, child search and scoreboard.',
+    'Jadual dan carian anak tidak dihantar kepada orang awam. Halaman guru, pengadil dan admin berfungsi seperti biasa.': 'The schedule and child search are not sent to the public. Teacher, referee and admin pages work as usual.',
+    'Tekan sekali lagi untuk sahkan': 'Press again to confirm',
+    'Buka web kepada awam': 'Open site to the public',
+    'Lihat halaman coming soon': 'View coming soon page',
+    'Isi halaman coming soon': 'Coming soon page content',
+    'Kosongkan kotak untuk guna teks asal. Teks yang ditaip di sini tidak diterjemah.': 'Leave a box empty to use the original text. Text typed here is not translated.',
+    'Tajuk besar': 'Main title',
+    'Teks kecil di atas tajuk': 'Small text above title',
+    'Ayat di bawah kiraan hari': 'Line below the countdown',
+    'Pautan muzik': 'Music link',
+    'Boleh guna: fail .mp3, Google Drive (Anyone with the link) atau YouTube. Fail .mp3 paling lancar. Telefon hanya membenarkan muzik bermula selepas pelawat menyentuh skrin kali pertama.': 'Works with: an .mp3 file, Google Drive (Anyone with the link) or YouTube. An .mp3 file is smoothest. Phones only allow music to start after the visitor first touches the screen.',
+    'Benarkan pelawat menaip ucapan': 'Let visitors type cheers',
+    'Perkataan tambahan yang disekat (asingkan dengan koma)': 'Extra blocked words (separate with commas)',
+    'Ucapan pelawat': 'Visitor cheers',
+    'Ucapan terus dipapar kepada semua (40 terkini). Kata kesat, pautan dan nombor telefon ditolak sendiri. Tekan Padam jika ada yang tidak sesuai.': 'Cheers appear to everyone straight away (latest 40). Bad words, links and phone numbers are rejected automatically. Press Delete if any are unsuitable.',
+    'Padam semua ucapan': 'Delete all cheers',
+    'Belum ada ucapan.': 'No cheers yet.',
+    'Berhenti': 'Stop',
+    'Memuatkan muzik…': 'Loading music…',
+    '✅ Muzik berfungsi.': '✅ Music works.',
+    'Jika video di bawah berbunyi, pautan ini berfungsi.': 'If the video below plays with sound, this link works.',
+    'Muzik tidak dapat dimainkan daripada pautan ini. Cuba pautan .mp3 atau YouTube.': 'Music cannot be played from this link. Try an .mp3 or YouTube link.',
+    'Pautan muzik tidak sah. Ia mesti bermula dengan https://': 'Invalid music link. It must start with https://',
+    'Halaman coming soon disimpan.': 'Coming soon page saved.',
+    'Web kini DIBUKA kepada awam.': 'The site is now OPEN to the public.',
+    'Web kini DITUTUP. Orang awam nampak halaman coming soon.': 'The site is now CLOSED. The public sees the coming soon page.',
+    'Ucapan dipadam.': 'Cheer deleted.',
+    'Semua ucapan dipadam.': 'All cheers deleted.',
+    'Tarikh kiraan (kosong = tarikh hari sukan)': 'Countdown date (empty = Sports Day date)',
+    'Kongsi kiraan': 'Share countdown',
     'Ujian amaran Hari Sukan': 'Sports Day test alert', 'Acara anak anda dipanggil. Buka app untuk butiran.': "Your child's event has been called. Open the app for details.",
 
     // ---------- Paparan TV & cabutan ----------
@@ -603,7 +652,7 @@
 
   // ---------- Popup kali pertama masuk ----------
   function popup() {
-    if (pilihan || !bolehSimpan || !doc.documentElement.hasAttribute('data-pilih-bahasa') || root.location.hash === '#tv') return;
+    if (pilihan || !bolehSimpan || doc.documentElement.classList.contains('tertutup') || !doc.documentElement.hasAttribute('data-pilih-bahasa') || root.location.hash === '#tv') return;
     var d = doc.createElement('dialog');
     if (!d.showModal) return;
     function btn(kod, nama, ringkas, bhs) { return '<button type="button" data-pilih="' + kod + '" lang="' + bhs + '"' + (bhs === 'ar' ? ' dir="rtl"' : '') + '><b>' + nama + '</b><span aria-hidden="true">' + ringkas + '</span></button>'; }
@@ -632,5 +681,5 @@
     root[k] = function (m, v) { return v === undefined ? asal.call(root, t(m)) : asal.call(root, t(m), v); };
   });
 
-  root.SukanBahasa = { t: t, teks: teks, en: en, ar: ar, bahasa: function () { return bahasa; }, tukar: tukar };
+  root.SukanBahasa = { t: t, teks: teks, en: en, ar: ar, bahasa: function () { return bahasa; }, tukar: tukar, popup: popup };
 })(typeof self !== 'undefined' ? self : this);

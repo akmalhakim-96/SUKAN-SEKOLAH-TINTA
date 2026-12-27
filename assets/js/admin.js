@@ -17,7 +17,7 @@
 
   var TABS = [
     ['ringkasan', 'Ringkasan'], ['keputusan', 'Keputusan'], ['penyertaan', 'Penyertaan'],
-    ['bracket', 'Bracket & liga'], ['pengadil', 'Pengadil'], ['undian', 'Undian'], ['perbarisan', 'Perbarisan'], ['galeri', 'Galeri'], ['sijil', 'Sijil'], ['tetapan', 'Tetapan']
+    ['bracket', 'Bracket & liga'], ['pengadil', 'Pengadil'], ['undian', 'Undian'], ['perbarisan', 'Perbarisan'], ['galeri', 'Galeri'], ['sijil', 'Sijil'], ['tirai', 'Coming soon'], ['tetapan', 'Tetapan']
   ];
   // Undian bracket mesyuarat: Penyelaras Sukan sahaja (password undian, disimpan dalam sesi tab ini)
   var UD = null, udKod = '', udSibuk = false, udUbah = false, udMemuat = false, udDraf = { no: null, r: [] };
@@ -78,6 +78,7 @@
     // Admin dapat data penuh (termasuk keputusan SEMENTARA & ditolak) bersama senarai murid
     return API.admin(kod).then(function (r) {
       MURID = r.murid || [];
+      if (r.pas) { try { localStorage.setItem('sukan_pas', r.pas); } catch (x) { /* abaikan */ } }   // telefon admin boleh buka web penuh & TV semasa web ditutup
       if (r.data) { DATA = r.data; S.setTarikhUtama((DATA.info || {}).tarikhISO); return; }
       return API.awam().then(function (d) { DATA = d; S.setTarikhUtama((DATA.info || {}).tarikhISO); });
     });
@@ -99,9 +100,65 @@
     else if (tab === 'bracket') html += viewBracket();
     else if (tab === 'pengadil') html += viewPengadil();
     else if (tab === 'undian') html += viewUndian();
+    else if (tab === 'tirai') html += viewTirai();
     else html += viewTetapan();
     $('#admin-app').innerHTML = html;
     if (adaFlash) window.scrollTo(0, 0);
+  }
+
+  // ---------- COMING SOON: halaman penutup web ibu bapa (teks, tarikh, muzik, ucapan, buka/tutup) ----------
+  var TR = null, trMuat = false, trRalat = '', trSah = '', trDraf = null;
+  function muatTirai(o) {
+    trMuat = true; trRalat = '';
+    return API.tirai(kod, o || { tindakan: 'baca' }).then(function (r) {
+      TR = r;
+      if (r.pas) { try { localStorage.setItem('sukan_pas', r.pas); } catch (x) { /* abaikan */ } }
+      if (o && r.mesej) setFlash('ok', r.mesej);
+      if (o && o.tindakan === 'simpan') trDraf = null;
+    }).catch(function (e) { if (o) setFlash('bad', e.message); else trRalat = e.message; })
+      .then(function () { trMuat = false; trSah = ''; if (tab === 'tirai') render(); });
+  }
+  function viewTirai() {
+    if (!TR) {
+      if (!trMuat && !trRalat) muatTirai();
+      return '<div class="card"><h2 class="mb-s">Coming soon</h2>' + (trRalat ? '<p class="err">' + esc(trRalat) + '</p><button type="button" class="btn btn-dark btn-sm" data-tr="baca">Cuba lagi</button>' : '<p class="empty">Memuatkan…</p>') + '</div>';
+    }
+    var t = TR.tetapan, d = trDraf || t, l = TR.ucapan || [];
+    function medan(nama, label, had, contoh, jenis) {
+      return '<label><span>' + label + '</span><input type="' + (jenis || 'text') + '" name="' + nama + '"' + (had ? ' maxlength="' + had + '"' : '') + ' placeholder="' + esc(contoh || '') + '" value="' + esc(d[nama] || '') + '"></label>';
+    }
+    return '<div class="card tr-suis ' + (t.buka ? 'tr-buka' : 'tr-tutup') + '"><div><h2>' + (t.buka ? 'Web DIBUKA kepada awam' : 'Web DITUTUP: orang awam nampak halaman coming soon') + '</h2>' +
+      '<p class="note">' + (t.buka ? 'Semua orang boleh lihat jadual, carian anak dan papan markah.' : 'Jadual dan carian anak tidak dihantar kepada orang awam. Halaman guru, pengadil dan admin berfungsi seperti biasa.') + '</p></div>' +
+      '<div class="tr-butang"><button type="button" class="btn ' + (t.buka ? 'btn-ghost' : 'btn-dark') + '" data-tr="web">' + (trSah === 'web' ? 'Tekan sekali lagi untuk sahkan' : t.buka ? 'Tutup semula' : 'Buka web kepada awam') + '</button>' +
+      '<a class="btn btn-ghost" href="./?tirai=1" target="_blank" rel="noopener">Lihat halaman coming soon</a></div></div>' +
+      '<div class="card"><h2 class="mb-s">Isi halaman coming soon</h2><p class="note mb">Kosongkan kotak untuk guna teks asal. Teks yang ditaip di sini tidak diterjemah.</p><form id="tirai-form">' +
+      '<div class="mata-row two">' + medan('tajuk', 'Tajuk besar', 40, 'HARI SUKAN 2027') + medan('sub', 'Teks kecil di atas tajuk', 40, 'The 4 Jewels') +
+      medan('ayat', 'Ayat di bawah kiraan hari', 80, 'Empat permata. Satu juara.') +
+      medan('tarikh', 'Tarikh kiraan (kosong = tarikh hari sukan)', 0, '', 'date') + '</div>' +
+      '<label class="lbl" for="tr-muzik">Pautan muzik</label><div class="tr-muzik"><input class="fld" id="tr-muzik" name="muzik" type="url" maxlength="400" placeholder="https://" value="' + esc(d.muzik || '') + '"><button type="button" class="btn btn-ghost" data-tr="uji">Uji bunyi</button></div>' +
+      '<div id="tr-uji" class="tr-uji"></div>' +
+      '<p class="note">Boleh guna: fail .mp3, Google Drive (Anyone with the link) atau YouTube. Fail .mp3 paling lancar. Telefon hanya membenarkan muzik bermula selepas pelawat menyentuh skrin kali pertama.</p>' +
+      '<label class="lbl tr-cek"><input type="checkbox" name="ucapan"' + (d.ucapan !== false ? ' checked' : '') + '> Benarkan pelawat menaip ucapan</label>' +
+      '<label class="lbl" for="tr-tapis">Perkataan tambahan yang disekat (asingkan dengan koma)</label><input class="fld" id="tr-tapis" name="tapis" maxlength="600" value="' + esc(d.tapis || '') + '">' +
+      '<button type="submit" class="btn btn-dark mt">Simpan</button></form></div>' +
+      '<div class="card"><div class="card-head"><h2>Ucapan pelawat</h2><button type="button" class="btn btn-ghost btn-sm" data-tr="baca">Muat semula</button></div>' +
+      '<p class="note mb">Ucapan terus dipapar kepada semua (40 terkini). Kata kesat, pautan dan nombor telefon ditolak sendiri. Tekan Padam jika ada yang tidak sesuai.</p>' +
+      (l.length ? '<ul class="links tr-ucapan">' + l.slice().reverse().map(function (u) {
+        return '<li><span><strong data-asal>' + esc(u.s) + '</strong><small>' + esc(new Date(u.t).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true })) + '</small></span><button type="button" class="btn btn-ghost btn-sm" data-tr="padam" data-id="' + esc(u.id) + '">Padam</button></li>';
+      }).join('') + '</ul><button type="button" class="btn btn-ghost mt" data-tr="kosong">' + (trSah === 'kosong' ? 'Tekan sekali lagi untuk sahkan' : 'Padam semua ucapan') + '</button>' : '<p class="empty">Belum ada ucapan.</p>') + '</div>';
+  }
+  function borangTirai() {
+    var f = $('#tirai-form'); if (!f) return null;
+    var o = {}; ['tajuk', 'sub', 'ayat', 'tarikh', 'muzik', 'tapis'].forEach(function (k) { o[k] = f.elements[k].value.trim(); });
+    o.ucapan = f.elements.ucapan.checked; return o;
+  }
+  function tekanTirai(b) {
+    var a = b.getAttribute('data-tr');
+    if (a === 'uji') { window.Muzik.uji($('#tr-uji'), $('#tr-muzik').value.trim()); return; }
+    trDraf = borangTirai() || trDraf;   // kekalkan teks yang belum disimpan
+    if ((a === 'web' || a === 'kosong') && trSah !== a) { trSah = a; render(); return; }
+    b.disabled = true;
+    muatTirai(a === 'web' ? { tindakan: 'web', buka: !TR.tetapan.buka } : a === 'kosong' ? { tindakan: 'kosongUcapan' } : a === 'padam' ? { tindakan: 'padamUcapan', id: b.getAttribute('data-id') } : null);
   }
 
   // ---------- PENGADIL: pantau semua gelanggang, link & kod pengadil, lepaskan scoring ----------
@@ -1237,6 +1294,7 @@
     if (tvb) { try { localStorage.setItem('sukan_tv', '1'); } catch (x) { /* abaikan */ } window.open('./#tv', '_blank'); return; }
     var t = e.target.closest('button');
     if (!t) return;
+    if (t.hasAttribute('data-tr')) { tekanTirai(t); return; }
     if (t.id === 'admin-keluar') {
       kod = null; edit = null; udKod = ''; UD = null; KOD_LIHAT = null;
       try { sessionStorage.removeItem('sukan_undian'); } catch (x) { /* abaikan */ }
@@ -1401,6 +1459,9 @@
       API.sijilTetap(kod, $('#god-sijil').value, f.elements.tarikh.value).then(function (r) {
         SJ = r; setFlash('ok', r.mesej); render();
       }).catch(function (er) { setFlash('bad', er.message); render(); });
+    } else if (f.id === 'tirai-form') {
+      trDraf = borangTirai();
+      muatTirai({ tindakan: 'simpan', tetapan: trDraf });
     } else if (f.id === 'info-guru-form') {
       var pak = {};
       S.URUTAN_RUMAH.forEach(function (r) { pak[r] = f.elements['pk' + r].value.trim(); });
