@@ -352,6 +352,24 @@ img { display: block; }
 .am-uji-tanya { font-size: 18px; font-weight: 700; line-height: 1.35; margin: 0; }
 .am-uji-pilih { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .am-uji-pilih .btn { min-height: 52px; }
+.am-uji-tiga { grid-template-columns: 1fr; }
+.am-uji-tiga .btn { min-height: 48px; }
+.am-tiba { padding: 12px 14px; border-radius: 14px; background: var(--brand-soft); color: var(--brand-ink); }
+.am-tiba small { display: block; font-size: 12px; margin-bottom: 4px; }
+.am-tiba strong { display: block; font-size: 15px; }
+.am-tiba p { margin: 2px 0 0; font-size: 14px; }
+.am-belum { padding: 12px 14px; border-radius: 14px; background: #FFF1C9; color: #5A3600; }
+.am-belum strong { display: block; font-size: 15px; }
+.am-belum p { margin: 4px 0 0; font-size: 14px; }
+.am-panduan { margin-top: 12px; border-radius: 14px; background: var(--soft); }
+.am-panduan summary { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 14px; font-size: 15px; font-weight: 700; color: var(--brand); cursor: pointer; list-style: none; }
+.am-panduan summary::-webkit-details-marker { display: none; }
+.am-panduan summary::after { content: "+"; margin-inline-start: auto; font-size: 22px; }
+.am-panduan[open] summary::after { content: "–"; }
+.am-panduan summary svg { width: 20px; height: 20px; }
+.am-panduan .am-langkah { margin: 0 14px 12px; font-size: 14px; gap: 8px; }
+.am-panduan .am-nota { margin: 0 14px 14px; }
+.am-uji .am-panduan { margin-top: 0; }
 .am-uji .am-langkah { font-size: 14px; gap: 8px; }
 .am-uji .am-nota, .am-uji .am-penuh { margin-top: 0; }
 
