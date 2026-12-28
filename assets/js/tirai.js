@@ -1,5 +1,5 @@
 /* Halaman "coming soon" (permintaan Sir Akmal, 27 Dis 2026): menutup web ibu bapa sehingga dibuka di web admin › Coming soon.
-   Kiraan hari besar, empat pelari kristal 3D (tirai3d.js), ucapan pelawat dalam gelembung kaca, muzik dan butang Admin.
+   Kiraan hari besar, atlet kristal 3D melakukan sukan sekolah satu demi satu (tirai3d.js, aksi3d.js), ucapan pelawat dalam gelembung kaca, muzik dan butang Admin.
    Semasa ditutup pelayan TIDAK menghantar jadual; halaman ini bukan sekadar menutup skrin.
    window.Tirai = { tutup, contoh, terap(data) → true jika masih ditutup } digunakan oleh parent.js. */
 (function () {
@@ -65,6 +65,7 @@
     var label = n == null ? '' : n > 1 ? 'HARI LAGI' : n === 1 ? 'ESOK' : n === 0 ? 'HARI INI' : '';
     $('.t-hari').textContent = t(label);
     $('.t-tarikh').textContent = tarikh ? t(S.tarikhPapar(tarikh)) : '';
+    if (pentas) namaSukan(true);
     $('.t-ayat').textContent = laman.ayat || t('Empat permata. Satu juara.');
     susun();
     if (n !== angkaLalu) { angkaLalu = n; kiraNaik(n != null && n >= 0 ? n : null); }
@@ -114,7 +115,7 @@
       '<header class="t-atas"><span class="logo-chip"><img src="assets/img/logo-sekolah-tinta.png" alt="Sekolah Tinta"></span><div class="t-yt" hidden></div><span data-bahasa></span></header>' +
       '<div class="t-kepala" data-asal><p class="t-sub"></p><h1 class="t-tajuk"></h1></div>' +
       '<div class="t-ucapan" data-asal aria-live="off"></div>' +
-      '<div class="t-bawah"><div class="t-label" data-asal><strong class="t-hari"></strong><span class="t-tarikh"></span><p class="t-ayat"></p></div>' +
+      '<div class="t-bawah"><div class="t-label" data-asal><div class="t-sukan" aria-hidden="true"><b>&nbsp;</b></div><strong class="t-hari"></strong><span class="t-tarikh"></span><p class="t-ayat"></p></div>' +
       '<div class="t-cepat" data-asal>' + CEPAT.map(function (c) { return '<button type="button" data-cepat>' + (c[1] ? '<img src="assets/img/' + c[1] + '.svg" alt="">' : '') + c[0] + '</button>'; }).join('') + '</div>' +
       '<form class="t-borang" autocomplete="off"><input type="text" maxlength="40" enterkeyhint="send" placeholder="Taip kata semangat…" aria-label="Taip kata semangat"><button type="submit" aria-label="Hantar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5.5 11.5L12 5l6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button></form>' +
       '<p class="t-nota" role="status"></p>' +
@@ -132,21 +133,26 @@
   }
 
   // ---------- Pentas 3D ----------
+  var sukanLalu = '';
+  function namaSukan(paksa) {   // nama sukan yang sedang ditunjukkan, di atas label hari
+    var n = pentas ? pentas.sukan() : ''; if (n === sukanLalu && !paksa) return;
+    sukanLalu = n; $('.t-sukan').innerHTML = '<b>' + (n ? huruf(t(n), 0) : '&nbsp;') + '</b>';
+  }
   function muatPentas() {
-    import('./tirai3d.js?v=20261227f').then(function (m) {
+    import('./tirai3d.js?v=20261228a').then(function (m) {
       var k = $('.t-3d'), mula = null, lalu = 0, lambat = 0, bil = 0;
       pentas = m.mula(k);
       susun();
       el.classList.add('t-ada3d');
       window.addEventListener('resize', function () { if (!henti) { pentas.saiz(); if (!GERAK) pentas.lukis(4); } });
-      if (!GERAK) { pentas.lukis(4); return; }
+      if (!GERAK) { pentas.lukis(4); namaSukan(); return; }
       requestAnimationFrame(function gelung(n) {
         if (henti) return;
         if (mula === null) mula = n;
         // Telefon perlahan: kurangkan ketajaman supaya larian kekal lancar
         if (lalu && ++bil > 20 && bil <= 80) { lambat += n - lalu; if (bil === 80 && lambat / 60 > 30) pentas.jimat(); }
         lalu = n;
-        if (!document.querySelector('dialog.hitung[open]')) pentas.lukis((n - mula) / 1000);
+        if (!document.querySelector('dialog.hitung[open]')) { pentas.lukis((n - mula) / 1000); namaSukan(); }
         requestAnimationFrame(gelung);
       });
     }).catch(function () { el.classList.add('t-tiada3d'); });   // tiada WebGL: angka, permata dan ucapan masih bergerak
@@ -202,7 +208,7 @@
     function kosong(x, y, q) { return x + gl + J <= q.l || x >= q.r + J || y + gt + J <= q.t || y >= q.d + J; }
     function cari() {
       gl = g.offsetWidth; gt = g.offsetHeight;
-      var kotak = [{ l: ruang.l - 8, r: ruang.r + 8, t: ruang.t - ruang.a, d: ruang.d - ruang.a }];
+      var kotak = [{ l: ruang.l - 20, r: ruang.r + 20, t: ruang.t - ruang.a, d: ruang.d - ruang.a }];
       if (el.clientWidth > el.clientHeight) [[.87, .16], [.77, .66]].forEach(function (q) { [-1, 1].forEach(function (sisi) { var cx = L * (1 + sisi * q[0]) / 2, cy = H * q[1]; kotak.push({ l: cx - 32, r: cx + 32, t: cy - 30, d: cy + 30 }); }); });   // tempat permata (tirai3d.js)
       else kotak.push({ l: 0, r: L, t: 0, d: ruang.t - ruang.a });
       for (var k = 0; k < semua.length; k++) if (semua[k] !== g) kotak.push(semua[k]._k);

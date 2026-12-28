@@ -138,6 +138,7 @@
     'Kod admin': 'رمز المسؤول',
     'Hantar': 'إرسال',
     'Kongsi kiraan': 'شارك العد التنازلي',
+    'Lari Pecut': 'العدو السريع',
     'Ujian amaran Hari Sukan': 'تنبيه تجريبي ليوم الرياضة', 'Acara anak anda dipanggil. Buka app untuk butiran.': 'تم استدعاء فعالية طفلك. افتح التطبيق لمعرفة التفاصيل.',
 
     // Sijil

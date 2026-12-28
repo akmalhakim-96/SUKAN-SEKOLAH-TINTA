@@ -187,6 +187,7 @@
     'Semua ucapan dipadam.': 'All cheers deleted.',
     'Tarikh kiraan (kosong = tarikh hari sukan)': 'Countdown date (empty = Sports Day date)',
     'Kongsi kiraan': 'Share countdown',
+    'Lari Pecut': 'Sprint',
     'Ujian amaran Hari Sukan': 'Sports Day test alert', 'Acara anak anda dipanggil. Buka app untuk butiran.': "Your child's event has been called. Open the app for details.",
 
     // ---------- Paparan TV & cabutan ----------
