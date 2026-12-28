@@ -54,6 +54,12 @@
 .t-bawah { position: absolute; inset: auto 0 0; z-index: 3; padding: 90px 16px calc(10px + env(safe-area-inset-bottom)); display: grid; gap: 10px; justify-items: center; background: linear-gradient(transparent, rgba(5,11,31,.72) 38%, #050B1F); pointer-events: none; }
 .t-bawah > * { pointer-events: auto; min-width: 0; }
 .t-label { text-align: center; pointer-events: none; animation: t-naik 1s 1.7s cubic-bezier(.2,.8,.2,1) both; }
+.t-sukan { flex: 0 0 100%; margin-bottom: 10px; }
+.t-sukan b { display: inline-block; padding: 2px 16px 3px; background: #FFD83D; color: #0B1838; font: italic 800 clamp(14px, 3.9vw, 21px)/1.35 'ArchivoLaju', Archivo, 'Cairo Arab', sans-serif; letter-spacing: .02em; white-space: nowrap; clip-path: polygon(9px 0, 100% 0, calc(100% - 9px) 100%, 0 100%); }
+.t-sukan b { animation: t-tanda .45s cubic-bezier(.16,1,.3,1) both; }
+@keyframes t-tanda { from { opacity: 0; transform: translateX(-26px); } }
+.t-sukan i { display: inline-block; font-style: inherit; animation: t-laju .5s calc(var(--i) * 22ms) cubic-bezier(.16,1,.3,1) both; }
+@keyframes t-laju { from { opacity: 0; transform: translateX(1.4em) skewX(-24deg); } }
 .t-hari { display: block; font: italic 900 clamp(30px, 8.6vw, 58px)/.95 'ArchivoLaju', Archivo, 'Cairo Arab', sans-serif; letter-spacing: -.01em; color: #fff; text-shadow: 0 2px 24px rgba(5,11,31,.8); }
 .t-tarikh { display: block; margin-top: 6px; font-weight: 700; font-size: clamp(16px, 2.2vmin + 8px, 22px); }
 .t-ayat { margin: 2px 0 0; font-size: 15px; color: #C9D6F7; }
@@ -122,6 +128,7 @@
   .t-bawah { gap: 8px; }
   .t-label { justify-self: stretch; display: flex; align-items: baseline; justify-content: center; gap: 16px; flex-wrap: wrap; }
   .t-hari { font-size: clamp(30px, 6vh, 58px); }
+  .t-sukan { margin-bottom: -8px; } .t-sukan b { font-size: clamp(14px, 2.3vh, 24px); }
   .t-ayat { margin: 0; font-size: clamp(15px, 2.4vh, 22px); }
 }
 @media (max-height: 620px) { .t-ayat { display: none; } .t-cepat { display: none; } .t-kepala { top: calc(66px + env(safe-area-inset-top)); } .t-hari { font-size: 30px; } .t-tarikh { font-size: 15px; margin-top: 2px; } }
