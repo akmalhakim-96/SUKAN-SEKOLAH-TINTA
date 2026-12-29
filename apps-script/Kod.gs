@@ -4359,7 +4359,7 @@ function emelKod_(kepada, p, nama, kod, tamat, ujian) {
   const sah = Utilities.formatDate(new Date(tamat), 'Asia/Kuala_Lumpur', 'd/M/yyyy, h:mm a');
   const salam = 'Assalamualaikum dan salam sejahtera ' + (nama || 'Tuan/Puan') + ',';
   const langkah = [
-    'Tekan jawatan anda: ' + jawatan + ({ PENYELARAS: ' (Sports Coordinator).', KOKURIKULUM: ' (Chief Judge).' }[p] || '.'),
+    'Tekan jawatan anda: ' + jawatan + ({ PENYELARAS: ' (Sports Coordinator).', KOKURIKULUM: ' (Chief Official).' }[p] || '.'),
     'Tekan "Kali pertama atau lupa password" (First time or forgot password).',
     'Masukkan Kod Khas, kemudian tetapkan password anda sendiri (minimum 8 aksara).',
     p === 'KOKURIKULUM' ? 'Isi nama dan tandatangan, kemudian luluskan keputusan sukan dan sijil.' : 'Tandatangan sekali sahaja, kemudian semak dan luluskan sijil.'];

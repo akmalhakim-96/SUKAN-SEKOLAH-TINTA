@@ -150,7 +150,7 @@ token Telegram. Semua dalam Apps Script Script Properties. Data contoh mesti nam
   muat turun 2 PDF (assets/js/senarai-pdf.js, dijana dalam pelayar): senarai murid rumah ikut kelas, senarai peserta ikut acara. Rumah sendiri sahaja.
 
 - Sijil pencapaian tempat 1–4 (permintaan Sir Akmal): keputusan RASMI → sijil dijana sendiri (tab SIJIL, kod HS27/01…; berpasukan = setiap
-  ahli yang Sah). Kelulusan di `/lulus` (permintaan Sir Akmal, 29 Dis 2026): KETUA HAKIM (Sir Akmal; dahulu dipanggil Penyelaras Kokurikulum, kunci dalaman kekal KOKURIKULUM) dahulu. KEPUTUSAN disahkan Ketua Hakim SAHAJA; Principal & Penyelaras Sukan untuk SIJIL sahaja (keputusan Sir Akmal, 30 Dis 2026)
+  ahli yang Sah). Kelulusan di `/lulus` (permintaan Sir Akmal, 29 Dis 2026): KETUA HAKIM (English: "Chief Official"; Sir Akmal; dahulu dipanggil Penyelaras Kokurikulum, kunci dalaman kekal KOKURIKULUM) dahulu. KEPUTUSAN disahkan Ketua Hakim SAHAJA; Principal & Penyelaras Sukan untuk SIJIL sahaja (keputusan Sir Akmal, 30 Dis 2026)
   (Lulus/Gagal keputusan acara & perlawanan, sama laluan seperti butang Telegram yang kekal; selepas Lulus terus popup tandatangan; tandatangan setiap kelulusan
   disimpan dalam tab KELULUSAN KOKURIKULUM sebagai bukti, TIDAK dicetak pada sijil), kemudian Penyelaras Sukan dan Principal IKUT MANA-MANA DAHULU; sijil dirilis selepas
   KETIGA-TIGA lulus. Lulus di Telegram / auto RASMI = keputusan sahaja; sijil tetap menunggu tandatangan Ketua Hakim. Pelulus tetapkan password sendiri (hash dalam Script Properties)

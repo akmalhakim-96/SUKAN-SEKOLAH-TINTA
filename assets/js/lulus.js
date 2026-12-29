@@ -175,7 +175,7 @@
     sah = ringkasTtd();
     if (!sah) { mesej = ['bad', 'Kotak tandatangan masih kosong.']; render(); return; }
     d.innerHTML = '<h2 class="mb-s">Betulkah nama dan tandatangan ini?</h2><p class="note">' + (koku() ? 'Semak ejaan nama.' : 'Beginilah ia dicetak pada sijil. Semak ejaan nama.') + '</p>' +
-      '<div class="sah-kad"><svg viewBox="0 0 400 130" role="img" aria-label="Tandatangan anda"><path d="' + sah + '"/></svg><strong>' + esc(namaTaip) + '</strong><span>' + ({ PRINCIPAL: 'Principal', KOKURIKULUM: 'Chief Judge' }[peranan] || 'Sports Coordinator') + '</span></div>' +
+      '<div class="sah-kad"><svg viewBox="0 0 400 130" role="img" aria-label="Tandatangan anda"><path d="' + sah + '"/></svg><strong>' + esc(namaTaip) + '</strong><span>' + ({ PRINCIPAL: 'Principal', KOKURIKULUM: 'Chief Official' }[peranan] || 'Sports Coordinator') + '</span></div>' +
       '<div class="actions"><button type="button" class="btn btn-dark" data-ttd-simpan>Ya, betul. Simpan</button><button type="button" class="btn btn-ghost" data-tutup>Ubah semula</button></div>';
     d.showModal();
   }
