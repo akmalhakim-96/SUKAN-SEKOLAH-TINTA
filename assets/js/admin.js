@@ -848,7 +848,7 @@
   function statusKelulusan(a) {
     if (a.dikunci) return 'Ditolak. Betulkan dan hantar semula untuk kelulusan.';
     if (a.dihantar) return 'Dihantar ' + esc(jam(a.dihantar)) + ' · auto RASMI ' + esc(jam(a.dihantar, AUTO_RASMI_MINIT)) + ' jika tiada tindakan';
-    return 'Menunggu kelulusan Sir Akmal atau Penyelaras Kokurikulum';
+    return 'Menunggu kelulusan Ketua Hakim';
   }
 
   // ---------- KEPUTUSAN ----------
@@ -856,7 +856,7 @@
     var list = DATA.acara.slice().sort(S.ikutMasa);
     var ditolak = list.filter(function (a) { return a.dikunci && a.keputusan && a.keputusan.length; });
     return (ditolak.length ? '<div class="tolak-ringkas" role="alert"><strong>⚠️ ' + ditolak.length + ' keputusan DITOLAK perlu dibetulkan</strong>' +
-        '<span>Tidak dikira dalam markah. Betulkan dan hantar semula: Sir Akmal atau Penyelaras Kokurikulum akan semak semula.</span><div class="actions">' +
+        '<span>Tidak dikira dalam markah. Betulkan dan hantar semula: Ketua Hakim akan semak semula.</span><div class="actions">' +
         ditolak.map(function (a) { return '<button type="button" class="btn btn-sm btn-tolak" data-lompat="' + esc(a.no) + '">Acara ' + esc(a.no) + ' · ' + esc(S.tajukAcara(a)) + '</button>'; }).join('') +
         '</div></div>' : '') +
       '<p class="hint mb">Tekan <strong>Mula</strong> bila acara bermula: acara <strong>seterusnya dalam jadual</strong> terus dipanggil bersedia dan amaran dihantar kepada ibu bapa & guru. Butang <strong>Sedia</strong> hanya untuk panggil awal secara manual. Masukkan keputusan selepas tamat.</p>' +
@@ -870,7 +870,7 @@
           '<div class="ev-title"><strong>' + esc(S.tajukAcara(a)) + '</strong><span>' + esc(S.subAcara(a)) + '</span></div><span class="ev-side">' + pills + '</span></div>';
         html += '<div class="ev-body">';
         if (tolak) html += '<div class="tolak-banner"><span class="tolak-alih">SEMENTARA <b>→</b> DITOLAK</span>' +
-          '<p>Sir Akmal atau Penyelaras Kokurikulum menekan <b>Gagal</b>. Keputusan ini <b>tidak dikira</b> dalam markah. Tekan <b>Betulkan keputusan</b>, semak tempat dan nama, kemudian tekan <b>Hantar semula</b>. Sir Akmal atau Penyelaras Kokurikulum akan semak semula (Lulus/Gagal).</p></div>';
+          '<p>Ketua Hakim menekan <b>Gagal</b>. Keputusan ini <b>tidak dikira</b> dalam markah. Tekan <b>Betulkan keputusan</b>, semak tempat dan nama, kemudian tekan <b>Hantar semula</b>. Ketua Hakim akan semak semula (Lulus/Gagal).</p></div>';
         if (ada) html += hasilHTML(a, a.status_keputusan === 'SEMENTARA' || (edit && String(edit.no) === String(a.no)));
         if (edit && String(edit.no) === String(a.no)) {
           html += editorHTML(a);
@@ -960,7 +960,7 @@
     }
     html += '<div class="actions"><button type="submit" class="btn btn-dark">' + (ada ? 'Simpan pindaan' : (semula ? 'Hantar semula untuk kelulusan' : 'Hantar keputusan')) + '</button>' +
       '<button type="button" class="btn btn-ghost" id="batal-edit">Batal</button></div>' +
-      (!ada ? '<p class="note">Keputusan akan berstatus SEMENTARA dan dihantar ' + (semula ? 'semula ' : '') + 'untuk kelulusan Sir Akmal atau Penyelaras Kokurikulum.</p>' : '') +
+      (!ada ? '<p class="note">Keputusan akan berstatus SEMENTARA dan dihantar ' + (semula ? 'semula ' : '') + 'untuk kelulusan Ketua Hakim.</p>' : '') +
       '</form>';
     return html;
   }
@@ -1067,8 +1067,8 @@
 
   // ---------- SIJIL ----------
   var SJ = null, sjMuat = false, sjTapis = 'SEMUA', sjSibuk = '', sjKod = null;
-  var SJ_P = [['KOKURIKULUM', 'Penyelaras Kokurikulum'], ['PENYELARAS', 'Penyelaras Sukan'], ['PRINCIPAL', 'Principal']];
-  var SJ_ST = { 'MENUNGGU KOKURIKULUM': ['Menunggu Penyelaras Kokurikulum', 'pill-sementara'], 'MENUNGGU PENYELARAS & PRINCIPAL': ['Menunggu Penyelaras Sukan dan Principal', 'pill-sementara'], 'MENUNGGU PENYELARAS': ['Menunggu Penyelaras Sukan', 'pill-sementara'], 'MENUNGGU PRINCIPAL': ['Menunggu Principal', 'pill-sementara'], DIRILIS: ['Dirilis', 'pill-ok'], DITOLAK: ['Ditolak', 'pill-bad'] };
+  var SJ_P = [['KOKURIKULUM', 'Ketua Hakim'], ['PENYELARAS', 'Penyelaras Sukan'], ['PRINCIPAL', 'Principal']];
+  var SJ_ST = { 'MENUNGGU KOKURIKULUM': ['Menunggu Ketua Hakim', 'pill-sementara'], 'MENUNGGU PENYELARAS & PRINCIPAL': ['Menunggu Penyelaras Sukan dan Principal', 'pill-sementara'], 'MENUNGGU PENYELARAS': ['Menunggu Penyelaras Sukan', 'pill-sementara'], 'MENUNGGU PRINCIPAL': ['Menunggu Principal', 'pill-sementara'], DIRILIS: ['Dirilis', 'pill-ok'], DITOLAK: ['Ditolak', 'pill-bad'] };
   function muatSijil() {
     if (sjMuat) return; sjMuat = true;
     API.sijilAdmin(kod).then(function (r) { SJ = r; }).catch(function (e) { SJ = { ralat: e.message }; }).then(function () { sjMuat = false; if (tab === 'sijil') { render(); sjDrive(); } });
