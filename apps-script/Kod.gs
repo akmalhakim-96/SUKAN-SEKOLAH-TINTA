@@ -2155,6 +2155,27 @@ function undianInfo_() {
   return { khemah: k.KHEMAH && k.KHEMAH.length === 4 ? k.KHEMAH : null, lorong: k.LORONG && k.LORONG.length === 4 ? k.LORONG : null };
 }
 function simpanUndian_(s) { s.v = (Number(s.v) || 0) + 1; setProp_('UNDIAN', JSON.stringify(s)); }
+/** Acara yang perlu undian: berpasukan, pra-acara, bukan LIGA (sama seperti S.undiLalai dalam common.js). */
+function undiLalai_() {
+  return senaraiAcara_().filter(a => a.jenis === 'berpasukan' && /pra/i.test(a.sesi || '') && !acaraLiga_(a)).map(a => a.no);
+}
+/**
+ * Sekali sahaja (29 Dis 2026): senarai undian yang disimpan sebelum jadual rasmi disemak dengan SENARAI ACARA.
+ * Tidak sama → kembali ikut jadual; senarai lama dicatat dalam LOG. Hasil undian (slot & khas) tidak disentuh. Dipanggil oleh tiapMinit (sudah berkunci).
+ */
+function selarasUndian_() {
+  if (prop_('UNDIAN_SELARAS')) return;
+  const s = bacaUndian_(), jadual = undiLalai_(), urut = l => l.slice().sort((x, y) => x - y).join(', ');
+  if (!jadual.length) return;
+  let hasil = 'Tiada senarai tersimpan; ikut jadual';
+  if (s.senarai) {
+    hasil = 'Senarai tersimpan sama dengan jadual';
+    if (urut(s.senarai) !== urut(jadual)) { hasil = 'Diselaraskan ikut jadual (lama: ' + urut(s.senarai) + ')'; s.senarai = null; simpanUndian_(s); }
+  }
+  const sudah = Object.keys(s.slot).filter(n => (s.slot[n] || []).length).concat(Object.keys(s.khas));
+  setProp_('UNDIAN_SELARAS', '1');
+  log_('AUTOMATIK', 'Semak senarai undian', hasil + '. ' + jadual.length + ' acara: ' + urut(jadual) + '. Sudah dicabut: ' + (sudah.join(', ') || 'tiada'));
+}
 /** GET awam ?action=tv — ringan, dipanggil TV setiap beberapa saat. */
 function tvJSON_() {
   const s = bacaUndian_();
@@ -2185,6 +2206,7 @@ function undian_(b) {
       const ada = {};
       senaraiAcara_().forEach(a => { if (a.jenis !== 'perbarisan') ada[a.no] = 1; });
       s.senarai = (b.senarai || []).map(Number).filter((n, i, x) => ada[n] && x.indexOf(n) === i).slice(0, 24);
+      log_('PENYELARAS (web)', 'Ubah senarai undian', s.senarai.join(', '));
     } else if (tindakan === 'aktif') {
       s.aktif = b.no == null || b.no === '' ? null : KHAS_UNDIAN[b.no] ? String(b.no) : acaraNo(b.no).no;
     } else if (tindakan === 'khas') {
@@ -3189,6 +3211,7 @@ function tiapMinit() {
     try { ringkasanGaleri_(); } catch (e) { console.error('ringkasanGaleri_: ' + e.stack); }
     try { autoRasmi_(); } catch (e) { console.error('autoRasmi_: ' + e.stack); }
     try { autoPg_(); } catch (e) { console.error('autoPg_: ' + e.stack); }
+    try { selarasUndian_(); } catch (e) { console.error('selarasUndian_: ' + e.stack); }
     try { semakRekod_(); } catch (e) { console.error('semakRekod_: ' + e.stack); }
     try { semakSijil_(); } catch (e) { console.error('semakSijil_: ' + e.stack); }
     try { rekodPajsk_(); } catch (e) { console.error('rekodPajsk_: ' + e.stack); }
@@ -3304,8 +3327,8 @@ function resetUjian() {
 const GITHUB_REPO = 'akmalhakim-96/SUKAN-SEKOLAH-TINTA';
 const GITHUB_CABANG = 'claude/new-session-n5uesf';
 // WAJIB dinaikkan setiap kali fail ini diubah (tahun bulan hari + dua digit): kod dipasang sendiri hanya jika nombor ini lebih besar.
-const KOD_VERSI = 2026122903;
-const KOD_NOTA = 'Borang rumah: NO hanya sehingga kuota (Catur 1 baris); Penyelaras Kokurikulum lulus sijil di web';
+const KOD_VERSI = 2026122904;
+const KOD_NOTA = 'Senarai undian disemak supaya sama dengan jadual rasmi; borang rumah: NO hanya sehingga kuota; Penyelaras Kokurikulum lulus sijil di web';
 // Kod asas paling lama yang boleh menjalankan fail ini. Naikkan kepada KOD_VERSI HANYA jika Sir mesti menampal semula:
 // kebenaran Google (oauthScopes) baharu, atau trigger / menu / pintu masuk baharu.
 const KOD_ASAS_MIN = 2026122504;
