@@ -1,11 +1,11 @@
-/* Halaman kelulusan sijil (/lulus): Penyelaras Sukan dan Principal sahaja.
+/* Halaman kelulusan sijil (/lulus): Penyelaras Kokurikulum (keputusan & sijil, tandatangan dahulu), kemudian Penyelaras Sukan dan Principal.
    Kali pertama: kod sekali guna daripada Sir → tetapkan password sendiri → isi nama & tandatangan sendiri,
    sahkan dalam popup.
    Selepas itu: semak senarai, Lulus atau Tolak (boleh banyak sekali gus). */
 (function () {
   'use strict';
   var API = window.SukanAPI, S = window.Sukan, J = window.Sijil, $ = S.$, $$ = S.$$, esc = S.esc;
-  var PERANAN = [['PENYELARAS', 'Penyelaras Sukan'], ['PRINCIPAL', 'Principal']], KUNCI = 'sukan_lulus';
+  var PERANAN = [['KOKURIKULUM', 'Penyelaras Kokurikulum'], ['PENYELARAS', 'Penyelaras Sukan'], ['PRINCIPAL', 'Principal']], KUNCI = 'sukan_lulus';
   var sesi = '', peranan = '', aktif = false, D = null, pilih = {}, tolak = null, ubahTtd = false, sibuk = false, mesej = null, garis = [], namaTaip = '', sah = '';
   try { peranan = localStorage.getItem(KUNCI + '_p') || ''; sesi = sessionStorage.getItem(KUNCI) || ''; } catch (e) { /* abaikan */ }
 
@@ -17,6 +17,7 @@
     if (e.message === 'SESI_TAMAT') { simpanSesi(''); D = null; mesej = ['bad', 'Sesi tamat. Masuk semula.']; } else mesej = ['bad', e.message];
     render(); window.scrollTo(0, 0);
   }
+  function koku() { return peranan === 'KOKURIKULUM'; }
   function perluTtd() { return !D.ttd || !D.nama || ubahTtd; }
   // Isi borang dengan nama & tandatangan yang sudah disimpan (jika ada)
   function isiBorang() {
@@ -51,7 +52,7 @@
 
   // ---------- Tandatangan ----------
   function viewTtd() {
-    return '<div class="card"><h2 class="mb-s">Nama & tandatangan anda</h2><p class="note mb">Isi sekali sahaja. Kedua-duanya dicetak pada setiap sijil yang anda luluskan.</p>' +
+    return '<div class="card"><h2 class="mb-s">Nama & tandatangan anda</h2><p class="note mb">' + (koku() ? 'Isi nama sekali sahaja. Tandatangan disimpan sebagai bukti setiap kali anda meluluskan.' : 'Isi sekali sahaja. Kedua-duanya dicetak pada setiap sijil yang anda luluskan.') + '</p>' +
       '<label for="l-nama" class="lbl">Nama penuh</label><input id="l-nama" class="fld lulus-nama" maxlength="60" autocomplete="name" autocapitalize="characters" spellcheck="false" value="' + esc(namaTaip) + '">' +
       '<p class="lbl">Tandatangan dalam kotak ini</p>' +
       '<canvas id="ttd" class="ttd-kotak" width="800" height="260" aria-label="Kotak tandatangan"></canvas>' +
@@ -89,8 +90,9 @@
   // ---------- Senarai ----------
   function dipilih() { return Object.keys(pilih).filter(function (t) { return pilih[t]; }); }
   function viewSenarai() {
-    var k = D.kira, lain = peranan === 'PRINCIPAL' ? 'Menunggu Penyelaras Sukan: ' + k.penyelaras : 'Menunggu Principal: ' + k.principal;
-    var html = '<p id="lulus-drive" class="flash flash-ok" role="status"' + (teksDrive ? '' : ' hidden') + '>' + esc(teksDrive) + '</p><div class="card"><h2>' + (D.menunggu.length ? D.menunggu.length + ' sijil menunggu kelulusan anda' : 'Tiada sijil menunggu') + '</h2>' +
+    var k = D.kira, lain = koku() ? 'Menunggu Penyelaras Sukan: ' + k.penyelaras + ' · Menunggu Principal: ' + k.principal
+      : (k.koku ? 'Menunggu Penyelaras Kokurikulum: ' + k.koku + ' · ' : '') + (peranan === 'PRINCIPAL' ? 'Menunggu Penyelaras Sukan: ' + k.penyelaras : 'Menunggu Principal: ' + k.principal);
+    var html = viewKeputusan() + '<p id="lulus-drive" class="flash flash-ok" role="status"' + (teksDrive ? '' : ' hidden') + '>' + esc(teksDrive) + '</p><div class="card"><h2>' + (D.menunggu.length ? D.menunggu.length + (koku() ? ' sijil menunggu tandatangan anda' : ' sijil menunggu kelulusan anda') : 'Tiada sijil menunggu') + '</h2>' +
       '<p class="note">' + lain + ' · Dirilis: ' + k.dirilis + (k.ditolak ? ' · Ditolak: ' + k.ditolak : '') + '</p>' +
       '<div class="actions">' + (D.menunggu.length ? '<button type="button" class="btn btn-ghost btn-sm" data-semua>' + (dipilih().length === D.menunggu.length ? 'Buang semua pilihan' : 'Pilih semua') + '</button>' : '') +
       '<button type="button" class="btn btn-ghost btn-sm" data-segar>Muat semula</button><button type="button" class="btn btn-ghost btn-sm" data-ttd-ubah>Tukar nama atau tandatangan</button></div></div>';
@@ -106,8 +108,51 @@
             '<button type="button" class="btn btn-ghost btn-sm" data-lihat="' + esc(s.t) + '">Lihat</button></li>';
         }).join('') + '</ul></section>';
     });
-    return html + '<div id="lulus-bar"></div>';
+    return html + '<div id="lulus-bar"></div>' + viewSiap();
   }
+  // Penyelaras Kokurikulum: Lulus / Gagal keputusan (sama seperti butang di Telegram)
+  function viewKeputusan() {
+    if (!koku()) return '';
+    var l = D.keputusan || [];
+    return '<div class="card"><h2>' + (l.length ? l.length + ' keputusan menunggu kelulusan anda' : 'Tiada keputusan menunggu') + '</h2>' +
+      '<p class="note">Boleh juga diluluskan di Telegram seperti biasa.</p></div>' + l.map(function (k, i) {
+        return '<section class="card lulus-kep"><h3>' + esc(J.namaAcara(k)) + '<small>' + esc(J.kategori(k.kategori)) + ' · Acara ' + esc(k.no) + (k.perlawanan ? ' · ' + esc({ SF1: 'Separuh akhir 1', SF2: 'Separuh akhir 2', T3: 'Tempat ketiga', AKHIR: 'Akhir' }[k.perlawanan] || 'Perlawanan ' + k.perlawanan.slice(1)) : '') + '</small></h3>' +
+          (k.perlawanan ? '<div class="kep-skor">' + rumahKep(k.a) + '<b>' + esc(k.skorA) + ' : ' + esc(k.skorB) + '</b>' + rumahKep(k.b) + '</div><p class="note">' + (k.set ? esc(k.set) + ' · ' : '') + 'Pengadil: ' + esc(k.oleh) + '</p>'
+            : '<ol class="kep-tempat">' + k.baris.map(function (b) { return '<li><b class="lulus-no lulus-no-' + esc(b.kedudukan) + '">' + esc(b.kedudukan) + '</b>' + rumahKep(b.rumah) + '<small>' + esc([b.nama, b.catatan].filter(Boolean).join(' · ')) + '</small></li>'; }).join('') + '</ol>') +
+          (k.auto ? '<p class="note">Lulus sendiri pada ' + esc(k.auto) + ' jika tiada tindakan.</p>' : '') +
+          '<div class="actions"><button type="button" class="btn btn-dark" data-kep="' + i + '" data-putus="LULUS"' + (sibuk ? ' disabled' : '') + '>Lulus</button><button type="button" class="btn btn-tolak" data-kep="' + i + '" data-putus="GAGAL"' + (sibuk ? ' disabled' : '') + '>Gagal</button></div></section>';
+      }).join('');
+  }
+  function rumahKep(r) { var h = S.rumah(r); return '<span class="kep-rumah"><img src="' + h.logo + '" alt="">' + esc(h.permata) + '</span>'; }
+  function viewSiap() {
+    if (!koku() || !D.siap || !D.siap.length) return '';
+    return '<div class="card"><h2>Rekod kokurikulum</h2><p class="note">Sijil yang sudah dirilis dan sama ada pencapaiannya sudah masuk kokurikulum.sekolahtinta.my.</p>' +
+      (D.pajsk && D.pajsk.ralat ? '<p class="flash flash-bad">' + esc(D.pajsk.ralat) + '</p>' : '') + '<ul class="kep-siap">' + D.siap.map(function (x) {
+        return '<li><span><strong>' + esc(J.namaAcara(x)) + '</strong><small>' + esc(J.kategori(x.kategori)) + ' · Acara ' + esc(x.no) + '</small></span><span class="pill ' + (x.masuk === x.jumlah ? 'pill-ok' : 'pill-sementara') + '">' + (x.masuk === x.jumlah ? '✓ ' : '⏳ ') + x.masuk + '/' + x.jumlah + ' masuk</span></li>';
+      }).join('') + '</ul></div>';
+  }
+  function putusKeputusan(b) {
+    var k = D.keputusan[Number(b.getAttribute('data-kep'))], t = b.getAttribute('data-putus');
+    if (t === 'GAGAL' && !window.confirm('Tolak keputusan ini? Ia dipulangkan untuk dibetulkan.')) return;
+    sibuk = true; $$('[data-kep]').forEach(function (x) { x.disabled = true; }); b.textContent = 'Menyimpan…';
+    API.lulusKeputusan(sesi, k, t).then(function (r) { mesej = ['ok', r.mesej]; return muat(); }).then(function () {
+      window.scrollTo(0, 0);
+      // Sijil acara ini sudah dijana: terus minta tandatangan
+      var l = t === 'LULUS' ? D.menunggu.filter(function (s) { return s.no === k.no; }) : [];
+      if (l.length) { l.forEach(function (s) { pilih[s.t] = 1; }); render(); popupTandatangan(); }
+    }).catch(function (e) { ralat(e); if (sesi && e.message !== 'SESI_TAMAT') { var m = ['bad', e.message]; muat().then(function () { mesej = m; render(); }).catch(function () { /* ralat asal kekal dipapar */ }); } });
+  }
+  // Penyelaras Kokurikulum menandatangan setiap kelulusan (disimpan sebagai bukti)
+  function popupTandatangan() {
+    var d = $('#lulus-dialog'), n = dipilih().length;
+    isiBorang();
+    d.innerHTML = '<h2 class="mb-s">Tandatangan untuk ' + n + ' sijil</h2><p class="note">Selepas ini sijil dihantar kepada Penyelaras Sukan dan Principal.</p>' +
+      '<canvas id="ttd" class="ttd-kotak" width="800" height="260" aria-label="Kotak tandatangan"></canvas><p class="note"><b>' + esc(D.nama) + '</b></p><p id="ttd-ralat" class="sj-sebab" role="alert"></p>' +
+      '<div class="actions"><button type="button" class="btn btn-dark" data-ttd-lulus>Tandatangan & luluskan</button><button type="button" class="btn btn-ghost" data-ttd-padam>Tandatangan semula</button><button type="button" class="btn btn-ghost" data-tutup>Kemudian</button></div>';
+    d.showModal(); sediaTtd();
+  }
+  // Laluan tandatangan yang cukup ringkas untuk disimpan; '' jika kosong
+  function ringkasTtd() { var j = 3, l; do { l = laluan(j); j += 2; } while (l.length > 6000 && j < 40); return l.length < 60 ? '' : l; }
   function kemasBar() {
     var el = $('#lulus-bar'); if (!el) return;
     var n = dipilih().length;
@@ -124,23 +169,23 @@
   }
   // Popup pengesahan: nama & tandatangan seperti rupanya pada sijil
   function popupSah() {
-    var j = 3, d = $('#lulus-dialog');
+    var d = $('#lulus-dialog');
     namaTaip = namaTaip.replace(/\s+/g, ' ').trim().toUpperCase();
     if (namaTaip.length < 3) { mesej = ['bad', 'Isi nama penuh anda dahulu.']; render(); $('#l-nama').focus(); return; }
-    do { sah = laluan(j); j += 2; } while (sah.length > 6000 && j < 40);
-    if (sah.length < 60) { mesej = ['bad', 'Kotak tandatangan masih kosong.']; render(); return; }
-    d.innerHTML = '<h2 class="mb-s">Betulkah nama dan tandatangan ini?</h2><p class="note">Beginilah ia dicetak pada sijil. Semak ejaan nama.</p>' +
-      '<div class="sah-kad"><svg viewBox="0 0 400 130" role="img" aria-label="Tandatangan anda"><path d="' + sah + '"/></svg><strong>' + esc(namaTaip) + '</strong><span>' + (peranan === 'PRINCIPAL' ? 'Principal' : 'Sports Coordinator') + '</span></div>' +
+    sah = ringkasTtd();
+    if (!sah) { mesej = ['bad', 'Kotak tandatangan masih kosong.']; render(); return; }
+    d.innerHTML = '<h2 class="mb-s">Betulkah nama dan tandatangan ini?</h2><p class="note">' + (koku() ? 'Semak ejaan nama.' : 'Beginilah ia dicetak pada sijil. Semak ejaan nama.') + '</p>' +
+      '<div class="sah-kad"><svg viewBox="0 0 400 130" role="img" aria-label="Tandatangan anda"><path d="' + sah + '"/></svg><strong>' + esc(namaTaip) + '</strong><span>' + ({ PRINCIPAL: 'Principal', KOKURIKULUM: 'Co-curricular Coordinator' }[peranan] || 'Sports Coordinator') + '</span></div>' +
       '<div class="actions"><button type="button" class="btn btn-dark" data-ttd-simpan>Ya, betul. Simpan</button><button type="button" class="btn btn-ghost" data-tutup>Ubah semula</button></div>';
     d.showModal();
   }
-  function putus(tindakan, sebab) {
+  function putus(tindakan, sebab, ttd) {
     sibuk = true; kemasBar();
-    API.lulusPutus(sesi, tindakan, dipilih(), sebab).then(function (r) { mesej = ['ok', r.mesej]; return muat(); }).then(function () { window.scrollTo(0, 0); }).catch(ralat);
+    API.lulusPutus(sesi, tindakan, dipilih(), sebab, ttd).then(function (r) { mesej = ['ok', r.mesej]; return muat(); }).then(function () { window.scrollTo(0, 0); }).catch(ralat);
   }
   function lihat(t) {
     var s = D.menunggu.filter(function (x) { return x.t === t; })[0], d = $('#lulus-dialog');
-    d.innerHTML = '<p class="note">Pratonton. Tandatangan dicetak selepas kedua-dua pelulus meluluskan.</p><canvas class="sj-kanvas"></canvas><button type="button" class="btn btn-dark sj-penuh" data-tutup>Tutup</button>';
+    d.innerHTML = '<p class="note">Pratonton. Tandatangan dicetak selepas Penyelaras Sukan dan Principal meluluskan.</p><canvas class="sj-kanvas"></canvas><button type="button" class="btn btn-dark sj-penuh" data-tutup>Tutup</button>';
     d.showModal();
     // Pratonton: nama sahaja (penyelaras yang sudah lulus: nama semasa dia meluluskan)
     var nama = function (p) { var c = D.cap && s.cap && D.cap[s.cap[p]]; return { nama: (c || D.pelulus[p]).nama }; }, oleh = { PENYELARAS: nama('PENYELARAS'), PRINCIPAL: nama('PRINCIPAL') };
@@ -171,7 +216,12 @@
     else if (ada('acara')) { var l = D.menunggu.filter(function (s) { return String(s.no) === b.getAttribute('data-acara'); }), on = !l.every(function (s) { return pilih[s.t]; }); l.forEach(function (s) { pilih[s.t] = on; }); render(); }
     else if (ada('lihat')) lihat(b.getAttribute('data-lihat'));
     else if (ada('tutup')) $('#lulus-dialog').close();
-    else if (ada('lulus')) putus('LULUS', '');
+    else if (ada('kep')) putusKeputusan(b);
+    else if (ada('ttd-lulus')) {
+      var l = ringkasTtd(); if (!l) { $('#ttd-ralat').textContent = 'Kotak tandatangan masih kosong.'; return; }
+      $('#lulus-dialog').close(); putus('LULUS', '', l);
+    }
+    else if (ada('lulus')) { if (koku()) popupTandatangan(); else putus('LULUS', ''); }
     else if (ada('tolak')) { tolak = ''; kemasBar(); $('#l-sebab').focus(); }
     else if (ada('tolak-batal')) { tolak = null; kemasBar(); }
     else if (ada('tolak-ya')) { if (!tolak.trim()) { $('#l-sebab').focus(); return; } putus('TOLAK', tolak); }
