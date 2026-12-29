@@ -160,7 +160,10 @@ token Telegram. Semua dalam Apps Script Script Properties. Data contoh mesti nam
   Google Drive (permintaan Sir Akmal): sijil DIRILIS disimpan sebagai PDF dalam folder PERIBADI "Sijil Sukan 2027" (SIJIL_FOLDER) › subfolder ikut KELAS,
   dicipta hanya bila ada pemenang kelas itu (ibu bapa & guru: folder sendiri). PDF dilukis oleh pelayar Principal selepas lulus (atau bila admin › Sijil dibuka)
   kerana reka bentuk sijil ialah kanvas; tertinggal → disambung sendiri. Sijil BATAL → failnya ke Trash. Jangan kongsi folder ini.
-  Masa depan (BELUM dibina): keputusan masuk sistem PAJSK sekolah.
+  Rekod kokurikulum (permintaan Sir Akmal, 29 Dis 2026): sijil DIRILIS masuk sendiri ke kokurikulum.sekolahtinta.my (repo PAJSK2027new) sebagai rekod LULUS
+  dalam tab REKOD Sheet "PAJSK 2027 - DATABASE" (dicari ikut nama dalam Drive akaun Sir; ID disimpan PAJSK_DB). Sijil BATAL → rekod DITOLAK. rekodPajsk_ (Kod.gs), 25 rekod seminit.
+  Tempat 1–3 = Juara 1–3; tempat 4 = "Tempat Keempat" (5 markah, Jadual 11 peringkat sekolah). Acara ibu bapa/guru tidak direkod. TETAPAN "REKOD KOKURIKULUM" = TIDAK untuk tutup.
+  Jika lajur tab REKOD diubah di repo itu, semak WAJIB_PAJSK.
 
 - Halaman COMING SOON (permintaan Sir Akmal, 27 Dis 2026; tirai.js, tirai3d.js, badan3d.js, muzik.js, tirai.css): menutup web ibu bapa dan #tv sehingga dibuka di web admin › Coming soon
   (Script Properties TIRAI; kosong = DITUTUP). Semasa ditutup pelayan tidak menghantar jadual/carian/undian (awamWeb_) kecuali dengan PAS_AWAM (diberi selepas kod admin / password rumah).

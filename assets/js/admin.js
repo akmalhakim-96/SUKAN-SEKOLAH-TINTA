@@ -1088,7 +1088,12 @@
     var l = sjDirilis(), ada = l.filter(function (s) { return s.drive; }).length;
     if (!l.length || l[0].drive === undefined) return '';
     return '<p class="lbl">Google Drive, ikut kelas</p><p class="note">' + ada + '/' + l.length + ' sijil disimpan</p>' + (sjDriveTeks ? '<p class="note" role="status">' + esc(sjDriveTeks) + '</p>' : '') +
-      (SJ.folder ? '<a class="btn btn-ghost btn-sm" href="' + esc(SJ.folder) + '" target="_blank" rel="noopener">Buka folder sijil</a><p class="note">Folder ini peribadi: hanya akaun Google Sir boleh buka.</p>' : '');
+      (SJ.folder ? '<a class="btn btn-ghost btn-sm" href="' + esc(SJ.folder) + '" target="_blank" rel="noopener">Buka folder sijil</a><p class="note">Folder ini peribadi: hanya akaun Google Sir boleh buka.</p>' : '') + sjPajskHTML();
+  }
+  function sjPajskHTML() {
+    var p = SJ.pajsk;
+    return !p ? '' : '<p class="lbl">Rekod kokurikulum.sekolahtinta.my</p><p class="note">' + p.masuk + '/' + p.jumlah + ' pencapaian sudah masuk</p>' +
+      (p.ralat ? '<p class="sj-sebab">' + esc(p.ralat) + '</p>' : '');
   }
   function sjDirilis() { var l = SJ.sijil.filter(function (s) { return s.status === 'DIRILIS'; }); window.Sijil.pasangCap(l, SJ.cap); return l; }
   function viewSijil() {
