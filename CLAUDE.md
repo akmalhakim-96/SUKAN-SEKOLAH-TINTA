@@ -150,8 +150,10 @@ token Telegram. Semua dalam Apps Script Script Properties. Data contoh mesti nam
   muat turun 2 PDF (assets/js/senarai-pdf.js, dijana dalam pelayar): senarai murid rumah ikut kelas, senarai peserta ikut acara. Rumah sendiri sahaja.
 
 - Sijil pencapaian tempat 1–4 (permintaan Sir Akmal): keputusan RASMI → sijil dijana sendiri (tab SIJIL, kod HS27/01…; berpasukan = setiap
-  ahli yang Sah). Kelulusan dua peringkat di `/lulus`: Penyelaras Sukan dahulu, kemudian Principal; sijil & tandatangan hanya keluar selepas
-  KEDUA-DUA lulus. Sir TIDAK meluluskan; Telegram hanya maklum status. Pelulus tetapkan password sendiri (hash dalam Script Properties)
+  ahli yang Sah). Kelulusan di `/lulus` (permintaan Sir Akmal, 29 Dis 2026): PENYELARAS KOKURIKULUM dahulu
+  (Lulus/Gagal keputusan acara & perlawanan, sama laluan seperti butang Telegram yang kekal; selepas Lulus terus popup tandatangan; tandatangan setiap kelulusan
+  disimpan dalam tab KELULUSAN KOKURIKULUM sebagai bukti, TIDAK dicetak pada sijil), kemudian Penyelaras Sukan dan Principal IKUT MANA-MANA DAHULU; sijil dirilis selepas
+  KETIGA-TIGA lulus. Lulus di Telegram / auto RASMI = keputusan sahaja; sijil tetap menunggu tandatangan Penyelaras Kokurikulum. Pelulus tetapkan password sendiri (hash dalam Script Properties)
   guna kod sekali guna yang Sir jana di admin › Sijil (God Master); butang "Hantar ke emel" (rupa ikut emel Kod Khas Dismissal Card; alamat dalam Script Properties SIJIL_EMEL, JANGAN dalam repo). Pelulus isi NAMA dan tandatangan sendiri di `/lulus` (bukan admin; permintaan Sir Akmal) dan sahkan dalam popup yang menunjukkan rupanya pada sijil. Jana kod baharu = pelulus bermula dari KOSONG (password, nama & tandatangan lama dipadam; permintaan Sir Akmal); sijil yang sudah lulus kekal dengan nama & tandatangan semasa diluluskan (CAP_<id>). Admin › Sijil boleh pratonton: sijil contoh (tera SAMPLE, tandatangan terkini) dan setiap sijil sebenar. NAMA pelulus & tandatangan JANGAN dalam repo.
   Ditolak → admin betulkan nama/kelas di master list → "Jana semula"; keputusan dipinda → sijil lama BATAL, perlu lulus semula.
   Ibu bapa: butang "Claim sijil" dalam kad anak (hasil carian) + notifikasi; tiada bahagian sijil berasingan. QR → `sijil?s=<token>` (sah/tidak sah).
@@ -162,7 +164,7 @@ token Telegram. Semua dalam Apps Script Script Properties. Data contoh mesti nam
   kerana reka bentuk sijil ialah kanvas; tertinggal → disambung sendiri. Sijil BATAL → failnya ke Trash. Jangan kongsi folder ini.
   Rekod kokurikulum (permintaan Sir Akmal, 29 Dis 2026): sijil DIRILIS masuk sendiri ke kokurikulum.sekolahtinta.my (repo PAJSK2027new) sebagai rekod LULUS
   dalam tab REKOD Sheet "PAJSK 2027 - DATABASE" (dicari ikut nama dalam Drive akaun Sir; ID disimpan PAJSK_DB). Sijil BATAL → rekod DITOLAK. rekodPajsk_ (Kod.gs), 25 rekod seminit.
-  Tempat 1–3 = Juara 1–3; tempat 4 = "Tempat Keempat" (5 markah, Jadual 11 peringkat sekolah). Acara ibu bapa/guru tidak direkod. TETAPAN "REKOD KOKURIKULUM" = TIDAK untuk tutup.
+  Tempat 1–3 = Juara 1–3; tempat 4 = "Tempat Keempat" (5 markah untuk acara INDIVIDU sahaja, berpasukan 0: garis panduan PAJSK KPM). Lajur MASUK KOKURIKULUM tab SIJIL → "✓ Sudah masuk kokurikulum" di admin › Sijil & `/lulus`. Acara ibu bapa/guru tidak direkod. TETAPAN "REKOD KOKURIKULUM" = TIDAK untuk tutup.
   Jika lajur tab REKOD diubah di repo itu, semak WAJIB_PAJSK.
 
 - Halaman COMING SOON (permintaan Sir Akmal, 27 Dis 2026; tirai.js, tirai3d.js, badan3d.js, muzik.js, tirai.css): menutup web ibu bapa dan #tv sehingga dibuka di web admin › Coming soon
