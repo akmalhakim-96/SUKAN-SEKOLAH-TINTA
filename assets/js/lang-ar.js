@@ -149,6 +149,7 @@
   };
 
   var CORAK = [
+    ['Tahniah! 🏆', 'تهانينا! 🏆'], ['(.+) dipilih sebagai (Olahragawan|Olahragawati)(?: \\((?:Rendah|Menengah)\\))? Hari Sukan 2027 Sekolah Tinta\\.', function (m) { return 'تم اختيار ' + m[1] + (m[2] === 'Olahragawan' ? ' أفضل رياضي' : ' أفضل رياضية') + ' في اليوم الرياضي 2027 لمدرسة تينتا.'; }],
     ['Separuh masa (\\d)', 'الشوط $1'], ['Pusingan (\\d)', 'الجولة $1'], ['Penalti (\\d+-\\d+)', 'ركلات الترجيح $1'], ['Jumlah (\\d+-\\d+)', 'المجموع $1'],
     ['Set (\\d)', 'الشوط $1'],
     ['Perlawanan (\\d+)', 'المباراة $1'], ['(\\d+) daripada (\\d+) perlawanan tamat', 'انتهت $1 من $2 مباريات'], ['(\\d*½?) mata liga', '$1 نقطة في الدوري'],
