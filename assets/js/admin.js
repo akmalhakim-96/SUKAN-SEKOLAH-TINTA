@@ -1067,7 +1067,8 @@
 
   // ---------- SIJIL ----------
   var SJ = null, sjMuat = false, sjTapis = 'SEMUA', sjSibuk = '', sjKod = null;
-  var SJ_ST = { 'MENUNGGU PENYELARAS': ['Menunggu Penyelaras', 'pill-sementara'], 'MENUNGGU PRINCIPAL': ['Menunggu Principal', 'pill-sementara'], DIRILIS: ['Dirilis', 'pill-ok'], DITOLAK: ['Ditolak', 'pill-bad'] };
+  var SJ_P = [['KOKURIKULUM', 'Penyelaras Kokurikulum'], ['PENYELARAS', 'Penyelaras Sukan'], ['PRINCIPAL', 'Principal']];
+  var SJ_ST = { 'MENUNGGU KOKURIKULUM': ['Menunggu Penyelaras Kokurikulum', 'pill-sementara'], 'MENUNGGU PENYELARAS & PRINCIPAL': ['Menunggu Penyelaras Sukan dan Principal', 'pill-sementara'], 'MENUNGGU PENYELARAS': ['Menunggu Penyelaras Sukan', 'pill-sementara'], 'MENUNGGU PRINCIPAL': ['Menunggu Principal', 'pill-sementara'], DIRILIS: ['Dirilis', 'pill-ok'], DITOLAK: ['Ditolak', 'pill-bad'] };
   function muatSijil() {
     if (sjMuat) return; sjMuat = true;
     API.sijilAdmin(kod).then(function (r) { SJ = r; }).catch(function (e) { SJ = { ralat: e.message }; }).then(function () { sjMuat = false; if (tab === 'sijil') { render(); sjDrive(); } });
@@ -1127,14 +1128,14 @@
         (tolak ? '<span class="pill pill-bad">Ditolak</span>' : '') + S.chevron() + '</summary><ul class="sj-senarai">' +
         x.l.sort(function (p, q) { return p.kedudukan - q.kedudukan || (p.nama < q.nama ? -1 : 1); }).map(function (s) {
           return '<li>' + houseLogo(s.rumah) + '<span><strong>' + esc(s.kedudukan) + '. ' + esc(s.nama) + '</strong><small>' + esc([s.kod, s.kelas || 'kelas tiada'].join(' · ')) + '</small>' +
-            (s.sebab ? '<small class="sj-sebab">' + esc(s.sebab) + '</small>' : '') + '<button type="button" class="btn btn-ghost btn-sm" data-sj-lihat="' + esc(s.t) + '">Lihat sijil</button></span><span class="pill ' + SJ_ST[s.status][1] + '">' + SJ_ST[s.status][0] + '</span></li>';
+            (s.sebab ? '<small class="sj-sebab">' + esc(s.sebab) + '</small>' : '') + (s.status === 'DIRILIS' && !s.bukanMurid && s.masuk !== undefined ? '<small class="' + (s.masuk ? 'sj-masuk' : '') + '">' + (s.masuk ? '✓ Sudah masuk kokurikulum' : '⏳ Belum masuk kokurikulum') + '</small>' : '') + '<button type="button" class="btn btn-ghost btn-sm" data-sj-lihat="' + esc(s.t) + '">Lihat sijil</button></span><span class="pill ' + SJ_ST[s.status][1] + '">' + SJ_ST[s.status][0] + '</span></li>';
         }).join('') + x.kurang.map(function (k) {
           return '<li>' + houseLogo(k.rumah) + '<span><strong>' + esc(k.kedudukan) + '. Tiada nama</strong><small class="sj-sebab">' + (a && a.jenis === 'berpasukan' ? 'Tiada ahli pasukan yang Sah dalam Sheet rumah.' : 'Nama peserta tidak diisi dalam keputusan.') + '</small></span></li>';
         }).join('') + '</ul><p class="note">Nama atau kelas salah: betulkan di master list, kemudian tekan Jana semula. Pemenang salah: pinda di tab Keputusan (God Master).</p>' +
         '<button type="button" class="btn btn-ghost btn-sm" data-sj-jana="' + n + '"' + (sjSibuk ? ' disabled' : '') + '>' + (sjSibuk === 'jana' + n ? 'Menjana… (sehingga 1 minit)' : 'Jana semula') + '</button></details>';
     });
 
-    var pl = SJ.pelulus, baris = [['PENYELARAS', 'Penyelaras Sukan'], ['PRINCIPAL', 'Principal']];
+    var pl = SJ.pelulus, baris = SJ_P.filter(function (p) { return pl[p[0]]; });
     html += '<div class="card"><h2 class="mb-s">Pelulus & tarikh sijil</h2><p class="note mb">Halaman kelulusan: <b>' + esc(location.href.replace(/[^/]*$/, '') + 'lulus') + '</b></p>' +
       '<form id="sijil-form"><label for="sj-tarikh" class="lbl">Tarikh pada sijil (kosong = tarikh acara)</label><input id="sj-tarikh" class="fld" type="date" name="tarikh" value="' + esc(SJ.tetap.tarikh) + '">' +
       baris.map(function (p) {
@@ -1192,7 +1193,7 @@
       if (!window.confirm('Jana kod baharu? Password, nama dan tandatangan lama pelulus ini akan dipadam. Sijil yang sudah lulus tidak berubah.')) return true;
       t.disabled = true;
       API.lulusKod(kod, god, p).then(function (r) {
-        sjKod = { p: p, siapa: p === 'PRINCIPAL' ? 'Principal' : 'Penyelaras Sukan', kod: r.kod, emel: (SJ && SJ.pelulus && SJ.pelulus[p].emel) || '' };
+        sjKod = { p: p, siapa: SJ_P.filter(function (x) { return x[0] === p; })[0][1], kod: r.kod, emel: (SJ && SJ.pelulus && SJ.pelulus[p].emel) || '' };
         return API.sijilAdmin(kod).then(function (x) { SJ = x; }).catch(function () { /* kod tetap dipapar */ });
       }).then(function () { render(); var k = $('.sj-kod'); if (k) k.scrollIntoView({ block: 'center' }); }).catch(function (e) { setFlash('bad', e.message); render(); });
       return true;
