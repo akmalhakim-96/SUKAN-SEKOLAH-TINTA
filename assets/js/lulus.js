@@ -126,7 +126,7 @@
   function rumahKep(r) { var h = S.rumah(r); return '<span class="kep-rumah"><img src="' + h.logo + '" alt="">' + esc(h.permata) + '</span>'; }
   function viewSiap() {
     if (!koku() || !D.siap || !D.siap.length) return '';
-    return '<div class="card"><h2>Rekod kokurikulum</h2><p class="note">Sijil yang sudah dirilis dan sama ada pencapaiannya sudah masuk kokurikulum.sekolahtinta.my.</p>' +
+    return '<div class="card"><h2>Rekod kokurikulum</h2><p class="note">Sijil yang sudah dirilis dan sama ada pencapaiannya sudah masuk kokurikulum.sekolahtinta.my.</p><p class="note">Tahun 4, 5, 6 dan menengah sahaja.</p>' +
       (D.pajsk && D.pajsk.ralat ? '<p class="flash flash-bad">' + esc(D.pajsk.ralat) + '</p>' : '') + '<ul class="kep-siap">' + D.siap.map(function (x) {
         return '<li><span><strong>' + esc(J.namaAcara(x)) + '</strong><small>' + esc(J.kategori(x.kategori)) + ' · Acara ' + esc(x.no) + '</small></span><span class="pill ' + (x.masuk === x.jumlah ? 'pill-ok' : 'pill-sementara') + '">' + (x.masuk === x.jumlah ? '✓ ' : '⏳ ') + x.masuk + '/' + x.jumlah + ' masuk</span></li>';
       }).join('') + '</ul></div>';

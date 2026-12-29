@@ -3327,8 +3327,8 @@ function resetUjian() {
 const GITHUB_REPO = 'akmalhakim-96/SUKAN-SEKOLAH-TINTA';
 const GITHUB_CABANG = 'claude/new-session-n5uesf';
 // WAJIB dinaikkan setiap kali fail ini diubah (tahun bulan hari + dua digit): kod dipasang sendiri hanya jika nombor ini lebih besar.
-const KOD_VERSI = 2026122904;
-const KOD_NOTA = 'Senarai undian disemak supaya sama dengan jadual rasmi; borang rumah: NO hanya sehingga kuota; Penyelaras Kokurikulum lulus sijil di web';
+const KOD_VERSI = 2026122905;
+const KOD_NOTA = 'Rekod kokurikulum (PAJSK) hanya untuk murid Tahun 4, 5, 6 dan menengah; sijil kekal untuk semua';
 // Kod asas paling lama yang boleh menjalankan fail ini. Naikkan kepada KOD_VERSI HANYA jika Sir mesti menampal semula:
 // kebenaran Google (oauthScopes) baharu, atau trigger / menu / pintu masuk baharu.
 const KOD_ASAS_MIN = 2026122504;
@@ -3353,7 +3353,7 @@ function githubFail_(nama) {
   throw new Error('GitHub: ' + nama + ' tidak dapat dibaca (' + ralat + ').');
 }
 function kodTerkini_() {
-  const kod = githubFail_('Kod.gs'), v = kod.match(/^const KOD_VERSI = (\d+);/m), n = kod.match(/^const KOD_NOTA = '([^'\n]*)';/m),
+  const kod = githubFail_('Kod.gs'), v = kod.match(/^const KOD_VERSI = (\d+);/m), n = kod.match(/^const KOD_NOTA = 'Rekod kokurikulum (PAJSK) hanya untuk murid Tahun 4, 5, 6 dan menengah; sijil kekal untuk semua';/m),
     min = kod.match(/^const KOD_ASAS_MIN = (\d+);/m);
   if (!v || !min || kod.length < 20000 || kod.indexOf('function doGet') < 0 || kod.indexOf('function kemasKiniKod_') < 0)
     throw ralat_('Kod dari GitHub nampak tidak lengkap. Tiada perubahan dibuat.');
@@ -4224,10 +4224,27 @@ function noTanpaMata_() {
   if (!TANPA_MATA_) { TANPA_MATA_ = {}; senaraiAcara_().forEach(a => { if (a.tanpaMata) TANPA_MATA_[a.no] = true; }); }
   return TANPA_MATA_;
 }
+let PETA_PAJSK_ = null;
+/**
+ * PAJSK hanya untuk Tahun 4, 5, 6 dan menengah (keputusan Sir Akmal, 29 Dis 2026). LT–Tahun 3 & acara ibu bapa/guru: sijil sahaja, tiada rekod.
+ * Ikut KATEGORI murid dalam master list (bukan kategori acara), kerana "3 …" wujud di Tahun 3 dan di menengah: C, D = ya; B = kelas "4 …" sahaja.
+ */
+function layakPajsk_(s) {
+  if (noTanpaMata_()[s.no]) return false;
+  if (!PETA_PAJSK_) {
+    PETA_PAJSK_ = { murid: {}, kelas: {} };
+    master_().murid.forEach(m => { if (m.kategori) { PETA_PAJSK_.murid[m.nama + '|' + m.rumah] = m; PETA_PAJSK_.kelas[bersih_(m.kelas)] = m.kategori; } });
+  }
+  const m = PETA_PAJSK_.murid[bersih_(s.nama) + '|' + s.rumah], kelas = bersih_(m ? m.kelas : s.kelas);
+  const kat = m ? m.kategori : PETA_PAJSK_.kelas[kelas] || kategoriDari_(s.kategori);
+  return kat === 'C' || kat === 'D' || (kat === 'B' && /^(Y|TAHUN|DARJAH)?\s*4\b/.test(kelas));
+}
+/** Untuk paparan: master list tidak dapat dibaca → jangan halang sijil daripada dibuka. */
+function tiadaPajsk_(s) { try { return !layakPajsk_(s); } catch (e) { return true; } }
 function sijilKeluar_(s, tetap, tarikhUtama) {
   return { kod: s.kod, t: s.t, no: s.no, acara: s.acara, jantina: s.jantina, kategori: s.kategori, kedudukan: s.kedudukan,
     nama: s.nama, kelas: s.kelas, rumah: s.rumah, tarikh: tetap.tarikh || s.tarikh || tarikhUtama || '',
-    bukanMurid: !!noTanpaMata_()[s.no], cap: capSijil_(s) };
+    bukanMurid: !!noTanpaMata_()[s.no], tiadaPajsk: tiadaPajsk_(s), cap: capSijil_(s) };
 }
 function tarikhUtama_() { try { return info_().tarikhISO || ''; } catch (e) { return ''; } }
 /**
@@ -4401,7 +4418,7 @@ function lulusData_(b) {
   // Sijil DIRILIS yang belum ada dalam Drive: pelayar pelulus melukis PDF dan menghantarnya (sijilFail_)
   const simpan = semua.filter(s => s.status === ST_SIJIL.SIAP && !s.fail), menunggu = semua.filter(s => menungguP_(s, p));
   const siap = {};   // DIRILIS ikut acara: berapa sudah masuk rekod kokurikulum
-  if (p === 'KOKURIKULUM') semua.filter(s => s.status === ST_SIJIL.SIAP && !noTanpaMata_()[s.no]).forEach(s => {
+  if (p === 'KOKURIKULUM') semua.filter(s => s.status === ST_SIJIL.SIAP && !tiadaPajsk_(s)).forEach(s => {
     const o = siap[s.no] = siap[s.no] || { no: s.no, acara: s.acara, jantina: s.jantina, kategori: s.kategori, jumlah: 0, masuk: 0 };
     o.jumlah++; if (s.masuk) o.masuk++;
   });
@@ -4612,7 +4629,7 @@ function adaFail_(folder) { const it = folder.getFiles(); while (it.hasNext()) i
 
 // ---------- Rekod kokurikulum (kokurikulum.sekolahtinta.my, repo PAJSK2027new) ----------
 /**
- * Setiap sijil DIRILIS menjadi satu rekod LULUS dalam tab REKOD Sheet "PAJSK 2027 - DATABASE" (akaun Google yang sama);
+ * Setiap sijil DIRILIS murid Tahun 4, 5, 6 & menengah (layakPajsk_) menjadi satu rekod LULUS dalam tab REKOD Sheet "PAJSK 2027 - DATABASE" (akaun Google yang sama);
  * sijil BATAL → rekodnya DITOLAK. Tidak lulus sekali lagi: Penyelaras Sukan & Principal sudah meluluskan sijil itu.
  * Selamat diulang: rekod dikenali melalui NOTA "Sijil HS27/01 · <8 aksara token>". Rekod lain dalam tab itu tidak disentuh.
  */
@@ -4643,7 +4660,7 @@ function rekodPajsk_() {
   if (prop_('PAJSK_SEMAK') !== '1' || !tetapan_().rekodPajsk) return;
   const cache = CacheService.getScriptCache();
   if (cache.get('pajsk_ralat')) return;   // gagal tadi: cuba semula selepas 10 minit
-  const semua = bacaSijil_(), perlu = semua.filter(s => s.status === ST_SIJIL.SIAP && !noTanpaMata_()[s.no]);
+  const semua = bacaSijil_(), perlu = semua.filter(s => s.status === ST_SIJIL.SIAP && layakPajsk_(s));
   if (!perlu.length && !statusPajsk_()) { setProp_('PAJSK_SEMAK', '0'); return; }
   try {
     const t = tabPajsk_(), sh = t.sh, c = x => t.h.indexOf(x), kunci = s => s.t.slice(0, 8), ada = {}, hidup = {};
@@ -4655,7 +4672,7 @@ function rekodPajsk_() {
       if (!m) return;
       ada[m[1]] = { baris: i + 2, dokumen: r[c('DOKUMEN')] };
       if (hidup[m[1]] || r[c('STATUS')] === 'DITOLAK') return;
-      sh.getRange(i + 2, c('SEBAB') + 1).setValue('Sijil dibatalkan dalam sistem Hari Sukan.');
+      sh.getRange(i + 2, c('SEBAB') + 1).setValue('Sijil dibatalkan dalam sistem Hari Sukan, atau murid bukan Tahun 4 ke atas.');
       sh.getRange(i + 2, c('STATUS') + 1).setValue('DITOLAK');
       batal++;
     });
