@@ -100,7 +100,7 @@
       (baki ? '<p class="flash flash-bad">' + baki + ' acara belum RASMI. Kedudukan masih boleh berubah.</p>' : '') +
       (D.pelulus.KOKURIKULUM ? '' : '<p class="flash flash-bad">Ketua Hakim belum menetapkan password dan nama di halaman kelulusan.</p>') +
       '<p class="lbl">Tandatangan Ketua Hakim</p><canvas class="ttd-kotak" width="800" height="260" aria-label="Kotak tandatangan"></canvas>' +
-      '<label for="tk-kata" class="lbl">Password Ketua Hakim (sama seperti Penyelaras Kokurikulum di halaman kelulusan)</label><input id="tk-kata" class="fld" type="password" autocomplete="off">' +
+      '<label for="tk-kata" class="lbl">Password Ketua Hakim (sama seperti di halaman kelulusan)</label><input id="tk-kata" class="fld" type="password" autocomplete="off">' +
       '<div class="actions"><button type="button" class="btn btn-dark" data-tk="hantar-pilih">Sahkan</button><button type="button" class="btn btn-ghost" data-tk="padam-ttd">Padam tandatangan</button><button type="button" class="btn btn-ghost" data-tk="tutup">Batal</button></div>');
     pad = Pad($('canvas', d));
   }

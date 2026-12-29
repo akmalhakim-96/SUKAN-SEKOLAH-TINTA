@@ -3338,8 +3338,8 @@ function resetUjian() {
 const GITHUB_REPO = 'akmalhakim-96/SUKAN-SEKOLAH-TINTA';
 const GITHUB_CABANG = 'claude/new-session-n5uesf';
 // WAJIB dinaikkan setiap kali fail ini diubah (tahun bulan hari + dua digit): kod dipasang sendiri hanya jika nombor ini lebih besar.
-const KOD_VERSI = 2026122907;
-const KOD_NOTA = 'Olahragawan & Olahragawati: kiraan pingat, pilihan dan kelulusan dua penyelaras, mata rumah, notifikasi manual';
+const KOD_VERSI = 2026123001;
+const KOD_NOTA = 'Olahragawan & Olahragawati: kiraan pingat, pilihan Ketua Hakim, pengesahan Penyelaras Sukan, mata rumah, notifikasi manual';
 // Kod asas paling lama yang boleh menjalankan fail ini. Naikkan kepada KOD_VERSI HANYA jika Sir mesti menampal semula:
 // kebenaran Google (oauthScopes) baharu, atau trigger / menu / pintu masuk baharu.
 const KOD_ASAS_MIN = 2026122504;
@@ -4078,7 +4078,7 @@ function putusGambar_(jenis, id, siapa) {
 
 // =====================================================================
 // 11. SIJIL PENCAPAIAN (Tempat 1–4)
-//     Keputusan RASMI → sijil dijana (tab SIJIL) → Penyelaras Kokurikulum lulus & tandatangan → Penyelaras Sukan dan Principal (mana-mana dahulu) → DIRILIS.
+//     Keputusan RASMI → sijil dijana (tab SIJIL) → Ketua Hakim lulus & tandatangan → Penyelaras Sukan dan Principal (mana-mana dahulu) → DIRILIS.
 //     Tandatangan hanya keluar pada sijil yang DIRILIS. Halaman: /lulus (pelulus), /sijil?s=<token> (sijil & pengesahan QR).
 //     Script Properties: LULUS_PENYELARAS / LULUS_PRINCIPAL (hash password & tandatangan; password tidak disimpan),
 //     SIJIL_TETAP (tarikh & nama pelulus), SIJIL_TANDA (cap keputusan setiap acara), SIJIL_SEMAK,
@@ -4089,7 +4089,7 @@ const LAJUR_SIJIL = ['KOD', 'TOKEN', 'NO ACARA', 'ACARA', 'JANTINA', 'KATEGORI',
   'STATUS', 'PENYELARAS PADA', 'PRINCIPAL PADA', 'SEBAB', 'DICIPTA', 'FAIL DRIVE', 'KOKURIKULUM PADA', 'MASUK KOKURIKULUM'];
 const TAB_BUKTI = 'KELULUSAN KOKURIKULUM', LAJUR_BUKTI = ['MASA', 'NAMA', 'BILANGAN', 'ACARA', 'KOD SIJIL', 'TANDATANGAN'];   // rekod bukti setiap tandatangan
 const FOLDER_SIJIL = 'Sijil Sukan 2027';
-const PELULUS = { KOKURIKULUM: 'Penyelaras Kokurikulum', PENYELARAS: 'Penyelaras Sukan', PRINCIPAL: 'Principal' };
+const PELULUS = { KOKURIKULUM: 'Ketua Hakim', PENYELARAS: 'Penyelaras Sukan', PRINCIPAL: 'Principal' };
 const MEDAN_PELULUS = { KOKURIKULUM: 'koku', PENYELARAS: 'penyelaras', PRINCIPAL: 'principal' };
 const ST_SIJIL = { KOKURIKULUM: 'MENUNGGU KOKURIKULUM', DUA: 'MENUNGGU PENYELARAS & PRINCIPAL', PENYELARAS: 'MENUNGGU PENYELARAS', PRINCIPAL: 'MENUNGGU PRINCIPAL', SIAP: 'DIRILIS', TOLAK: 'DITOLAK', BATAL: 'BATAL' };
 /** Sijil ini menunggu pelulus p sekarang? */
@@ -4216,7 +4216,7 @@ function selarasSijil_(paksa) {
   if (hasil.batal.length) setProp_('PAJSK_SEMAK', '1');
   if (hasil.baru.length || hasil.batal.length) {
     log_('SISTEM', 'Sijil', hasil.baru.length + ' dijana, ' + hasil.batal.length + ' dibatalkan');
-    tgHantar_((hasil.baru.length ? '📜 <b>Sijil dijana</b>\n' + ringkasSijil_(hasil.baru) + '\n⏳ Menunggu tandatangan Penyelaras Kokurikulum: ' + WEB_LULUS : '') +
+    tgHantar_((hasil.baru.length ? '📜 <b>Sijil dijana</b>\n' + ringkasSijil_(hasil.baru) + '\n⏳ Menunggu tandatangan Ketua Hakim: ' + WEB_LULUS : '') +
       (hasil.batal.length ? (hasil.baru.length ? '\n\n' : '') + '🚫 <b>Sijil dibatalkan</b> (keputusan atau nama dipinda)\n' + ringkasSijil_(hasil.batal) : ''));
   }
   return hasil;
@@ -4370,7 +4370,7 @@ function emelKod_(kepada, p, nama, kod, tamat, ujian) {
   const sah = Utilities.formatDate(new Date(tamat), 'Asia/Kuala_Lumpur', 'd/M/yyyy, h:mm a');
   const salam = 'Assalamualaikum dan salam sejahtera ' + (nama || 'Tuan/Puan') + ',';
   const langkah = [
-    'Tekan jawatan anda: ' + jawatan + ({ PENYELARAS: ' (Sports Coordinator).', KOKURIKULUM: ' (Co-curricular Coordinator).' }[p] || '.'),
+    'Tekan jawatan anda: ' + jawatan + ({ PENYELARAS: ' (Sports Coordinator).', KOKURIKULUM: ' (Chief Official).' }[p] || '.'),
     'Tekan "Kali pertama atau lupa password" (First time or forgot password).',
     'Masukkan Kod Khas, kemudian tetapkan password anda sendiri (minimum 8 aksara).',
     p === 'KOKURIKULUM' ? 'Isi nama dan tandatangan, kemudian luluskan keputusan sukan dan sijil.' : 'Tandatangan sekali sahaja, kemudian semak dan luluskan sijil.'];
@@ -4460,10 +4460,10 @@ function keputusanMenunggu_() {
   }
   return out.sort((x, y) => x.no - y.no || (x.perlawanan < y.perlawanan ? -1 : 1));
 }
-/** Penyelaras Kokurikulum: Lulus / Gagal keputusan di web; laluan sama seperti butang Telegram, dan mesej Telegram itu ditutup. */
+/** Ketua Hakim: Lulus / Gagal keputusan di web; laluan sama seperti butang Telegram, dan mesej Telegram itu ditutup. */
 function lulusKeputusan_(b) {
-  if (perananSesi_(b.sesi) !== 'KOKURIKULUM') throw ralat_('Hanya Penyelaras Kokurikulum boleh meluluskan keputusan.');
-  const lulus = b.tindakan === 'LULUS', no = Number(b.no), kod = String(b.perlawanan || ''), cap = Number(b.cap) || 0, siapa = 'PENYELARAS KOKURIKULUM (web)';
+  if (perananSesi_(b.sesi) !== 'KOKURIKULUM') throw ralat_('Hanya Ketua Hakim boleh meluluskan keputusan.');
+  const lulus = b.tindakan === 'LULUS', no = Number(b.no), kod = String(b.perlawanan || ''), cap = Number(b.cap) || 0, siapa = 'KETUA HAKIM (web)';
   if (!lulus && b.tindakan !== 'GAGAL') throw ralat_('Tindakan tidak sah.');
   if (!cap || (kod && !/^\w{2,6}$/.test(kod))) throw ralat_('Keputusan tidak sah. Muat semula halaman.');
   const lock = kunciKeputusan_(), chat = prop_('TELEGRAM_CHAT_ID');
@@ -4509,7 +4509,7 @@ function lulusPutus_(b) {
   if (!lulus && !sebab) throw ralat_('Tulis sebab ditolak.');
   if (lulus && !bacaPelulus_(p).ttd) throw ralat_('Simpan tandatangan anda dahulu.');
   if (lulus && !sijilTetap_()[p]) throw ralat_('Isi nama anda dahulu.');
-  const koku = p === 'KOKURIKULUM', ttd = koku && lulus ? ttdSah_(b.ttd) : '';   // Penyelaras Kokurikulum menandatangan setiap kelulusan
+  const koku = p === 'KOKURIKULUM', ttd = koku && lulus ? ttdSah_(b.ttd) : '';   // Ketua Hakim menandatangan setiap kelulusan
   const pilih = {}; (Array.isArray(b.t) ? b.t : []).forEach(t => { pilih[String(t)] = 1; });
   const lock = kunciKeputusan_();
   if (!lock.tryLock(20000)) throw ralat_('Sistem sibuk. Cuba lagi.');
@@ -4538,7 +4538,7 @@ function lulusPutus_(b) {
   return { ok: true, bil: kena.length, mesej: !lulus ? kena.length + ' sijil ditolak. Admin dimaklumkan.'
     : [rilis.length ? rilis.length + ' sijil diluluskan dan dirilis.' : '', baki.length ? baki.length + ' sijil diluluskan. Kini menunggu ' + tunggu + '.' : ''].filter(Boolean).join(' ') };
 }
-/** Bukti kelulusan Penyelaras Kokurikulum: satu baris setiap kali menandatangan. Gagal menulis = kelulusan tidak diteruskan. */
+/** Bukti kelulusan Ketua Hakim: satu baris setiap kali menandatangan. Gagal menulis = kelulusan tidak diteruskan. */
 function rekodBukti_(senarai, nama, ttd) {
   const ss = admin_();
   let sh = ss.getSheetByName(TAB_BUKTI);
@@ -4698,7 +4698,7 @@ function rekodPajsk_() {
         'PROGRAM': 'Hari Sukan 2027: ' + tajuk_({ nama: s.acara, jantina: s.jantina, kategori: s.kategori }), 'TARIKH': tetap.tarikh || s.tarikh || tu,
         'TEMPAT': (peta[s.no] && peta[s.no].tempat) || 'Sekolah Tinta', 'PENGANJUR': 'Sekolah Tinta', 'PERINGKAT': 'Sekolah', 'PENCAPAIAN': CAPAIAN_PAJSK[s.kedudukan],
         'SKOR': s.kedudukan !== 4 ? '' : peta[s.no] && peta[s.no].jenis === 'individu' ? MARKAH_KEEMPAT : 0, 'NOTA': 'Sijil ' + s.kod + ' · ' + kunci(s), 'DOKUMEN': dokumenPajsk_(s),
-        'DISEMAK OLEH': 'PENYELARAS KOKURIKULUM, PENYELARAS SUKAN & PRINCIPAL', 'MASA SEMAK': kini };
+        'DISEMAK OLEH': 'KETUA HAKIM, PENYELARAS SUKAN & PRINCIPAL', 'MASA SEMAK': kini };
       tulis[kunci(s)] = t.h.map(x => o[x] === undefined ? '' : String(o[x]));
       sh.appendRow(tulis[kunci(s)]);
     });
