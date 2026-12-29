@@ -127,7 +127,7 @@
   function viewTokoh() {
     var l = D.tokoh || [];
     if (!l.length) return '';
-    return '<section class="card tk-lulus"><h2>Olahragawan & Olahragawati</h2><p class="note">Dipilih oleh Penyelaras Kokurikulum. Sulit: jangan maklumkan kepada sesiapa sebelum majlis.</p>' +
+    return '<section class="card tk-lulus"><h2>Olahragawan & Olahragawati</h2><p class="note">Dipilih oleh Ketua Hakim. Sulit: jangan maklumkan kepada sesiapa sebelum majlis.</p>' +
       l.map(function (x) { return window.Tokoh.kad(x, false); }).join('') +
       '<p class="note">Selepas lulus, setiap pemenang menambah ' + esc(l[0].mata) + ' mata kepada rumahnya.</p>' +
       '<div class="actions"><button type="button" class="btn btn-dark" data-tokoh-lulus>Lulus & tandatangan</button><button type="button" class="btn btn-tolak" data-tokoh-tolak>Tolak</button></div></section>';

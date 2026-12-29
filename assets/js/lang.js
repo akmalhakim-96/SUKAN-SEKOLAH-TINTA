@@ -458,12 +458,12 @@
     'Batalkan pilihan': 'Cancel this choice',
     'Kiraan pingat sudah berubah sejak murid ini dipilih.': 'The medal count has changed since this student was chosen.',
     'Sahkan pilihan ini?': 'Confirm this choice?',
-    'Tandatangan Penyelaras Kokurikulum': 'Co-curricular Coordinator signature',
-    'Password Penyelaras Kokurikulum (sama seperti halaman kelulusan)': 'Co-curricular Coordinator password (same as the approval page)',
+    'Tandatangan Ketua Hakim': 'Chief Judge signature',
+    'Password Ketua Hakim (sama seperti Penyelaras Kokurikulum di halaman kelulusan)': 'Chief Judge password (same as Co-curricular Coordinator on the approval page)',
     'Sahkan': 'Confirm',
     'Padam tandatangan': 'Clear signature',
     'Isi password dahulu.': 'Enter the password first.',
-    'Penyelaras Kokurikulum belum menetapkan password dan nama di halaman kelulusan.': 'The Co-curricular Coordinator has not set a password and name on the approval page yet.',
+    'Ketua Hakim belum menetapkan password dan nama di halaman kelulusan.': 'The Chief Judge has not set a password and name on the approval page yet.',
     'Batalkan pilihan ini?': 'Cancel this choice?',
     'Mata rumah ditarik balik dan kedua-dua tandatangan perlu dibuat semula.': 'The house points are taken back and both signatures must be done again.',
     'Ibu bapa sudah menerima notifikasi.': 'Parents have already received the notification.',
@@ -471,7 +471,7 @@
     'Hanya telefon yang mengikuti murid ini akan menerima mesej. Ia tidak boleh ditarik balik.': 'Only phones following this student will get the message. It cannot be taken back.',
     'Ya, hantar': 'Yes, send',
     'Bahagian ini sedang dipasang. Cuba lagi dalam 10 minit.': 'This section is being installed. Try again in 10 minutes.',
-    'Dipilih oleh Penyelaras Kokurikulum. Sulit: jangan maklumkan kepada sesiapa sebelum majlis.': 'Chosen by the Co-curricular Coordinator. Confidential: do not tell anyone before the ceremony.',
+    'Dipilih oleh Ketua Hakim. Sulit: jangan maklumkan kepada sesiapa sebelum majlis.': 'Chosen by the Chief Judge. Confidential: do not tell anyone before the ceremony.',
     'Lulus & tandatangan': 'Approve & sign',
     'Luluskan pilihan ini?': 'Approve this choice?',
     'Tolak pilihan ini?': 'Reject this choice?',
@@ -479,12 +479,13 @@
     'Sahkan & luluskan': 'Confirm & approve',
     'Pilihan disimpan. Kini menunggu kelulusan Penyelaras Sukan.': 'Choice saved. Now awaiting the Sports Coordinator.',
     'Diluluskan. Mata terus masuk kepada rumah.': 'Approved. The points have been added to the house.',
-    'Pilihan ditolak. Penyelaras Kokurikulum boleh memilih semula.': 'Choice rejected. The Co-curricular Coordinator can choose again.',
+    'Pilihan ditolak. Ketua Hakim boleh memilih semula.': 'Choice rejected. The Chief Judge can choose again.',
     'Pilihan dibatalkan dan mata rumah ditarik balik.': 'Choice cancelled and the house points taken back.',
     'Tiada telefon yang memasang notifikasi untuk murid ini. Maklumkan ibu bapa secara terus.': 'No phone has notifications on for this student. Please tell the parents directly.',
     'Kedudukan pingat baru berubah. Muat semula dan pilih sekali lagi.': 'The medal standings just changed. Reload and choose again.',
     'Pilihan sudah berubah. Muat semula halaman.': 'The choice has changed. Reload the page.',
-    'Notifikasi sudah dihantar. Muat semula halaman.': 'The notification was already sent. Reload the page.'
+    'Notifikasi sudah dihantar. Muat semula halaman.': 'The notification was already sent. Reload the page.',
+    'Ketua Hakim': 'Chief Judge'
   };
 
   var W = '(Biru|Kuning|Merah|Hijau)';

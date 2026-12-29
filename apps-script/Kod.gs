@@ -4786,8 +4786,8 @@ function sijilJana_(b) {
 
 // =====================================================================
 // 12. OLAHRAGAWAN & OLAHRAGAWATI (permintaan Sir Akmal, 29 Dis 2026)
-//     Kiraan pingat (keputusan RASMI sahaja) sentiasa terkini → 3 teratas setiap kumpulan dalam web admin → Penyelaras Kokurikulum
-//     memilih & menandatangan → Penyelaras Sukan lulus & menandatangan di /lulus → rumah pemenang terus dapat mata.
+//     Kiraan pingat (keputusan RASMI sahaja) sentiasa terkini → 3 teratas setiap kumpulan dalam web admin → Ketua Hakim
+//     (Sir Akmal; akaun KOKURIKULUM di /lulus) memilih & menandatangan → Penyelaras Sukan lulus & menandatangan di /lulus → rumah pemenang terus dapat mata.
 //     SULIT: nama tidak pernah masuk ke data awam, TV, Telegram atau LOG. Ibu bapa hanya diberitahu bila admin menekan butang notifikasi.
 //     Script Properties: TOKOH (pilihan & status), CAP_<id> (nama & tandatangan). TETAPAN: "MATA OLAHRAGAWAN", "OLAHRAGAWAN IKUT PERINGKAT".
 // =====================================================================
@@ -4877,10 +4877,10 @@ function denganKunci_(fn) {
   try { return fn(); } finally { lock.releaseLock(); }
 }
 
-/** Penyelaras Kokurikulum memilih seorang bagi setiap kumpulan. Disahkan dengan password beliau sendiri + tandatangan. */
+/** Ketua Hakim memilih seorang bagi setiap kumpulan. Disahkan dengan password beliau sendiri + tandatangan. */
 function tokohPilih_(b) {
   const gagal = hadCubaan_('KOKURIKULUM'), o = bacaPelulus_('KOKURIKULUM');
-  if (!o.hash || !sijilTetap_().KOKURIKULUM) throw ralat_('Penyelaras Kokurikulum belum menetapkan password dan nama di halaman kelulusan.');
+  if (!o.hash || !sijilTetap_().KOKURIKULUM) throw ralat_('Ketua Hakim belum menetapkan password dan nama di halaman kelulusan.');
   if (String(b.kata || '').length > 200 || hashKata_(b.kata, o.garam) !== o.hash) { gagal(); throw ralat_('Password salah.'); }
   const ttd = ttdSah_(b.ttd), pilih = b.pilih || {};
   denganKunci_(() => {
@@ -4896,7 +4896,7 @@ function tokohPilih_(b) {
     const cap = capTokoh_('KOKURIKULUM', ttd);
     Object.keys(baru).forEach(x => { baru[x].pilihCap = cap; s[x] = baru[x]; });
     simpanTokoh_(s);
-    log_(PELULUS.KOKURIKULUM + ' (web)', 'Pilihan Olahragawan/Olahragawati', Object.keys(baru).map(tokohTajuk_).join(', '));
+    log_('Ketua Hakim (web)', 'Pilihan Olahragawan/Olahragawati', Object.keys(baru).map(tokohTajuk_).join(', '));
   });
   return tokohAdmin_('Pilihan disimpan. Kini menunggu kelulusan Penyelaras Sukan.');
 }
@@ -4912,7 +4912,7 @@ function tokohMenunggu_() {
     return o;
   });
 }
-/** Penyelaras Sukan: Lulus (tandatangan) → rumah terus dapat mata. Tolak → Penyelaras Kokurikulum memilih semula. */
+/** Penyelaras Sukan: Lulus (tandatangan) → rumah terus dapat mata. Tolak → Ketua Hakim memilih semula. */
 function tokohPutus_(b) {
   if (perananSesi_(b.sesi) !== 'PENYELARAS') throw ralat_('Hanya Penyelaras Sukan boleh meluluskan pilihan ini.');
   const lulus = b.tindakan === 'LULUS', sebab = String(b.sebab || '').replace(/\s+/g, ' ').trim().slice(0, 200);
@@ -4928,7 +4928,7 @@ function tokohPutus_(b) {
     simpanTokoh_(s);
     if (lulus) segarMataTokoh_();
     log_(PELULUS.PENYELARAS + ' (web)', (lulus ? 'Lulus' : 'Tolak') + ' pilihan Olahragawan/Olahragawati', kena.map(tokohTajuk_).join(', '));
-    return { ok: true, mesej: lulus ? 'Diluluskan. Mata terus masuk kepada rumah.' : 'Pilihan ditolak. Penyelaras Kokurikulum boleh memilih semula.' };
+    return { ok: true, mesej: lulus ? 'Diluluskan. Mata terus masuk kepada rumah.' : 'Pilihan ditolak. Ketua Hakim boleh memilih semula.' };
   });
 }
 /** Admin + God Master: batalkan pilihan (mata rumah ditarik balik). */

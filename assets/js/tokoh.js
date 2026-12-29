@@ -1,6 +1,6 @@
 /* Olahragawan & Olahragawati (permintaan Sir Akmal): tab dalam web admin + kad untuk Penyelaras Sukan di /lulus.
    3 teratas ikut pingat (keputusan RASMI), dikemas kini sendiri setiap 20 saat. SULIT: tiada apa-apa di web ibu bapa, guru atau TV.
-   Aliran: Penyelaras Kokurikulum pilih + tandatangan (di sini) → Penyelaras Sukan lulus + tandatangan (/lulus) → mata rumah → notifikasi manual. */
+   Aliran: Ketua Hakim pilih + tandatangan (di sini) → Penyelaras Sukan lulus + tandatangan (/lulus) → mata rumah → notifikasi manual. */
 (function () {
   'use strict';
   var API = window.SukanAPI, S = window.Sukan, J = window.Sijil, $ = S.$, esc = S.esc;
@@ -25,7 +25,7 @@
   function kad(x, penuh) {
     return '<div class="tk-pilihan" style="' + S.hv(x.rumah) + '"><p class="tk-gelar">' + esc(x.tajuk) + '</p><div class="tk-kepala">' + siapa(x) + pingat(x.pingat) + '</div>' + capaian(x.acara || []) +
       (x.berubah ? '<p class="flash flash-bad">Kiraan pingat sudah berubah sejak murid ini dipilih.</p>' : '') +
-      '<div class="tk-dua">' + ttd(x.pilihOleh, 'Penyelaras Kokurikulum') + (penuh ? ttd(x.sahOleh, 'Penyelaras Sukan') : '') + '</div></div>';
+      '<div class="tk-dua">' + ttd(x.pilihOleh, 'Ketua Hakim') + (penuh ? ttd(x.sahOleh, 'Penyelaras Sukan') : '') + '</div></div>';
   }
 
   function muat(senyap) {
@@ -98,9 +98,9 @@
     var l = D.kumpulan.filter(function (g) { return terbuka(g) && calonDipilih(g); }), baki = D.jumlahAcara - D.rasmi;
     var d = popup('<h2 class="mb-s">Sahkan pilihan ini?</h2><ul class="tk-ringkas">' + l.map(function (g) { var c = calonDipilih(g); return '<li><small>' + esc(g.tajuk) + '</small><strong data-asal>' + esc(J.namaOrang(c.nama)) + '</strong>' + pingat(c.pingat) + '</li>'; }).join('') + '</ul>' +
       (baki ? '<p class="flash flash-bad">' + baki + ' acara belum RASMI. Kedudukan masih boleh berubah.</p>' : '') +
-      (D.pelulus.KOKURIKULUM ? '' : '<p class="flash flash-bad">Penyelaras Kokurikulum belum menetapkan password dan nama di halaman kelulusan.</p>') +
-      '<p class="lbl">Tandatangan Penyelaras Kokurikulum</p><canvas class="ttd-kotak" width="800" height="260" aria-label="Kotak tandatangan"></canvas>' +
-      '<label for="tk-kata" class="lbl">Password Penyelaras Kokurikulum (sama seperti halaman kelulusan)</label><input id="tk-kata" class="fld" type="password" autocomplete="off">' +
+      (D.pelulus.KOKURIKULUM ? '' : '<p class="flash flash-bad">Ketua Hakim belum menetapkan password dan nama di halaman kelulusan.</p>') +
+      '<p class="lbl">Tandatangan Ketua Hakim</p><canvas class="ttd-kotak" width="800" height="260" aria-label="Kotak tandatangan"></canvas>' +
+      '<label for="tk-kata" class="lbl">Password Ketua Hakim (sama seperti Penyelaras Kokurikulum di halaman kelulusan)</label><input id="tk-kata" class="fld" type="password" autocomplete="off">' +
       '<div class="actions"><button type="button" class="btn btn-dark" data-tk="hantar-pilih">Sahkan</button><button type="button" class="btn btn-ghost" data-tk="padam-ttd">Padam tandatangan</button><button type="button" class="btn btn-ghost" data-tk="tutup">Batal</button></div>');
     pad = Pad($('canvas', d));
   }
