@@ -3327,7 +3327,7 @@ function resetUjian() {
 const GITHUB_REPO = 'akmalhakim-96/SUKAN-SEKOLAH-TINTA';
 const GITHUB_CABANG = 'claude/new-session-n5uesf';
 // WAJIB dinaikkan setiap kali fail ini diubah (tahun bulan hari + dua digit): kod dipasang sendiri hanya jika nombor ini lebih besar.
-const KOD_VERSI = 2026122905;
+const KOD_VERSI = 2026122906;
 const KOD_NOTA = 'Rekod kokurikulum (PAJSK) hanya untuk murid Tahun 4, 5, 6 dan menengah; sijil kekal untuk semua';
 // Kod asas paling lama yang boleh menjalankan fail ini. Naikkan kepada KOD_VERSI HANYA jika Sir mesti menampal semula:
 // kebenaran Google (oauthScopes) baharu, atau trigger / menu / pintu masuk baharu.
@@ -3353,7 +3353,7 @@ function githubFail_(nama) {
   throw new Error('GitHub: ' + nama + ' tidak dapat dibaca (' + ralat + ').');
 }
 function kodTerkini_() {
-  const kod = githubFail_('Kod.gs'), v = kod.match(/^const KOD_VERSI = (\d+);/m), n = kod.match(/^const KOD_NOTA = 'Rekod kokurikulum (PAJSK) hanya untuk murid Tahun 4, 5, 6 dan menengah; sijil kekal untuk semua';/m),
+  const kod = githubFail_('Kod.gs'), v = kod.match(/^const KOD_VERSI = (\d+);/m), n = kod.match(/^const KOD_NOTA = '([^'\n]*)';/m),
     min = kod.match(/^const KOD_ASAS_MIN = (\d+);/m);
   if (!v || !min || kod.length < 20000 || kod.indexOf('function doGet') < 0 || kod.indexOf('function kemasKiniKod_') < 0)
     throw ralat_('Kod dari GitHub nampak tidak lengkap. Tiada perubahan dibuat.');
