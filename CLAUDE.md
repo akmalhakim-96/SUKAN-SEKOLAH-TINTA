@@ -168,6 +168,12 @@ token Telegram. Semua dalam Apps Script Script Properties. Data contoh mesti nam
   PAJSK untuk Tahun 4, 5, 6 & menengah SAHAJA (keputusan Sir Akmal, 29 Dis 2026): LT–Tahun 3 dapat sijil biasa tanpa baris PAJSK dan tanpa rekod. Ikut KATEGORI murid di master list + kelas (layakPajsk_), bukan kategori acara. TETAPAN "REKOD KOKURIKULUM" = TIDAK untuk tutup.
   Jika lajur tab REKOD diubah di repo itu, semak WAJIB_PAJSK.
 
+- Olahragawan & Olahragawati (permintaan Sir Akmal, 29 Dis 2026): web admin › Olahragawan (tokoh.js; seksyen 12 Kod.gs). 3 teratas lelaki & perempuan ikut pingat (RASMI sahaja,
+  sentiasa terkini): emas → perak → gangsa → rekod sekolah dipecahkan → pingat individu; berpasukan = setiap ahli yang Sah dapat satu pingat; seri = semua dipapar. Penyelaras Kokurikulum pilih +
+  password sendiri + tandatangan → Penyelaras Sukan lulus + tandatangan di `/lulus` → rumah terus dapat TETAPAN "MATA OLAHRAGAWAN" (lalai 10) setiap pemenang. Batal = God Master.
+  TETAPAN "OLAHRAGAWAN IKUT PERINGKAT" = YA → rendah & menengah berasingan (4 pemenang). SULIT: nama JANGAN masuk data awam, TV, guru, Telegram atau LOG, dan tiada popup ucapan;
+  notifikasi ibu bapa hanya bila admin menekan butang. Disimpan dalam Script Properties TOKOH + CAP_<id>.
+
 - Halaman COMING SOON (permintaan Sir Akmal, 27 Dis 2026; tirai.js, tirai3d.js, badan3d.js, muzik.js, tirai.css): menutup web ibu bapa dan #tv sehingga dibuka di web admin › Coming soon
   (Script Properties TIRAI; kosong = DITUTUP). Semasa ditutup pelayan tidak menghantar jadual/carian/undian (awamWeb_) kecuali dengan PAS_AWAM (diberi selepas kod admin / password rumah).
   Guru, pengadil, admin, lulus, sijil tidak terkesan. Grafik = 11 sukan sekolah bertukar-tukar dengan transisi sinematik (permintaan Sir Akmal, 28 Dis 2026; aksi3d.js, BABAK ikut senarai acara sekolah sahaja; acara bertukar → ubah BABAK), nama sukan dalam tanda kuning .t-sukan. MESTI sentiasa beranimasi (jangan statik), profesional, dan tiada apa bertindih / terkeluar pada telefon, tablet, komputer (susun() mengira ruang antara tajuk dan label). Ucapan pelawat (UCAPAN, 40 terkini) ditapis kesat_; muzik hanya selepas sentuhan pertama (peraturan pelayar).

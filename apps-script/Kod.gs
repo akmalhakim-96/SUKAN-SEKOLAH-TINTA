@@ -20,6 +20,7 @@
  *   9. Pemasangan, menu & trigger
  *  10. Amaran ibu bapa (pilihan, Web Push)
  *  11. Sijil pencapaian (kelulusan Penyelaras Sukan & Principal)
+ *  12. Olahragawan & Olahragawati
  */
 
 // =====================================================================
@@ -109,6 +110,8 @@ function tetapan_() {
     perbarisanPenuh: n('PERBARISAN MARKAH PENUH', 200),
     hadAcara: n('HAD ACARA SETIAP MURID', 0),
     bonusRekod: Math.max(0, n('BONUS PECAH REKOD', 0)),   // mata tambahan rumah yang pecah rekod sekolah (0 = tiada)
+    mataTokoh: Math.max(0, n('MATA OLAHRAGAWAN', 10)),   // mata rumah bagi setiap Olahragawan / Olahragawati yang disahkan
+    tokohPeringkat: /^(YA|YES|1|ON)$/i.test(String(m['OLAHRAGAWAN IKUT PERINGKAT'] == null ? '' : m['OLAHRAGAWAN IKUT PERINGKAT']).trim()),   // YA = rendah & menengah berasingan
     autoMinit: n('AUTO RASMI (MINIT)', 30),
     autoSedia: Math.max(0, Math.min(5, n('AUTO SEDIA (ACARA)', 1))),
     padanan: n('PADANAN NAMA AUTO (%)', 90) / 100,
@@ -969,6 +972,11 @@ function doPost(e) {
       case 'sijilAdmin': semakAdmin_(b); return json_(sijilAdmin_());
       case 'sijilJana': semakAdmin_(b); return json_(sijilJana_(b));
       case 'sijilTetap': semakAdmin_(b); return json_(sijilTetapkan_(b));
+      case 'tokohAdmin': semakAdmin_(b); return json_(tokohAdmin_());
+      case 'tokohPilih': semakAdmin_(b); return json_(tokohPilih_(b));
+      case 'tokohBatal': semakAdmin_(b); return json_(tokohBatal_(b));
+      case 'tokohNotis': semakAdmin_(b); return json_(tokohNotis_(b));
+      case 'tokohPutus': return json_(tokohPutus_(b));
       case 'lulusKod': semakAdmin_(b); return json_(lulusKod_(b));
       case 'lulusEmel': semakAdmin_(b); return json_(lulusEmel_(b));
       default: return json_({ ralat: 'Tindakan tidak dikenali.' });
@@ -1035,6 +1043,8 @@ function dataPenuh_() {
     }
     return o;
   });
+  const tokoh = tokohMata_(t);   // nama & sebab tidak dimasukkan dalam data (sulit)
+  RUMAH.forEach(r => { jumlah[r] += tokoh[r]; });
   const rumah = RUMAH.map(r => ({ id: r, mata: jumlah[r] })).sort((a, b) => b.mata - a.mata);
   rumah.forEach((r, i) => { r.kedudukan = (i > 0 && r.mata === rumah[i - 1].mata) ? rumah[i - 1].kedudukan : i + 1; });
   let br = {};
@@ -3286,6 +3296,7 @@ function resetUjian() {
     if (shJ && shJ.getLastRow() > 1) shJ.getRange(2, 1, shJ.getLastRow() - 1, LAJUR_SIJIL.length).clearContent();
     const shK = admin_().getSheetByName(TAB_BUKTI);
     if (shK && shK.getLastRow() > 1) shK.getRange(2, 1, shK.getLastRow() - 1, LAJUR_BUKTI.length).clearContent();
+    buangProp_('TOKOH'); segarMataTokoh_();   // Olahragawan/Olahragawati ujian
     buangProp_('SIJIL_TANDA'); buangProp_('SIJIL_BUANG'); setProp_('PAJSK_SEMAK', '1');   // rekod kokurikulum ujian turut dibatalkan
     CacheService.getScriptCache().remove('sijil_idx');
   } finally { lock.releaseLock(); }
@@ -3327,8 +3338,8 @@ function resetUjian() {
 const GITHUB_REPO = 'akmalhakim-96/SUKAN-SEKOLAH-TINTA';
 const GITHUB_CABANG = 'claude/new-session-n5uesf';
 // WAJIB dinaikkan setiap kali fail ini diubah (tahun bulan hari + dua digit): kod dipasang sendiri hanya jika nombor ini lebih besar.
-const KOD_VERSI = 2026122906;
-const KOD_NOTA = 'Rekod kokurikulum (PAJSK) hanya untuk murid Tahun 4, 5, 6 dan menengah; sijil kekal untuk semua';
+const KOD_VERSI = 2026122907;
+const KOD_NOTA = 'Olahragawan & Olahragawati: kiraan pingat, pilihan dan kelulusan dua penyelaras, mata rumah, notifikasi manual';
 // Kod asas paling lama yang boleh menjalankan fail ini. Naikkan kepada KOD_VERSI HANYA jika Sir mesti menampal semula:
 // kebenaran Google (oauthScopes) baharu, atau trigger / menu / pintu masuk baharu.
 const KOD_ASAS_MIN = 2026122504;
@@ -4422,7 +4433,7 @@ function lulusData_(b) {
     const o = siap[s.no] = siap[s.no] || { no: s.no, acara: s.acara, jantina: s.jantina, kategori: s.kategori, jumlah: 0, masuk: 0 };
     o.jumlah++; if (s.masuk) o.masuk++;
   });
-  return { ok: true, keputusan: p === 'KOKURIKULUM' ? keputusanMenunggu_() : [], siap: Object.keys(siap).map(k => siap[k]), pajsk: p === 'KOKURIKULUM' ? statusPajsk_() : null,
+  return { ok: true, tokoh: p === 'PENYELARAS' ? tokohMenunggu_() : [], keputusan: p === 'KOKURIKULUM' ? keputusanMenunggu_() : [], siap: Object.keys(siap).map(k => siap[k]), pajsk: p === 'KOKURIKULUM' ? statusPajsk_() : null,
     simpan: simpan.map(s => sijilKeluar_(s, tetap, tu)), cap: petaCap_(simpan.concat(menunggu), tetap), peranan: p, nama: tetap[p], ttd: bacaPelulus_(p).ttd || '',
     pelulus: { PENYELARAS: { nama: tetap.PENYELARAS }, PRINCIPAL: { nama: tetap.PRINCIPAL } },
     menunggu: menunggu.map(s => sijilKeluar_(s, tetap, tu)),
@@ -4771,4 +4782,193 @@ function sijilJana_(b) {
       : 'Tiada perubahan. Semak ejaan dalam master list dan keputusan acara ini.';
     return o;
   } finally { lock.releaseLock(); }
+}
+
+// =====================================================================
+// 12. OLAHRAGAWAN & OLAHRAGAWATI (permintaan Sir Akmal, 29 Dis 2026)
+//     Kiraan pingat (keputusan RASMI sahaja) sentiasa terkini → 3 teratas setiap kumpulan dalam web admin → Penyelaras Kokurikulum
+//     memilih & menandatangan → Penyelaras Sukan lulus & menandatangan di /lulus → rumah pemenang terus dapat mata.
+//     SULIT: nama tidak pernah masuk ke data awam, TV, Telegram atau LOG. Ibu bapa hanya diberitahu bila admin menekan butang notifikasi.
+//     Script Properties: TOKOH (pilihan & status), CAP_<id> (nama & tandatangan). TETAPAN: "MATA OLAHRAGAWAN", "OLAHRAGAWAN IKUT PERINGKAT".
+// =====================================================================
+const TOKOH_NAMA = { L: 'Olahragawan', P: 'Olahragawati' };
+function tokohKumpulan_(t) {
+  return t.tokohPeringkat ? [['LR', 'Olahragawan (Rendah)'], ['PR', 'Olahragawati (Rendah)'], ['LM', 'Olahragawan (Menengah)'], ['PM', 'Olahragawati (Menengah)']]
+    : [['L', TOKOH_NAMA.L], ['P', TOKOH_NAMA.P]];
+}
+function tokohTajuk_(k) { return TOKOH_NAMA[k.charAt(0)] + ({ R: ' (Rendah)', M: ' (Menengah)' }[k.charAt(1)] || ''); }
+function bacaTokoh_() { try { return JSON.parse(prop_('TOKOH') || '{}') || {}; } catch (e) { return {}; } }
+function simpanTokoh_(o) { if (Object.keys(o).length) setProp_('TOKOH', JSON.stringify(o)); else buangProp_('TOKOH'); }
+/** { RUMAH: mata } daripada Olahragawan/Olahragawati yang sudah disahkan kedua-dua penyelaras. */
+function tokohMata_(t) {
+  const o = {}, s = bacaTokoh_();
+  RUMAH.forEach(r => { o[r] = 0; });
+  Object.keys(s).forEach(k => { if (s[k].st === 'SAH' && o[s[k].rumah] != null) o[s[k].rumah] += t.mataTokoh; });
+  return o;
+}
+
+/**
+ * Pingat setiap murid. Emas/perak/gangsa = tempat 1/2/3; acara berpasukan: setiap ahli yang Sah dapat satu pingat.
+ * Susunan: emas → perak → gangsa → rekod sekolah dipecahkan (individu) → emas individu → perak individu → gangsa individu. Sama semua = seri.
+ */
+function kiraTokoh_() {
+  const t = tetapan_(), acara = senaraiAcara_(), peta = petaAcara_(acara), rekodNo = {}, kumpul = {}, M = master_(), peserta = bacaPeserta_();
+  try { Object.assign(rekodNo, rekodIkutAcara_(bacaRekod_(acara))); } catch (e) { console.error('Rekod: ' + e.message); }
+  bacaKeputusan_().forEach(k => { (kumpul[k.no] = kumpul[k.no] || []).push(k); });
+  const orang = {}, tiada = [], ikutKunci = {}, ikutNama = {};
+  M.murid.forEach(m => { ikutKunci[m.key] = m; const k = m.nama + '|' + m.rumah; (ikutNama[k] = ikutNama[k] || []).push(m); });
+  const kira = acara.filter(a => a.jenis !== 'perbarisan' && !a.tanpaMata);
+  let rasmi = 0;
+  kira.forEach(a => {
+    const ks = kumpul[a.no] || [];
+    if (!ks.length || !ks.every(k => k.status === 'RASMI' && !k.dikunci)) return;
+    rasmi++;
+    const individu = a.jenis !== 'berpasukan', pecah = individu ? pemecahRekod_(rekodNo[a.no], ks) : null, sudah = {};
+    penerimaSijil_(a, ks.filter(k => k.kedudukan >= 1 && k.kedudukan <= 3), peserta, M).forEach(p => {
+      const senama = ikutNama[p.nama + '|' + p.rumah] || [];
+      const m = ikutKunci[p.nama + '|' + p.kelas] || (senama.length === 1 ? senama[0] : null);
+      if (!m || !TOKOH_NAMA[m.jantina]) { tiada.push(p.nama + ' (Acara ' + a.no + ')'); return; }
+      if (sudah[m.key]) return;
+      sudah[m.key] = 1;
+      const o = orang[m.key] = orang[m.key] || { id: m.key, nama: m.nama, kelas: m.kelas, kategori: m.kategori, jantina: m.jantina, rumah: m.rumah, pingat: [0, 0, 0], ind: [0, 0, 0], rekod: 0, acara: [] };
+      const baris = ks.filter(k => k.kedudukan === p.kedudukan && k.rumah === p.rumah && (!individu || bersih_(k.nama) === p.nama))[0], rk = !!pecah && baris === pecah;
+      o.pingat[p.kedudukan - 1]++;
+      if (individu) o.ind[p.kedudukan - 1]++;
+      if (rk) o.rekod++;
+      o.acara.push({ no: a.no, acara: a.nama, jantina: a.jantina, kategori: a.kategori, kedudukan: p.kedudukan, individu: individu, catatan: baris ? String(baris.catatan || '') : '', rekod: rk });
+    });
+  });
+  const nilai = o => o.pingat.concat([o.rekod], o.ind);
+  const banding = (x, y) => { const a = nilai(x), b = nilai(y); for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return b[i] - a[i]; return 0; };
+  const semua = Object.keys(orang).map(k => orang[k]);
+  const kumpulan = tokohKumpulan_(t).map(g => {
+    const l = semua.filter(o => o.jantina === g[0].charAt(0) && (g[0].length < 2 || (o.kategori === 'D') === (g[0].charAt(1) === 'M')))
+      .sort((x, y) => banding(x, y) || (x.nama < y.nama ? -1 : 1));
+    l.forEach((o, i) => { o.tempat = i && !banding(l[i - 1], o) ? l[i - 1].tempat : i + 1; o.acara.sort((x, y) => x.kedudukan - y.kedudukan || x.no - y.no); });
+    // 3 teratas; murid yang benar-benar seri dengan tempat ketiga disertakan supaya tiada yang tercicir
+    const had = l[2] ? l[2].tempat : 3;
+    return { id: g[0], tajuk: g[1], calon: l.filter(o => o.tempat <= had).slice(0, 40) };
+  });
+  return { kumpulan: kumpulan, rasmi: rasmi, jumlahAcara: kira.length, tiada: tiada.slice(0, 20), mata: t.mataTokoh };
+}
+
+/** Simpan nama & tandatangan sekali bagi setiap kelulusan (kekal walaupun pelulus bertukar). */
+function capTokoh_(p, ttd) {
+  const o = { nama: sijilTetap_()[p], ttd: ttd }, id = b64u_(sha256_(baitTeks_(o.nama + '|' + o.ttd))).slice(0, 10);
+  setProp_('CAP_' + id, JSON.stringify(o));
+  return id;
+}
+function bacaCap_(id) { try { return (id && JSON.parse(prop_('CAP_' + id) || 'null')) || null; } catch (e) { return null; } }
+function keluarTokoh_(k, s) {
+  return { id: k, tajuk: tokohTajuk_(k), nama: s.nama, kelas: s.kelas, rumah: s.rumah, pingat: s.pingat, rekod: s.rekod || 0, st: s.st, sebab: s.sebab || '',
+    pilihPada: s.pilihPada, pilihOleh: bacaCap_(s.pilihCap), sahPada: s.sahPada || '', sahOleh: bacaCap_(s.sahCap), notis: s.notis || null };
+}
+function tokohAdmin_(mesej) {
+  const k = kiraTokoh_(), s = bacaTokoh_();
+  k.pilihan = Object.keys(s).map(x => keluarTokoh_(x, s[x]));
+  k.pelulus = { KOKURIKULUM: !!bacaPelulus_('KOKURIKULUM').hash && !!sijilTetap_().KOKURIKULUM, PENYELARAS: !!bacaPelulus_('PENYELARAS').hash && !!sijilTetap_().PENYELARAS };
+  k.ok = true;
+  if (mesej) k.mesej = mesej;
+  return k;
+}
+function denganKunci_(fn) {
+  const lock = kunciKeputusan_();
+  if (!lock.tryLock(20000)) throw ralat_('Sistem sibuk. Cuba lagi.');
+  try { return fn(); } finally { lock.releaseLock(); }
+}
+
+/** Penyelaras Kokurikulum memilih seorang bagi setiap kumpulan. Disahkan dengan password beliau sendiri + tandatangan. */
+function tokohPilih_(b) {
+  const gagal = hadCubaan_('KOKURIKULUM'), o = bacaPelulus_('KOKURIKULUM');
+  if (!o.hash || !sijilTetap_().KOKURIKULUM) throw ralat_('Penyelaras Kokurikulum belum menetapkan password dan nama di halaman kelulusan.');
+  if (String(b.kata || '').length > 200 || hashKata_(b.kata, o.garam) !== o.hash) { gagal(); throw ralat_('Password salah.'); }
+  const ttd = ttdSah_(b.ttd), pilih = b.pilih || {};
+  denganKunci_(() => {
+    const k = kiraTokoh_(), s = bacaTokoh_(), kini = new Date().toISOString(), baru = {};
+    k.kumpulan.forEach(g => {
+      if (!pilih[g.id]) return;
+      if (s[g.id] && s[g.id].st === 'SAH') throw ralat_(g.tajuk + ' sudah disahkan. Batalkan dahulu untuk menukar.');
+      const c = g.calon.filter(x => x.id === pilih[g.id])[0];
+      if (!c) throw ralat_('Kedudukan pingat baru berubah. Muat semula dan pilih sekali lagi.');
+      baru[g.id] = { nama: c.nama, kelas: c.kelas, rumah: c.rumah, pingat: c.pingat, rekod: c.rekod, st: 'MENUNGGU', pilihPada: kini };
+    });
+    if (!Object.keys(baru).length) throw ralat_('Pilih seorang murid dahulu.');
+    const cap = capTokoh_('KOKURIKULUM', ttd);
+    Object.keys(baru).forEach(x => { baru[x].pilihCap = cap; s[x] = baru[x]; });
+    simpanTokoh_(s);
+    log_(PELULUS.KOKURIKULUM + ' (web)', 'Pilihan Olahragawan/Olahragawati', Object.keys(baru).map(tokohTajuk_).join(', '));
+  });
+  return tokohAdmin_('Pilihan disimpan. Kini menunggu kelulusan Penyelaras Sukan.');
+}
+
+/** Untuk /lulus (Penyelaras Sukan): pilihan yang menunggu, bersama butiran pencapaian terkini. */
+function tokohMenunggu_() {
+  const s = bacaTokoh_(), l = Object.keys(s).filter(k => s[k].st === 'MENUNGGU');
+  if (!l.length) return [];
+  const g = kiraTokoh_().kumpulan, mata = tetapan_().mataTokoh;
+  return l.map(k => {
+    const o = keluarTokoh_(k, s[k]), kini = g.filter(x => x.id === k)[0], c = kini ? kini.calon.filter(x => x.id === o.nama + '|' + o.kelas)[0] : null;
+    o.acara = c ? c.acara : []; o.berubah = !c || c.pingat.join() !== o.pingat.join(); o.mata = mata;
+    return o;
+  });
+}
+/** Penyelaras Sukan: Lulus (tandatangan) → rumah terus dapat mata. Tolak → Penyelaras Kokurikulum memilih semula. */
+function tokohPutus_(b) {
+  if (perananSesi_(b.sesi) !== 'PENYELARAS') throw ralat_('Hanya Penyelaras Sukan boleh meluluskan pilihan ini.');
+  const lulus = b.tindakan === 'LULUS', sebab = String(b.sebab || '').replace(/\s+/g, ' ').trim().slice(0, 200);
+  if (!lulus && b.tindakan !== 'TOLAK') throw ralat_('Tindakan tidak sah.');
+  if (!lulus && !sebab) throw ralat_('Tulis sebab ditolak.');
+  if (lulus && !sijilTetap_().PENYELARAS) throw ralat_('Isi nama anda dahulu.');
+  const ttd = lulus ? ttdSah_(b.ttd) : '', pilih = b.pilih || {};   // { kumpulan: pilihPada } supaya pilihan yang baru ditukar tidak terluluskan
+  return denganKunci_(() => {
+    const s = bacaTokoh_(), kena = Object.keys(pilih).filter(k => Object.prototype.hasOwnProperty.call(s, k) && s[k].st === 'MENUNGGU' && s[k].pilihPada === pilih[k]);
+    if (!kena.length || kena.length !== Object.keys(pilih).length) throw ralat_('Pilihan sudah berubah. Muat semula halaman.');
+    const cap = lulus ? capTokoh_('PENYELARAS', ttd) : '', kini = new Date().toISOString();
+    kena.forEach(k => { if (lulus) { s[k].st = 'SAH'; s[k].sahPada = kini; s[k].sahCap = cap; } else { s[k].st = 'TOLAK'; s[k].sebab = sebab; } });
+    simpanTokoh_(s);
+    if (lulus) segarMataTokoh_();
+    log_(PELULUS.PENYELARAS + ' (web)', (lulus ? 'Lulus' : 'Tolak') + ' pilihan Olahragawan/Olahragawati', kena.map(tokohTajuk_).join(', '));
+    return { ok: true, mesej: lulus ? 'Diluluskan. Mata terus masuk kepada rumah.' : 'Pilihan ditolak. Penyelaras Kokurikulum boleh memilih semula.' };
+  });
+}
+/** Admin + God Master: batalkan pilihan (mata rumah ditarik balik). */
+function tokohBatal_(b) {
+  semakGod_(b.godMaster);
+  denganKunci_(() => {
+    const s = bacaTokoh_(), k = String(b.kumpulan || '');
+    if (!Object.prototype.hasOwnProperty.call(s, k)) throw ralat_('Pilihan ini sudah tiada. Muat semula halaman.');
+    delete s[k];
+    simpanTokoh_(s);
+    segarMataTokoh_();
+    log_('ADMIN (web)', 'Batal pilihan Olahragawan/Olahragawati (God Master)', tokohTajuk_(k));
+  });
+  return tokohAdmin_('Pilihan dibatalkan dan mata rumah ditarik balik.');
+}
+/** Admin menekan butang: notifikasi kepada ibu bapa pemenang sahaja. Tidak pernah dihantar sendiri. */
+function tokohNotis_(b) {
+  if (!prop_('VAPID_PRIVATE') || !prop_('VAPID_PUBLIC')) throw ralat_('Amaran belum disediakan oleh sekolah.');
+  const bil = denganKunci_(() => {
+    const s = bacaTokoh_(), k = String(b.kumpulan || ''), x = Object.prototype.hasOwnProperty.call(s, k) ? s[k] : null;
+    if (!x || x.st !== 'SAH') throw ralat_('Pilihan ini belum disahkan oleh kedua-dua penyelaras.');
+    if (x.notis && !b.ulang) throw ralat_('Notifikasi sudah dihantar. Muat semula halaman.');
+    const ikut = {}; ikut[x.nama + '|' + x.kelas] = x;
+    const n = tolakNotis_(ikut, () => [{ tajuk: 'Tahniah! 🏆', isi: namaPendek_(x.nama) + ' dipilih sebagai ' + tokohTajuk_(k) + ' Hari Sukan 2027 Sekolah Tinta.',
+      tag: 'tokoh-' + k, url: './index.html', t: Date.now() }]);
+    x.notis = { t: new Date().toISOString(), bil: n };
+    simpanTokoh_(s);
+    log_('ADMIN (web)', 'Notifikasi Olahragawan/Olahragawati', tokohTajuk_(k) + ': ' + n + ' telefon');
+    return n;
+  });
+  return tokohAdmin_(bil ? 'Notifikasi dihantar ke ' + bil + ' telefon.' : 'Tiada telefon yang memasang notifikasi untuk murid ini. Maklumkan ibu bapa secara terus.');
+}
+
+/** Papan markah web dikira semula, dan tab MARKAH (lajur MATA RASMI & JUMLAH ikut formula) ditambah nilai yang sama. */
+function segarMataTokoh_() {
+  buangCache_();
+  try {
+    const o = tokohMata_(tetapan_()), j = tab_(TAB.MARKAH).getRange('C5:C8'), f = j.getFormulas(), rumah = tab_(TAB.MARKAH).getRange('A5:A8').getValues();
+    if (!f.every(r => /^=SUMIFS\(/.test(r[0]))) return;
+    const baru = f.map((r, i) => { const n = o[bersih_(rumah[i][0])] || 0; return [r[0].replace(/\)\+\d+(?:\.\d+)?$/, ')') + (n ? '+' + n : '')]; });
+    if (baru.some((r, i) => r[0] !== f[i][0])) j.setFormulas(baru);
+  } catch (e) { console.warn('Tab MARKAH: ' + e.message); }
 }

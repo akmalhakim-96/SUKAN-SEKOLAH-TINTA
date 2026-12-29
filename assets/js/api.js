@@ -647,6 +647,12 @@
     lulusData: function (sesi) { return post({ action: 'lulusData', sesi: sesi }); },
     lulusTtd: function (sesi, ttd, nama) { return post({ action: 'lulusTtd', sesi: sesi, ttd: ttd, nama: nama }); },
     lulusPutus: function (sesi, tindakan, t, sebab, ttd) { return post({ action: 'lulusPutus', sesi: sesi, tindakan: tindakan, t: t, sebab: sebab || '', ttd: ttd || '' }); },
+    // Olahragawan & Olahragawati (sulit: admin dan Penyelaras Sukan sahaja)
+    tokohAdmin: function (kod) { return post({ action: 'tokohAdmin', kod: kod }); },
+    tokohPilih: function (kod, kata, pilih, ttd) { return post({ action: 'tokohPilih', kod: kod, kata: kata, pilih: pilih, ttd: ttd }); },
+    tokohBatal: function (kod, god, k) { return post({ action: 'tokohBatal', kod: kod, godMaster: god, kumpulan: k }); },
+    tokohNotis: function (kod, k, ulang) { return post({ action: 'tokohNotis', kod: kod, kumpulan: k, ulang: !!ulang }); },
+    tokohPutus: function (sesi, tindakan, pilih, sebab, ttd) { return post({ action: 'tokohPutus', sesi: sesi, tindakan: tindakan, pilih: pilih, sebab: sebab || '', ttd: ttd || '' }); },
     lulusKeputusan: function (sesi, k, tindakan) { return post({ action: 'lulusKeputusan', sesi: sesi, no: k.no, perlawanan: k.perlawanan, cap: k.cap, tindakan: tindakan }); },
     sijilFail: function (siapa, t, pdf) { return post(Object.assign({ action: 'sijilFail', t: t, pdf: pdf }, siapa)); },
     sijilAdmin: function (kod) { return post({ action: 'sijilAdmin', kod: kod }); },
