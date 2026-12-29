@@ -435,7 +435,7 @@
       '<p class="pg-no">' + esc(S.subAcara(a)) + '</p><h2 class="pg-tajuk">' + esc(S.tajukAcara(a)) + '</h2>' +
       (br ? '<div class="pg-br' + (a.liga ? ' pg-lg' : '') + '">' + br + '</div>' : '') +
       (live && a.mulaPada ? '<div class="pg-detik"><span>Masa berjalan</span><b data-detik-mula="' + esc(a.mulaPada) + '"></b><small>Bermula ' + esc(jamPenuh(new Date(a.mulaPada))) + '</small></div>' : '') +
-      (live ? '' : '<div class="pg-tunggu"><span class="pg-titik" aria-hidden="true"><i></i><i></i><i></i></span><p>Keputusan sedang disahkan oleh Penyelaras Kokurikulum.<br>Mata dimasukkan ke papan markah sebaik sahaja RASMI.</p></div>') +
+      (live ? '' : '<div class="pg-tunggu"><span class="pg-titik" aria-hidden="true"><i></i><i></i><i></i></span><p>Keputusan sedang disahkan oleh Ketua Hakim.<br>Mata dimasukkan ke papan markah sebaik sahaja RASMI.</p></div>') +
       (next.length ? '<div class="pg-next"><span>Seterusnya</span><ul>' + next.map(function (x) {
         return '<li' + (x.status === 'bersedia' ? ' class="pg-sedia"' : '') + '><time>' + esc(bilaAcara(x) || 'Acara ' + x.no) + '</time><b>' + esc(S.tajukAcara(x)) + ' · ' + esc(S.katPendek(x.kategori)) + '</b>' +
           (x.status === 'bersedia' ? '<em>Sila bersedia</em>' : '') + '</li>';

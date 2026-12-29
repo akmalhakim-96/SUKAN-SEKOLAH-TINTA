@@ -1,11 +1,11 @@
-/* Halaman kelulusan sijil (/lulus): Penyelaras Kokurikulum (keputusan & sijil, tandatangan dahulu), kemudian Penyelaras Sukan dan Principal.
+/* Halaman kelulusan sijil (/lulus): Ketua Hakim (keputusan & sijil, tandatangan dahulu), kemudian Penyelaras Sukan dan Principal.
    Kali pertama: kod sekali guna daripada Sir → tetapkan password sendiri → isi nama & tandatangan sendiri,
    sahkan dalam popup.
    Selepas itu: semak senarai, Lulus atau Tolak (boleh banyak sekali gus). */
 (function () {
   'use strict';
   var API = window.SukanAPI, S = window.Sukan, J = window.Sijil, $ = S.$, $$ = S.$$, esc = S.esc;
-  var PERANAN = [['KOKURIKULUM', 'Penyelaras Kokurikulum'], ['PENYELARAS', 'Penyelaras Sukan'], ['PRINCIPAL', 'Principal']], KUNCI = 'sukan_lulus';
+  var PERANAN = [['KOKURIKULUM', 'Ketua Hakim'], ['PENYELARAS', 'Penyelaras Sukan'], ['PRINCIPAL', 'Principal']], KUNCI = 'sukan_lulus';
   var sesi = '', peranan = '', aktif = false, D = null, pilih = {}, tolak = null, ubahTtd = false, sibuk = false, mesej = null, garis = [], namaTaip = '', sah = '';
   try { peranan = localStorage.getItem(KUNCI + '_p') || ''; sesi = sessionStorage.getItem(KUNCI) || ''; } catch (e) { /* abaikan */ }
 
@@ -91,7 +91,7 @@
   function dipilih() { return Object.keys(pilih).filter(function (t) { return pilih[t]; }); }
   function viewSenarai() {
     var k = D.kira, lain = koku() ? 'Menunggu Penyelaras Sukan: ' + k.penyelaras + ' · Menunggu Principal: ' + k.principal
-      : (k.koku ? 'Menunggu Penyelaras Kokurikulum: ' + k.koku + ' · ' : '') + (peranan === 'PRINCIPAL' ? 'Menunggu Penyelaras Sukan: ' + k.penyelaras : 'Menunggu Principal: ' + k.principal);
+      : (k.koku ? 'Menunggu Ketua Hakim: ' + k.koku + ' · ' : '') + (peranan === 'PRINCIPAL' ? 'Menunggu Penyelaras Sukan: ' + k.penyelaras : 'Menunggu Principal: ' + k.principal);
     var html = viewKeputusan() + '<p id="lulus-drive" class="flash flash-ok" role="status"' + (teksDrive ? '' : ' hidden') + '>' + esc(teksDrive) + '</p><div class="card"><h2>' + (D.menunggu.length ? D.menunggu.length + (koku() ? ' sijil menunggu tandatangan anda' : ' sijil menunggu kelulusan anda') : 'Tiada sijil menunggu') + '</h2>' +
       '<p class="note">' + lain + ' · Dirilis: ' + k.dirilis + (k.ditolak ? ' · Ditolak: ' + k.ditolak : '') + '</p>' +
       '<div class="actions">' + (D.menunggu.length ? '<button type="button" class="btn btn-ghost btn-sm" data-semua>' + (dipilih().length === D.menunggu.length ? 'Buang semua pilihan' : 'Pilih semua') + '</button>' : '') +
@@ -110,7 +110,7 @@
     });
     return html + '<div id="lulus-bar"></div>' + viewSiap();
   }
-  // Penyelaras Kokurikulum: Lulus / Gagal keputusan (sama seperti butang di Telegram)
+  // Ketua Hakim: Lulus / Gagal keputusan (sama seperti butang di Telegram)
   function viewKeputusan() {
     if (!koku()) return '';
     var l = D.keputusan || [];
@@ -142,7 +142,7 @@
       if (l.length) { l.forEach(function (s) { pilih[s.t] = 1; }); render(); popupTandatangan(); }
     }).catch(function (e) { ralat(e); if (sesi && e.message !== 'SESI_TAMAT') { var m = ['bad', e.message]; muat().then(function () { mesej = m; render(); }).catch(function () { /* ralat asal kekal dipapar */ }); } });
   }
-  // Penyelaras Kokurikulum menandatangan setiap kelulusan (disimpan sebagai bukti)
+  // Ketua Hakim menandatangan setiap kelulusan (disimpan sebagai bukti)
   function popupTandatangan() {
     var d = $('#lulus-dialog'), n = dipilih().length;
     isiBorang();
@@ -175,7 +175,7 @@
     sah = ringkasTtd();
     if (!sah) { mesej = ['bad', 'Kotak tandatangan masih kosong.']; render(); return; }
     d.innerHTML = '<h2 class="mb-s">Betulkah nama dan tandatangan ini?</h2><p class="note">' + (koku() ? 'Semak ejaan nama.' : 'Beginilah ia dicetak pada sijil. Semak ejaan nama.') + '</p>' +
-      '<div class="sah-kad"><svg viewBox="0 0 400 130" role="img" aria-label="Tandatangan anda"><path d="' + sah + '"/></svg><strong>' + esc(namaTaip) + '</strong><span>' + ({ PRINCIPAL: 'Principal', KOKURIKULUM: 'Co-curricular Coordinator' }[peranan] || 'Sports Coordinator') + '</span></div>' +
+      '<div class="sah-kad"><svg viewBox="0 0 400 130" role="img" aria-label="Tandatangan anda"><path d="' + sah + '"/></svg><strong>' + esc(namaTaip) + '</strong><span>' + ({ PRINCIPAL: 'Principal', KOKURIKULUM: 'Chief Official' }[peranan] || 'Sports Coordinator') + '</span></div>' +
       '<div class="actions"><button type="button" class="btn btn-dark" data-ttd-simpan>Ya, betul. Simpan</button><button type="button" class="btn btn-ghost" data-tutup>Ubah semula</button></div>';
     d.showModal();
   }
