@@ -112,6 +112,8 @@ function tetapan_() {
     autoMinit: n('AUTO RASMI (MINIT)', 30),
     autoSedia: Math.max(0, Math.min(5, n('AUTO SEDIA (ACARA)', 1))),
     padanan: n('PADANAN NAMA AUTO (%)', 90) / 100,
+    // Sijil dirilis → rekod kokurikulum.sekolahtinta.my. Tulis TIDAK untuk tutup.
+    rekodPajsk: !/^(TIDAK|NO|0|TUTUP|OFF)$/i.test(String(m['REKOD KOKURIKULUM'] == null ? '' : m['REKOD KOKURIKULUM']).trim()),
     // Ibu bapa boleh hantar gambar ke galeri (disemak dahulu di Telegram). Tulis TIDAK untuk tutup.
     kongsiGambar: !/^(TIDAK|NO|0|TUTUP|OFF)$/i.test(String(m['KONGSI GAMBAR IBU BAPA'] == null ? '' : m['KONGSI GAMBAR IBU BAPA']).trim()),
     // Lalai (keputusan Sir Akmal): gambar ibu bapa TERUS masuk galeri; Telegram ada butang Buang.
@@ -3183,6 +3185,7 @@ function tiapMinit() {
     try { autoPg_(); } catch (e) { console.error('autoPg_: ' + e.stack); }
     try { semakRekod_(); } catch (e) { console.error('semakRekod_: ' + e.stack); }
     try { semakSijil_(); } catch (e) { console.error('semakSijil_: ' + e.stack); }
+    try { rekodPajsk_(); } catch (e) { console.error('rekodPajsk_: ' + e.stack); }
     try { buangFailSijil_(); } catch (e) { console.error('buangFailSijil_: ' + e.stack); }
   } finally {
     lock.releaseLock();
@@ -3252,7 +3255,7 @@ function resetUjian() {
     buangProp_('ADA_SEMENTARA'); buangProp_('REKOD_NOTIS');
     const shJ = admin_().getSheetByName(TAB_SIJIL);   // sijil ujian (nombor kembali HS27/01)
     if (shJ && shJ.getLastRow() > 1) shJ.getRange(2, 1, shJ.getLastRow() - 1, LAJUR_SIJIL.length).clearContent();
-    buangProp_('SIJIL_TANDA'); buangProp_('SIJIL_BUANG');
+    buangProp_('SIJIL_TANDA'); buangProp_('SIJIL_BUANG'); setProp_('PAJSK_SEMAK', '1');   // rekod kokurikulum ujian turut dibatalkan
     CacheService.getScriptCache().remove('sijil_idx');
   } finally { lock.releaseLock(); }
 
@@ -3293,8 +3296,8 @@ function resetUjian() {
 const GITHUB_REPO = 'akmalhakim-96/SUKAN-SEKOLAH-TINTA';
 const GITHUB_CABANG = 'claude/new-session-n5uesf';
 // WAJIB dinaikkan setiap kali fail ini diubah (tahun bulan hari + dua digit): kod dipasang sendiri hanya jika nombor ini lebih besar.
-const KOD_VERSI = 2026122705;
-const KOD_NOTA = 'Halaman coming soon: web ibu bapa ditutup sehingga dibuka di web admin';
+const KOD_VERSI = 2026122901;
+const KOD_NOTA = 'Sijil yang dirilis masuk sendiri ke rekod kokurikulum.sekolahtinta.my';
 // Kod asas paling lama yang boleh menjalankan fail ini. Naikkan kepada KOD_VERSI HANYA jika Sir mesti menampal semula:
 // kebenaran Google (oauthScopes) baharu, atau trigger / menu / pintu masuk baharu.
 const KOD_ASAS_MIN = 2026122504;
@@ -4162,6 +4165,7 @@ function selarasSijil_(paksa) {
   }
   setProp_('SIJIL_TANDA', JSON.stringify(tanda));
   if (hasil.batal.some(s => s.fail)) setProp_('SIJIL_BUANG', '1');
+  if (hasil.batal.length) setProp_('PAJSK_SEMAK', '1');
   if (hasil.baru.length || hasil.batal.length) {
     log_('SISTEM', 'Sijil', hasil.baru.length + ' dijana, ' + hasil.batal.length + ' dibatalkan');
     tgHantar_((hasil.baru.length ? '📜 <b>Sijil dijana</b>\n' + ringkasSijil_(hasil.baru) + '\n⏳ Menunggu kelulusan Penyelaras Sukan: ' + WEB_LULUS : '') +
@@ -4397,6 +4401,7 @@ function lulusPutus_(b) {
       else { s.status = ST_SIJIL.SIAP; s.principal = kini; }
     });
     simpanSijil_(semua);
+    if (lulus && p === 'PRINCIPAL') setProp_('PAJSK_SEMAK', '1');
   } finally { lock.releaseLock(); }
   log_(PELULUS[p] + ' (web)', lulus ? 'Lulus sijil' : 'Tolak sijil', kena.map(s => s.kod).join(', ').slice(0, 1000) + (lulus ? '' : ' · ' + sebab));
   const r = ringkasSijil_(kena);
@@ -4472,6 +4477,7 @@ function sijilFail_(b) {
       const sh = tabSijil_();
       if (!sh.getRange(1, 17).getValue()) sh.getRange(1, 17).setValue(LAJUR_SIJIL[16]);
       sh.getRange(kini.baris, 17).setValue(f.getId());
+      setProp_('PAJSK_SEMAK', '1');   // pautan PDF dimasukkan dalam rekod kokurikulum
       return true;
     });
     if (!simpan) f.setTrashed(true);
@@ -4497,6 +4503,90 @@ function buangFailSijil_() {
 }
 function adaFail_(folder) { const it = folder.getFiles(); while (it.hasNext()) if (!it.next().isTrashed()) return true; return false; }
 
+// ---------- Rekod kokurikulum (kokurikulum.sekolahtinta.my, repo PAJSK2027new) ----------
+/**
+ * Setiap sijil DIRILIS menjadi satu rekod LULUS dalam tab REKOD Sheet "PAJSK 2027 - DATABASE" (akaun Google yang sama);
+ * sijil BATAL → rekodnya DITOLAK. Tidak lulus sekali lagi: Penyelaras Sukan & Principal sudah meluluskan sijil itu.
+ * Selamat diulang: rekod dikenali melalui NOTA "Sijil HS27/01 · <8 aksara token>". Rekod lain dalam tab itu tidak disentuh.
+ */
+const FAIL_PAJSK = 'PAJSK 2027 - DATABASE', ID_PAJSK = 'HS27-A', HAD_PAJSK = 25;   // HAD = rekod baharu setiap minit
+const CAPAIAN_PAJSK = ['', 'Juara 1', 'Juara 2', 'Juara 3', 'Tempat Keempat'];
+const MARKAH_KEEMPAT = 5;   // Jadual 11 PAJSK, peringkat sekolah. Tempat 1–3 dikira oleh web kokurikulum sendiri.
+const WAJIB_PAJSK = ['ID HANTARAN', 'NO', 'STATUS', 'NAMA', 'KELAS', 'PROGRAM', 'PENCAPAIAN', 'SKOR', 'NOTA', 'DOKUMEN', 'SEBAB'];
+function tabPajsk_() {
+  let id = prop_('PAJSK_DB');
+  if (!id) {
+    const saya = Session.getEffectiveUser().getEmail(), it = DriveApp.getFilesByName(FAIL_PAJSK), jumpa = [];
+    while (it.hasNext()) { const f = it.next(), o = f.getOwner(); if (!f.isTrashed() && o && o.getEmail() === saya) jumpa.push(f.getId()); }
+    if (jumpa.length !== 1) throw new Error(jumpa.length ? 'Ada lebih daripada satu Sheet "' + FAIL_PAJSK + '".' : 'Sheet "' + FAIL_PAJSK + '" tidak dijumpai.');
+    id = jumpa[0];
+  }
+  const sh = SpreadsheetApp.openById(id).getSheetByName('REKOD');
+  if (!sh) throw new Error('Tab REKOD tiada dalam Sheet "' + FAIL_PAJSK + '".');
+  const h = sh.getRange(1, 1, 1, sh.getLastColumn()).getDisplayValues()[0].map(bersih_), tiada = WAJIB_PAJSK.filter(x => h.indexOf(x) < 0);
+  if (tiada.length) throw new Error('Lajur "' + tiada[0] + '" tiada dalam tab REKOD.');
+  if (!prop_('PAJSK_DB')) setProp_('PAJSK_DB', id);
+  return { sh: sh, h: h };
+}
+function dokumenPajsk_(s) {
+  return s.fail ? 'Sijil pencapaian | ' + s.kod.replace('/', '-') + '.pdf | https://drive.google.com/file/d/' + s.fail + '/view' : '';
+}
+function rekodPajsk_() {
+  if (prop_('PAJSK_SEMAK') !== '1' || !tetapan_().rekodPajsk) return;
+  const cache = CacheService.getScriptCache();
+  if (cache.get('pajsk_ralat')) return;   // gagal tadi: cuba semula selepas 10 minit
+  const semua = bacaSijil_(), perlu = semua.filter(s => s.status === ST_SIJIL.SIAP && !noTanpaMata_()[s.no]);
+  if (!perlu.length && !statusPajsk_()) { setProp_('PAJSK_SEMAK', '0'); return; }
+  try {
+    const t = tabPajsk_(), sh = t.sh, c = x => t.h.indexOf(x), kunci = s => s.t.slice(0, 8), ada = {}, hidup = {};
+    perlu.forEach(s => { hidup[kunci(s)] = 1; });
+    const n = sh.getLastRow() - 1, kini = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm');
+    let batal = 0;
+    (n > 0 ? sh.getRange(2, 1, n, t.h.length).getDisplayValues() : []).forEach((r, i) => {
+      const m = r[c('ID HANTARAN')].indexOf(ID_PAJSK) === 0 && r[c('NOTA')].match(/· ([a-f0-9]{8})$/);
+      if (!m) return;
+      ada[m[1]] = { baris: i + 2, dokumen: r[c('DOKUMEN')] };
+      if (hidup[m[1]] || r[c('STATUS')] === 'DITOLAK') return;
+      sh.getRange(i + 2, c('SEBAB') + 1).setValue('Sijil dibatalkan dalam sistem Hari Sukan.');
+      sh.getRange(i + 2, c('STATUS') + 1).setValue('DITOLAK');
+      batal++;
+    });
+    const baru = perlu.filter(s => !ada[kunci(s)]), tetap = sijilTetap_(), tu = tarikhUtama_(), peta = petaAcara_(senaraiAcara_());
+    perlu.forEach(s => { const a = ada[kunci(s)]; if (a && s.fail && !a.dokumen) sh.getRange(a.baris, c('DOKUMEN') + 1).setValue(dokumenPajsk_(s)); });
+    // appendRow dahulu (atomik: cikgu mungkin menghantar rekod pada saat yang sama), kemudian baris itu ditulis semula sebagai teks
+    // seperti rekod lain, supaya "2027-03-27" tidak bertukar menjadi tarikh.
+    const tulis = {};
+    baru.slice(0, HAD_PAJSK).forEach(s => {
+      const o = { 'ID HANTARAN': ID_PAJSK + s.no, 'NO': Number(s.kod.split('/')[1]), 'STATUS': 'LULUS', 'MASA HANTAR': kini, 'GURU': 'HARI SUKAN 2027',
+        'KATEGORI': 'Sukan & Permainan', 'KUMPULAN': 'Hari Sukan', 'NAMA': s.nama, 'KELAS': s.kelas,
+        'PROGRAM': 'Hari Sukan 2027: ' + tajuk_({ nama: s.acara, jantina: s.jantina, kategori: s.kategori }), 'TARIKH': tetap.tarikh || s.tarikh || tu,
+        'TEMPAT': (peta[s.no] && peta[s.no].tempat) || 'Sekolah Tinta', 'PENGANJUR': 'Sekolah Tinta', 'PERINGKAT': 'Sekolah', 'PENCAPAIAN': CAPAIAN_PAJSK[s.kedudukan],
+        'SKOR': s.kedudukan === 4 ? MARKAH_KEEMPAT : '', 'NOTA': 'Sijil ' + s.kod + ' · ' + kunci(s), 'DOKUMEN': dokumenPajsk_(s),
+        'DISEMAK OLEH': 'PENYELARAS SUKAN & PRINCIPAL', 'MASA SEMAK': kini };
+      tulis[kunci(s)] = t.h.map(x => o[x] === undefined ? '' : String(o[x]));
+      sh.appendRow(tulis[kunci(s)]);
+    });
+    if (Object.keys(tulis).length) {
+      SpreadsheetApp.flush();
+      sh.getRange(1, c('NOTA') + 1, sh.getLastRow(), 1).getDisplayValues().forEach((r, i) => {
+        const m = r[0].match(/^Sijil HS\d+\/\d+ · ([a-f0-9]{8})$/);
+        if (m && tulis[m[1]]) sh.getRange(i + 1, 1, 1, t.h.length).setNumberFormat('@').setValues([tulis[m[1]]]);
+      });
+    }
+    const baki = Math.max(0, baru.length - HAD_PAJSK), masuk = Math.min(baru.length, HAD_PAJSK);
+    setProp_('PAJSK_STATUS', JSON.stringify({ masuk: perlu.length - baki, jumlah: perlu.length }));
+    if (!baki) setProp_('PAJSK_SEMAK', '0');
+    if (masuk || batal) log_('SISTEM', 'Rekod kokurikulum', masuk + ' dimasukkan, ' + batal + ' dibatalkan');
+    if (masuk && !baki) tgHantar_('📚 <b>Rekod kokurikulum</b>: ' + perlu.length + ' pencapaian Hari Sukan sudah ada dalam kokurikulum.sekolahtinta.my.');
+  } catch (e) {
+    cache.put('pajsk_ralat', '1', 600);
+    setProp_('PAJSK_STATUS', JSON.stringify({ masuk: (statusPajsk_() || {}).masuk || 0, jumlah: perlu.length, ralat: String(e.message).slice(0, 200) }));
+    throw e;
+  }
+}
+/** { masuk, jumlah, ralat } untuk web admin › Sijil; null = belum ada rekod. */
+function statusPajsk_() { try { return JSON.parse(prop_('PAJSK_STATUS') || 'null'); } catch (e) { return null; } }
+
 function sijilAdmin_() {
   const tetap = sijilTetap_(), tu = tarikhUtama_(), peta = petaAcara_(senaraiAcara_());
   const semua = bacaSijil_(), ada = {};
@@ -4509,7 +4599,7 @@ function sijilAdmin_() {
     k.kedudukan <= 4 && !ada[k.no + '|' + k.kedudukan + '|' + k.rumah]).map(k => ({ no: k.no, kedudukan: k.kedudukan, rumah: k.rumah }));
   const pl = {}, emel = emelPelulus_();
   Object.keys(PELULUS).forEach(p => { const o = bacaPelulus_(p); pl[p] = { nama: tetap[p], ttd: o.ttd || '', aktif: !!o.hash, kod: !!o.kod && Date.now() < o.tamat, emel: emel[p] || '' }; });
-  return { ok: true, sijil: senarai, batal: semua.length - senarai.length, kurang: kurang, tetap: tetap, pelulus: pl, cap: petaCap_(semua.filter(s => s.status !== ST_SIJIL.BATAL), tetap), folder: pautanFolderSijil_() };
+  return { ok: true, sijil: senarai, batal: semua.length - senarai.length, kurang: kurang, tetap: tetap, pelulus: pl, cap: petaCap_(semua.filter(s => s.status !== ST_SIJIL.BATAL), tetap), folder: pautanFolderSijil_(), pajsk: statusPajsk_() };
 }
 function sijilTetapkan_(b) {
   semakGod_(b.godMaster);
