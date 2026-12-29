@@ -830,7 +830,11 @@ function selaraskanAcara_(acara, paksa) {
 /** Lajur NO 1..kuota (sekurang-kurangnya) dan kiraan DIISI (E2) merangkumi semua baris peserta. */
 function nomborBorang_(sh, a) {
   const n = BARIS_AKHIR - BARIS_MULA + 1, k = Math.min(Math.max(a.kuota || 0, 1), n);
-  sh.getRange(BARIS_MULA, 1, k, 1).setValues(Array.from({ length: k }, (_, i) => [i + 1]));   // baris selepas kuota tidak diusik
+  sh.getRange(BARIS_MULA, 1, k, 1).setValues(Array.from({ length: k }, (_, i) => [i + 1]));
+  if (k < n) {   // baris selepas kuota: NO dikosongkan, kecuali nama sudah diisi (nama tidak dipadam)
+    const r = sh.getRange(BARIS_MULA + k, 1, n - k, 2).getValues();
+    if (r.some(x => x[0] !== '' && x[1] === '')) sh.getRange(BARIS_MULA + k, 1, n - k, 1).setValues(r.map(x => [x[1] === '' ? '' : x[0]]));
+  }
   sh.getRange('E2').setFormula('=COUNTA(B' + BARIS_MULA + ':B' + BARIS_AKHIR + ')');
 }
 function buatTabAcara_(ss, tabs, a) {
@@ -3297,7 +3301,7 @@ const GITHUB_REPO = 'akmalhakim-96/SUKAN-SEKOLAH-TINTA';
 const GITHUB_CABANG = 'claude/new-session-n5uesf';
 // WAJIB dinaikkan setiap kali fail ini diubah (tahun bulan hari + dua digit): kod dipasang sendiri hanya jika nombor ini lebih besar.
 const KOD_VERSI = 2026122901;
-const KOD_NOTA = 'Sijil yang dirilis masuk sendiri ke rekod kokurikulum.sekolahtinta.my';
+const KOD_NOTA = 'Borang rumah: NO hanya sehingga kuota (Catur 1 baris)';
 // Kod asas paling lama yang boleh menjalankan fail ini. Naikkan kepada KOD_VERSI HANYA jika Sir mesti menampal semula:
 // kebenaran Google (oauthScopes) baharu, atau trigger / menu / pintu masuk baharu.
 const KOD_ASAS_MIN = 2026122504;
