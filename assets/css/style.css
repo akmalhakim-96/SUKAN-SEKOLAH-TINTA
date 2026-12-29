@@ -2816,3 +2816,6 @@ button.hero-detik:focus-visible { outline: 3px solid #fff; outline-offset: 3px; 
 .tk-ringkas small { display: block; color: var(--muted); font-size: 13px; }
 .tk-ringkas strong { font-size: 17px; }
 .tk-dialog .actions, .tk-lulus .actions { margin-top: 14px; }
+#admin-app:has(> .tk-grid) { columns: auto; }
+#admin-app > .tk-grid { display: grid; }
+#admin-app:has(> .tk-grid) > * { animation: none; }   /* dikemas kini sendiri setiap 20 saat: jangan berkelip */
