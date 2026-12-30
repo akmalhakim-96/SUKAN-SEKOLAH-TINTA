@@ -3338,8 +3338,8 @@ function resetUjian() {
 const GITHUB_REPO = 'akmalhakim-96/SUKAN-SEKOLAH-TINTA';
 const GITHUB_CABANG = 'claude/new-session-n5uesf';
 // WAJIB dinaikkan setiap kali fail ini diubah (tahun bulan hari + dua digit): kod dipasang sendiri hanya jika nombor ini lebih besar.
-const KOD_VERSI = 2026123001;
-const KOD_NOTA = 'Olahragawan & Olahragawati: kiraan pingat, pilihan Ketua Hakim, pengesahan Penyelaras Sukan, mata rumah, notifikasi manual';
+const KOD_VERSI = 2026123002;
+const KOD_NOTA = 'Olahragawan & Olahragawati: kiraan pingat (individu diutamakan), pilihan Ketua Hakim, pengesahan Penyelaras Sukan, mata rumah, notifikasi manual';
 // Kod asas paling lama yang boleh menjalankan fail ini. Naikkan kepada KOD_VERSI HANYA jika Sir mesti menampal semula:
 // kebenaran Google (oauthScopes) baharu, atau trigger / menu / pintu masuk baharu.
 const KOD_ASAS_MIN = 2026122504;
@@ -4838,7 +4838,8 @@ function kiraTokoh_() {
       o.acara.push({ no: a.no, acara: a.nama, jantina: a.jantina, kategori: a.kategori, kedudukan: p.kedudukan, individu: individu, catatan: baris ? String(baris.catatan || '') : '', rekod: rk });
     });
   });
-  const nilai = o => o.pingat.concat([o.rekod], o.ind);
+  // Sir Akmal, 30 Dis 2026: berpasukan dikira juga, tetapi pingat individu diutamakan. Seri selepas itu: rekod sekolah dipecahkan
+  const nilai = o => o.ind.concat(o.pingat.map((n, i) => n - o.ind[i]), [o.rekod]);
   const banding = (x, y) => { const a = nilai(x), b = nilai(y); for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return b[i] - a[i]; return 0; };
   const semua = Object.keys(orang).map(k => orang[k]);
   const kumpulan = tokohKumpulan_(t).map(g => {
@@ -4860,7 +4861,7 @@ function capTokoh_(p, ttd) {
 }
 function bacaCap_(id) { try { return (id && JSON.parse(prop_('CAP_' + id) || 'null')) || null; } catch (e) { return null; } }
 function keluarTokoh_(k, s) {
-  return { id: k, tajuk: tokohTajuk_(k), nama: s.nama, kelas: s.kelas, rumah: s.rumah, pingat: s.pingat, rekod: s.rekod || 0, st: s.st, sebab: s.sebab || '',
+  return { id: k, tajuk: tokohTajuk_(k), nama: s.nama, kelas: s.kelas, rumah: s.rumah, pingat: s.pingat, ind: s.ind || null, rekod: s.rekod || 0, st: s.st, sebab: s.sebab || '',
     pilihPada: s.pilihPada, pilihOleh: bacaCap_(s.pilihCap), sahPada: s.sahPada || '', sahOleh: bacaCap_(s.sahCap), notis: s.notis || null };
 }
 function tokohAdmin_(mesej) {
@@ -4890,7 +4891,7 @@ function tokohPilih_(b) {
       if (s[g.id] && s[g.id].st === 'SAH') throw ralat_(g.tajuk + ' sudah disahkan. Batalkan dahulu untuk menukar.');
       const c = g.calon.filter(x => x.id === pilih[g.id])[0];
       if (!c) throw ralat_('Kedudukan pingat baru berubah. Muat semula dan pilih sekali lagi.');
-      baru[g.id] = { nama: c.nama, kelas: c.kelas, rumah: c.rumah, pingat: c.pingat, rekod: c.rekod, st: 'MENUNGGU', pilihPada: kini };
+      baru[g.id] = { nama: c.nama, kelas: c.kelas, rumah: c.rumah, pingat: c.pingat, ind: c.ind, rekod: c.rekod, st: 'MENUNGGU', pilihPada: kini };
     });
     if (!Object.keys(baru).length) throw ralat_('Pilih seorang murid dahulu.');
     const cap = capTokoh_('KOKURIKULUM', ttd);
@@ -4908,7 +4909,7 @@ function tokohMenunggu_() {
   const g = kiraTokoh_().kumpulan, mata = tetapan_().mataTokoh;
   return l.map(k => {
     const o = keluarTokoh_(k, s[k]), kini = g.filter(x => x.id === k)[0], c = kini ? kini.calon.filter(x => x.id === o.nama + '|' + o.kelas)[0] : null;
-    o.acara = c ? c.acara : []; o.berubah = !c || c.pingat.join() !== o.pingat.join(); o.mata = mata;
+    o.acara = c ? c.acara : []; o.berubah = !c || c.pingat.join() !== o.pingat.join() || (!!o.ind && c.ind.join() !== o.ind.join()); o.mata = mata;
     return o;
   });
 }

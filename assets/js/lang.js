@@ -449,7 +449,7 @@
     'Tunjuk 3 sahaja': 'Show 3 only',
     'Belum ada pingat. Senarai keluar selepas keputusan pertama RASMI.': 'No medals yet. The list appears after the first OFFICIAL result.',
     'Cara kiraan': 'How it is counted',
-    'Emas dahulu, kemudian perak, kemudian gangsa. Acara berpasukan: setiap ahli dapat satu pingat. Jika seri: rekod sekolah yang dipecahkan, kemudian pingat individu.': 'Gold first, then silver, then bronze. Team events: each member gets one medal. If tied: school records broken, then individual medals.',
+    'Pingat individu diutamakan: emas dahulu, kemudian perak, kemudian gangsa. Selepas itu pingat berpasukan (setiap ahli dapat satu pingat). Jika masih seri: rekod sekolah yang dipecahkan.': 'Individual medals come first: gold, then silver, then bronze. Team medals come next (each member gets one medal). If still tied: school records broken.',
     'Pilih semula di bawah.': 'Choose again below.',
     'Penyelaras Sukan meluluskan di halaman kelulusan (/lulus). Sebelum itu, pilihan masih boleh ditukar di bawah.': 'The Sports Coordinator approves on the approval page (/lulus). Until then, the choice can still be changed below.',
     'Ibu bapa belum dimaklumkan.': 'Parents have not been told yet.',

@@ -7,7 +7,12 @@
   var H = null, D = null, ralat = '', memuat = false, pilih = {}, seri = {}, pad = null;
   var HURUF = { MENUNGGU: 'Menunggu Penyelaras Sukan', SAH: 'Disahkan', TOLAK: 'Ditolak' };
 
-  function pingat(p) { return '<span class="tk-pingat">' + ['🥇', '🥈', '🥉'].map(function (e, i) { return '<b class="' + (p[i] ? '' : 'kosong') + '"><i aria-hidden="true">' + e + '</i>' + esc(p[i]) + '</b>'; }).join('') + '</span>'; }
+  function barisPingat(p) { return '<span class="tk-pingat">' + ['🥇', '🥈', '🥉'].map(function (e, i) { return '<b class="' + (p[i] ? '' : 'kosong') + '"><i aria-hidden="true">' + e + '</i>' + esc(p[i]) + '</b>'; }).join('') + '</span>'; }
+  /* Individu di atas (diutamakan dalam kiraan), berpasukan di bawah */
+  function pingat(x) {
+    if (!x.ind) return barisPingat(x.pingat);
+    return '<span class="tk-jenis"><small>Individu</small>' + barisPingat(x.ind) + '<small>Berpasukan</small>' + barisPingat(x.pingat.map(function (n, i) { return n - x.ind[i]; })) + '</span>';
+  }
   function capaian(l) {
     return l.length ? '<ul class="tk-acara">' + l.map(function (a) {
       return '<li><b class="lulus-no lulus-no-' + esc(a.kedudukan) + '">' + esc(a.kedudukan) + '</b><span><strong>' + esc(S.tajukAcara({ no: a.no, nama: a.acara, jantina: a.jantina, kategori: a.kategori })) + '</strong><small><span>' + esc(S.katNama(a.kategori)) + '</span> · <span>' + (a.individu ? 'Individu' : 'Berpasukan') + '</span>' +
@@ -23,7 +28,7 @@
   }
   /* Kad murid yang sudah dipilih (admin dan /lulus) */
   function kad(x, penuh) {
-    return '<div class="tk-pilihan" style="' + S.hv(x.rumah) + '"><p class="tk-gelar">' + esc(x.tajuk) + '</p><div class="tk-kepala">' + siapa(x) + pingat(x.pingat) + '</div>' + capaian(x.acara || []) +
+    return '<div class="tk-pilihan" style="' + S.hv(x.rumah) + '"><p class="tk-gelar">' + esc(x.tajuk) + '</p><div class="tk-kepala">' + siapa(x) + pingat(x) + '</div>' + capaian(x.acara || []) +
       (x.berubah ? '<p class="flash flash-bad">Kiraan pingat sudah berubah sejak murid ini dipilih.</p>' : '') +
       '<div class="tk-dua">' + ttd(x.pilihOleh, 'Ketua Hakim') + (penuh ? ttd(x.sahOleh, 'Penyelaras Sukan') : '') + '</div></div>';
   }
@@ -55,13 +60,13 @@
       return '<section class="card tk-kumpulan"><h2>' + esc(g.tajuk) + '</h2>' + (p ? status(p) : '') +
         (g.calon.length ? '<ol class="tk-calon">' + l.map(function (c) {
           var on = pilih[g.id] === c.id;
-          return '<li class="' + (on && buka ? 'dipilih' : '') + '" style="' + S.hv(c.rumah) + '"><label><b class="lulus-no lulus-no-' + esc(c.tempat) + '">' + esc(c.tempat) + '</b>' + siapa(c) + pingat(c.pingat) +
+          return '<li class="' + (on && buka ? 'dipilih' : '') + '" style="' + S.hv(c.rumah) + '"><label><b class="lulus-no lulus-no-' + esc(c.tempat) + '">' + esc(c.tempat) + '</b>' + siapa(c) + pingat(c) +
             (buka ? '<input type="radio" name="tk-' + g.id + '" data-tk-calon="' + g.id + '" value="' + esc(c.id) + '"' + (on ? ' checked' : '') + '>' : '') + '</label>' + capaian(c.acara) + '</li>';
         }).join('') + '</ol>' + (lebih > 0 ? '<button type="button" class="btn btn-ghost btn-sm" data-tk="seri" data-id="' + g.id + '">' + (semua ? 'Tunjuk 3 sahaja' : 'Tunjuk ' + lebih + ' lagi yang seri') + '</button>' : '')
           : '<p class="placeholder">Belum ada pingat. Senarai keluar selepas keputusan pertama RASMI.</p>') + '</section>';
     }).join('') + '</div>';
     if (dipilih) html += '<div class="lulus-bar"><div class="actions"><button type="button" class="btn btn-dark" data-tk="sahkan">Sahkan pilihan & tandatangan (' + dipilih + ')</button></div></div>';
-    return html + '<div class="card"><h2 class="mb-s">Cara kiraan</h2><p class="note">Emas dahulu, kemudian perak, kemudian gangsa. Acara berpasukan: setiap ahli dapat satu pingat. Jika seri: rekod sekolah yang dipecahkan, kemudian pingat individu.</p>' +
+    return html + '<div class="card"><h2 class="mb-s">Cara kiraan</h2><p class="note">Pingat individu diutamakan: emas dahulu, kemudian perak, kemudian gangsa. Selepas itu pingat berpasukan (setiap ahli dapat satu pingat). Jika masih seri: rekod sekolah yang dipecahkan.</p>' +
       '<p class="note">Setiap pemenang yang disahkan menambah ' + esc(D.mata) + ' mata kepada rumahnya. Orang ramai akan nampak jumlah mata rumah bertambah, tetapi bukan nama atau sebabnya.</p></div>';
   }
   function status(p) {
@@ -96,7 +101,7 @@
   function popup(isi) { var d = $('#tk-dialog'); d.innerHTML = isi + '<p id="tk-ralat" class="sj-sebab" role="alert"></p>'; if (!d.open) d.showModal(); return d; }
   function popSahkan() {
     var l = D.kumpulan.filter(function (g) { return terbuka(g) && calonDipilih(g); }), baki = D.jumlahAcara - D.rasmi;
-    var d = popup('<h2 class="mb-s">Sahkan pilihan ini?</h2><ul class="tk-ringkas">' + l.map(function (g) { var c = calonDipilih(g); return '<li><small>' + esc(g.tajuk) + '</small><strong data-asal>' + esc(J.namaOrang(c.nama)) + '</strong>' + pingat(c.pingat) + '</li>'; }).join('') + '</ul>' +
+    var d = popup('<h2 class="mb-s">Sahkan pilihan ini?</h2><ul class="tk-ringkas">' + l.map(function (g) { var c = calonDipilih(g); return '<li><small>' + esc(g.tajuk) + '</small><strong data-asal>' + esc(J.namaOrang(c.nama)) + '</strong>' + pingat(c) + '</li>'; }).join('') + '</ul>' +
       (baki ? '<p class="flash flash-bad">' + baki + ' acara belum RASMI. Kedudukan masih boleh berubah.</p>' : '') +
       (D.pelulus.KOKURIKULUM ? '' : '<p class="flash flash-bad">Ketua Hakim belum menetapkan password dan nama di halaman kelulusan.</p>') +
       '<p class="lbl">Tandatangan Ketua Hakim</p><canvas class="ttd-kotak" width="800" height="260" aria-label="Kotak tandatangan"></canvas>' +

@@ -2786,7 +2786,9 @@ button.hero-detik:focus-visible { outline: 3px solid #fff; outline-offset: 3px; 
 .tk-calon > li { padding: 12px; border: 2px solid var(--line); border-radius: 14px; }
 .tk-calon > li.dipilih { border-color: var(--brand); background: var(--brand-soft); }
 .tk-calon label { display: grid; grid-template-columns: 28px minmax(0, 1fr) 24px; align-items: center; gap: 4px 10px; min-height: 44px; cursor: pointer; }
-.tk-calon label .tk-pingat { grid-column: 2; grid-row: 2; }
+.tk-calon label > .tk-pingat, .tk-calon label > .tk-jenis { grid-column: 2; grid-row: 2; }
+.tk-jenis { display: grid; grid-template-columns: auto auto; justify-content: start; align-items: center; gap: 4px 12px; }
+.tk-jenis small { color: var(--muted); font-size: 13px; font-weight: 600; }
 .tk-calon input { grid-column: 3; grid-row: 1; width: 24px; height: 24px; margin: 0; accent-color: var(--brand); }
 .tk-siapa strong { display: block; color: var(--ink); font-size: 16px; line-height: 1.25; overflow-wrap: anywhere; }
 .tk-siapa small { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin-top: 2px; font-size: 13px; color: var(--muted); }
