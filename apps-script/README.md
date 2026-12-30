@@ -70,6 +70,8 @@ Dalam Apps Script: ikon gear **Tetapan projek** (*Project Settings*) › bawah s
 | `TELEGRAM_TOKEN` | Token daripada BotFather |
 | `KOD_UNDIAN` | Password undian bracket untuk Penyelaras Sukan (tab Undian di web admin). Huruf besar/kecil mesti tepat. Boleh juga ditetapkan melalui menu Sheet *Tetapkan password undian bracket* |
 | `TELEGRAM_AJK` | Pilihan: ID Telegram AJK yang boleh guna `/sedia` dan `/mula`, dipisah koma (cth. `11111111, 22222222`). Boleh diisi kemudian |
+| `SUKAN_RAHSIA` | Pilihan: kunci sistem Kokurikulum. Jana dengan `pasangSukan()` dalam Apps Script **sistem Koko**, salin nilainya ke sini. Bila ada, sijil dirilis dihantar ke sistem Koko untuk kelulusan coordinator kokurikulum (lihat bawah). Jangan tampal di mana-mana tempat lain |
+| `KOKO_URL` | Pilihan: URL Web App sistem Koko (`…/exec`) jika deployment Koko bertukar. Kosong = URL dalam kod |
 
 **ID Sheet** ialah bahagian pautan antara `/d/` dan `/edit`:
 `https://docs.google.com/spreadsheets/d/`**`ID_DI_SINI`**`/edit`
@@ -347,3 +349,31 @@ untuk setiap pelulus → tekan **Hantar ke emel** (atau beri kod dan pautan `/lu
 
 **Kebenaran emel (sekali sahaja, SEBELUM deploy):** tampal `Kod.gs` dan `appsscript.json` → pilih fungsi `ujiEmel` › **Run** › **Allow** (contoh emel sampai ke
 akaun Sir sendiri) → baru deploy versi baharu. Jika deploy dahulu tanpa Allow, web boleh terhenti sehingga kebenaran diberi.
+
+## Sambung ke sistem Kokurikulum (kelulusan coordinator kokurikulum)
+
+Sijil tempat 1–4 yang sudah **DIRILIS** (murid Tahun 4, 5, 6 dan menengah) dihantar sendiri ke sistem Kokurikulum
+sekolah. Di sana rekodnya **MENUNGGU** sehingga coordinator kokurikulum meluluskan atau menolaknya.
+
+1. Dalam Apps Script **sistem Koko**: deploy versi yang ada `sijilSukan`, kemudian jalankan `pasangSukan()` sekali.
+   Nilai `SUKAN_RAHSIA` kini ada dalam Script Properties projek Koko.
+2. Salin nilai itu ke Script Properties projek **Hari Sukan** dengan nama yang sama, `SUKAN_RAHSIA`.
+   Jangan tampal kunci ini dalam Sheet, Telegram, chat atau repo.
+3. Siap. Dalam 1 minit sijil yang sudah dirilis mula dihantar (25 sijil seminit, PDF dari folder Drive sijil dihantar bersama;
+   sijil yang belum ada PDF menunggu 60 minit, kemudian dihantar tanpa PDF).
+
+Tab **HANTAR KOKURIKULUM** dalam Sheet Admin (dicipta sendiri) menunjukkan setiap sijil: RUJUKAN, STATUS dan SEBAB.
+
+| STATUS | Maksud |
+|---|---|
+| BELUM / HANTAR SEMULA | Akan dihantar dalam masa beberapa minit |
+| MENUNGGU | Sudah di sistem Kokurikulum, menunggu coordinator kokurikulum (disemak setiap 15 minit) |
+| LULUS | Diluluskan coordinator kokurikulum |
+| DITOLAK | Ditolak coordinator: baca SEBAB, betulkan, tekan **Hantar semula** di web admin › Sijil (rujukan baharu `-v2`) |
+| GAGAL | Tidak diterima sistem Kokurikulum, biasanya murid tiada dalam tab MURID sistem Koko (nama/kelas berbeza). Betulkan, tekan **Hantar semula** |
+| BATAL | Sijil dibatalkan di web Hari Sukan (keputusan dipinda); rekod MENUNGGU di Koko turut dibatalkan |
+| PERLU BATAL | Sijil dibatalkan tetapi Koko sudah LULUS: minta coordinator kokurikulum menolak rekod itu sendiri |
+| LAMA | Sudah masuk terus ke rekod kokurikulum dengan cara lama (sebelum kunci dipasang); tidak dihantar lagi |
+
+Tanpa `SUKAN_RAHSIA`, cara lama (rekod terus ke tab REKOD) kekal. TETAPAN **REKOD KOKURIKULUM** = TIDAK menutup kedua-duanya.
+Jika deployment Web App Koko bertukar URL, isi Script Property `KOKO_URL`.

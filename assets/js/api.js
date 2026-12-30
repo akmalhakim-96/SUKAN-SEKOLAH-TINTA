@@ -657,6 +657,7 @@
     sijilFail: function (siapa, t, pdf) { return post(Object.assign({ action: 'sijilFail', t: t, pdf: pdf }, siapa)); },
     sijilAdmin: function (kod) { return post({ action: 'sijilAdmin', kod: kod }); },
     sijilJana: function (kod, no) { return post({ action: 'sijilJana', kod: kod, no: no }); },
+    sijilKoko: function (kod, t) { return post({ action: 'sijilKoko', kod: kod, t: t }); },
     sijilTetap: function (kod, god, tarikh) { return post({ action: 'sijilTetap', kod: kod, godMaster: god, tarikh: tarikh }); },
     lulusKod: function (kod, god, p) { return post({ action: 'lulusKod', kod: kod, godMaster: god, peranan: p }); },
     lulusEmel: function (kod, p, kodSekali, emel) { return post({ action: 'lulusEmel', kod: kod, peranan: p, kodSekali: kodSekali, emel: emel }); }

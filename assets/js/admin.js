@@ -1095,8 +1095,30 @@
   }
   function sjPajskHTML() {
     var p = SJ.pajsk;
-    return !p ? '' : '<p class="lbl">Rekod kokurikulum.sekolahtinta.my</p><p class="note">' + p.masuk + '/' + p.jumlah + ' pencapaian sudah masuk</p>' +
+    if (!p) return '';
+    if (!p.koko) return '<p class="lbl">Rekod kokurikulum.sekolahtinta.my</p><p class="note">' + p.masuk + '/' + p.jumlah + ' pencapaian sudah masuk</p>' +
       (p.ralat ? '<p class="sj-sebab">' + esc(p.ralat) + '</p>' : '');
+    var pecah = [[p.lulus, 'diluluskan coordinator kokurikulum'], [p.menunggu, 'menunggu kelulusan'], [p.belum, 'belum dihantar'], [p.ditolak, 'ditolak'], [p.gagal, 'tidak diterima']]
+      .filter(function (x) { return x[0]; }).map(function (x) { return x[0] + ' ' + x[1]; });
+    var semula = (p.ditolak || 0) + (p.gagal || 0);
+    return '<p class="lbl">Sistem Kokurikulum (kelulusan coordinator kokurikulum)</p><p class="note">' + (p.masuk || 0) + '/' + (p.jumlah || 0) + ' pencapaian sudah di sistem Kokurikulum</p>' +
+      (pecah.length ? '<p class="note">' + esc(pecah.join(' · ')) + '</p>' : '') +
+      (p.perluBatal ? '<p class="sj-sebab">' + p.perluBatal + ' sijil dibatalkan tetapi sudah diluluskan di sistem Kokurikulum. Minta coordinator kokurikulum menolak rekod itu.</p>' : '') +
+      (SJ.kokoPerlu && SJ.kokoPerlu.length ? '<ul class="note">' + SJ.kokoPerlu.map(function (k) { return '<li>' + esc(k.rujukan + ' · ' + k.nama + ' · ' + k.acara) + '</li>'; }).join('') + '</ul>' : '') +
+      (p.ralat ? '<p class="sj-sebab">' + esc(p.ralat) + '</p>' : '') +
+      (semula ? '<button type="button" class="btn btn-ghost btn-sm" data-sj-koko="semua"' + (sjSibuk ? ' disabled' : '') + '>Hantar semula semua yang gagal atau ditolak</button>' : '');
+  }
+  var SJ_KOKO = { 'BELUM': '⏳ Belum dihantar ke kokurikulum', 'HANTAR SEMULA': '⏳ Akan dihantar semula ke kokurikulum', 'MENUNGGU': '⏳ Di sistem Kokurikulum, menunggu kelulusan coordinator',
+    'LULUS': '✓ Diluluskan coordinator kokurikulum', 'DITOLAK': '✗ Ditolak coordinator kokurikulum', 'GAGAL': '⚠️ Tidak diterima sistem Kokurikulum', 'LAMA': '✓ Sudah masuk kokurikulum' };
+  /** Status rekod kokurikulum satu sijil dirilis. */
+  function sjRekodHTML(s) {
+    if (s.status !== 'DIRILIS' || s.bukanMurid || s.masuk === undefined) return '';
+    if (s.tiadaPajsk) return '<small>Tiada rekod kokurikulum (Tahun 4 ke atas sahaja)</small>';
+    if (!s.koko) return '<small class="' + (s.masuk ? 'sj-masuk' : '') + '">' + (s.masuk ? '✓ Sudah masuk kokurikulum' : '⏳ Belum masuk kokurikulum') + '</small>';
+    var k = s.koko, ok = k.status === 'LULUS' || k.status === 'LAMA', buruk = k.status === 'DITOLAK' || k.status === 'GAGAL';
+    return '<small class="' + (ok ? 'sj-masuk' : buruk ? 'sj-sebab' : '') + '">' + (SJ_KOKO[k.status] || esc(k.status)) + '</small>' +
+      (buruk && k.sebab ? '<small class="sj-sebab">' + esc(k.sebab) + '</small>' : '') +
+      (buruk ? '<button type="button" class="btn btn-ghost btn-sm" data-sj-koko="' + esc(s.t) + '"' + (sjSibuk ? ' disabled' : '') + '>Hantar semula ke kokurikulum</button>' : '');
   }
   function sjDirilis() { var l = SJ.sijil.filter(function (s) { return s.status === 'DIRILIS'; }); window.Sijil.pasangCap(l, SJ.cap); return l; }
   function viewSijil() {
@@ -1130,7 +1152,7 @@
         (tolak ? '<span class="pill pill-bad">Ditolak</span>' : '') + S.chevron() + '</summary><ul class="sj-senarai">' +
         x.l.sort(function (p, q) { return p.kedudukan - q.kedudukan || (p.nama < q.nama ? -1 : 1); }).map(function (s) {
           return '<li>' + houseLogo(s.rumah) + '<span><strong>' + esc(s.kedudukan) + '. ' + esc(s.nama) + '</strong><small>' + esc([s.kod, s.kelas || 'kelas tiada'].join(' · ')) + '</small>' +
-            (s.sebab ? '<small class="sj-sebab">' + esc(s.sebab) + '</small>' : '') + (s.status === 'DIRILIS' && !s.bukanMurid && s.masuk !== undefined ? '<small class="' + (s.masuk ? 'sj-masuk' : '') + '">' + (s.tiadaPajsk ? 'Tiada rekod kokurikulum (Tahun 4 ke atas sahaja)' : s.masuk ? '✓ Sudah masuk kokurikulum' : '⏳ Belum masuk kokurikulum') + '</small>' : '') + '<button type="button" class="btn btn-ghost btn-sm" data-sj-lihat="' + esc(s.t) + '">Lihat sijil</button></span><span class="pill ' + SJ_ST[s.status][1] + '">' + SJ_ST[s.status][0] + '</span></li>';
+            (s.sebab ? '<small class="sj-sebab">' + esc(s.sebab) + '</small>' : '') + sjRekodHTML(s) + '<button type="button" class="btn btn-ghost btn-sm" data-sj-lihat="' + esc(s.t) + '">Lihat sijil</button></span><span class="pill ' + SJ_ST[s.status][1] + '">' + SJ_ST[s.status][0] + '</span></li>';
         }).join('') + x.kurang.map(function (k) {
           return '<li>' + houseLogo(k.rumah) + '<span><strong>' + esc(k.kedudukan) + '. Tiada nama</strong><small class="sj-sebab">' + (a && a.jenis === 'berpasukan' ? 'Tiada ahli pasukan yang Sah dalam Sheet rumah.' : 'Nama peserta tidak diisi dalam keputusan.') + '</small></span></li>';
         }).join('') + '</ul><p class="note">Nama atau kelas salah: betulkan di master list, kemudian tekan Jana semula. Pemenang salah: pinda di tab Keputusan (God Master).</p>' +
@@ -1187,6 +1209,11 @@
     if (t.hasAttribute('data-sj-jana')) {
       var no = t.getAttribute('data-sj-jana'); sjSibuk = 'jana' + no; render();
       API.sijilJana(kod, no).then(function (r) { SJ = r; setFlash('ok', r.mesej); }).catch(function (e) { setFlash('bad', e.message); }).then(function () { sjSibuk = ''; render(); });
+      return true;
+    }
+    if (t.hasAttribute('data-sj-koko')) {
+      var tk = t.getAttribute('data-sj-koko'); sjSibuk = 'koko'; render();
+      API.sijilKoko(kod, tk).then(function (r) { SJ = r; setFlash('ok', r.mesej); }).catch(function (e) { setFlash('bad', e.message); }).then(function () { sjSibuk = ''; render(); });
       return true;
     }
     if (t.hasAttribute('data-sj-kod')) {

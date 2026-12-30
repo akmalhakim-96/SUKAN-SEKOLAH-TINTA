@@ -971,6 +971,7 @@ function doPost(e) {
       case 'sijilFail': return json_(sijilFail_(b));
       case 'sijilAdmin': semakAdmin_(b); return json_(sijilAdmin_());
       case 'sijilJana': semakAdmin_(b); return json_(sijilJana_(b));
+      case 'sijilKoko': semakAdmin_(b); return json_(sijilKoko_(b));
       case 'sijilTetap': semakAdmin_(b); return json_(sijilTetapkan_(b));
       case 'tokohAdmin': semakAdmin_(b); return json_(tokohAdmin_());
       case 'tokohPilih': semakAdmin_(b); return json_(tokohPilih_(b));
@@ -3224,7 +3225,7 @@ function tiapMinit() {
     try { selarasUndian_(); } catch (e) { console.error('selarasUndian_: ' + e.stack); }
     try { semakRekod_(); } catch (e) { console.error('semakRekod_: ' + e.stack); }
     try { semakSijil_(); } catch (e) { console.error('semakSijil_: ' + e.stack); }
-    try { rekodPajsk_(); } catch (e) { console.error('rekodPajsk_: ' + e.stack); }
+    try { if (kokoAktif_()) hantarKoko_(); else rekodPajsk_(); } catch (e) { console.error('rekod kokurikulum: ' + e.stack); }
     try { buangFailSijil_(); } catch (e) { console.error('buangFailSijil_: ' + e.stack); }
   } finally {
     lock.releaseLock();
@@ -3338,8 +3339,8 @@ function resetUjian() {
 const GITHUB_REPO = 'akmalhakim-96/SUKAN-SEKOLAH-TINTA';
 const GITHUB_CABANG = 'claude/new-session-n5uesf';
 // WAJIB dinaikkan setiap kali fail ini diubah (tahun bulan hari + dua digit): kod dipasang sendiri hanya jika nombor ini lebih besar.
-const KOD_VERSI = 2026123002;
-const KOD_NOTA = 'Olahragawan & Olahragawati: kiraan pingat (individu diutamakan), pilihan Ketua Hakim, pengesahan Penyelaras Sukan, mata rumah, notifikasi manual';
+const KOD_VERSI = 2026123003;
+const KOD_NOTA = 'Sijil dirilis dihantar ke sistem Kokurikulum (MENUNGGU, coordinator kokurikulum lulus): tab HANTAR KOKURIKULUM, semak status, batal, hantar semula';
 // Kod asas paling lama yang boleh menjalankan fail ini. Naikkan kepada KOD_VERSI HANYA jika Sir mesti menampal semula:
 // kebenaran Google (oauthScopes) baharu, atau trigger / menu / pintu masuk baharu.
 const KOD_ASAS_MIN = 2026122504;
@@ -4667,12 +4668,14 @@ function tabPajsk_() {
 function dokumenPajsk_(s) {
   return s.fail ? 'Sijil pencapaian | ' + s.kod.replace('/', '-') + '.pdf | https://drive.google.com/file/d/' + s.fail + '/view' : '';
 }
-function rekodPajsk_() {
-  if (prop_('PAJSK_SEMAK') !== '1' || !tetapan_().rekodPajsk) return;
+/** hanyaBatal (sistem Koko aktif, hantarKoko_): rekod lama yang masuk terus dibatalkan bila sijilnya BATAL; tiada rekod baharu, status & tanda tidak disentuh. */
+function rekodPajsk_(hanyaBatal) {
+  if (!hanyaBatal && (prop_('PAJSK_SEMAK') !== '1' || !tetapan_().rekodPajsk)) return;
   const cache = CacheService.getScriptCache();
   if (cache.get('pajsk_ralat')) return;   // gagal tadi: cuba semula selepas 10 minit
+  if (hanyaBatal && !statusPajskLama_()) return;   // cara lama tidak pernah merekod apa-apa
   const semua = bacaSijil_(), perlu = semua.filter(s => s.status === ST_SIJIL.SIAP && layakPajsk_(s));
-  if (!perlu.length && !statusPajsk_()) { setProp_('PAJSK_SEMAK', '0'); return; }
+  if (!hanyaBatal && !perlu.length && !statusPajskLama_()) { setProp_('PAJSK_SEMAK', '0'); return; }
   try {
     const t = tabPajsk_(), sh = t.sh, c = x => t.h.indexOf(x), kunci = s => s.t.slice(0, 8), ada = {}, hidup = {};
     perlu.forEach(s => { hidup[kunci(s)] = 1; });
@@ -4687,6 +4690,7 @@ function rekodPajsk_() {
       sh.getRange(i + 2, c('STATUS') + 1).setValue('DITOLAK');
       batal++;
     });
+    if (hanyaBatal) { if (batal) log_('SISTEM', 'Rekod kokurikulum lama', batal + ' dibatalkan'); return; }
     const baru = perlu.filter(s => !ada[kunci(s)]), tetap = sijilTetap_(), tu = tarikhUtama_(), peta = petaAcara_(senaraiAcara_());
     perlu.forEach(s => { const a = ada[kunci(s)]; if (a && s.fail && !a.dokumen) sh.getRange(a.baris, c('DOKUMEN') + 1).setValue(dokumenPajsk_(s)); });
     // appendRow dahulu (atomik: cikgu mungkin menghantar rekod pada saat yang sama), kemudian baris itu ditulis semula sebagai teks
@@ -4717,7 +4721,7 @@ function rekodPajsk_() {
     if (masuk && !baki) tgHantar_('📚 <b>Rekod kokurikulum</b>: ' + perlu.length + ' pencapaian Hari Sukan sudah ada dalam kokurikulum.sekolahtinta.my.');
   } catch (e) {
     cache.put('pajsk_ralat', '1', 600);
-    setProp_('PAJSK_STATUS', JSON.stringify({ masuk: (statusPajsk_() || {}).masuk || 0, jumlah: perlu.length, ralat: String(e.message).slice(0, 200) }));
+    if (!hanyaBatal) setProp_('PAJSK_STATUS', JSON.stringify({ masuk: (statusPajskLama_() || {}).masuk || 0, jumlah: perlu.length, ralat: String(e.message).slice(0, 200) }));
     throw e;
   }
 }
@@ -4730,22 +4734,264 @@ function tandaMasuk_(semua, ada, kini) {
   semua.forEach(s => { isi[s.baris - 2][0] = s.masuk; });
   tabSijil_().getRange(2, 19, n, 1).setNumberFormat('@').setValues(isi);
 }
-/** { masuk, jumlah, ralat } untuk web admin › Sijil; null = belum ada rekod. */
-function statusPajsk_() { try { return JSON.parse(prop_('PAJSK_STATUS') || 'null'); } catch (e) { return null; } }
+/** { masuk, jumlah, ralat } untuk web admin › Sijil & /lulus; null = belum ada rekod. Sistem Koko aktif: ringkasan hantarKoko_ (koko: true). */
+function statusPajsk_() { try { return JSON.parse(prop_(kokoAktif_() ? 'KOKO_STATUS' : 'PAJSK_STATUS') || 'null'); } catch (e) { return null; } }
+function statusPajskLama_() { try { return JSON.parse(prop_('PAJSK_STATUS') || 'null'); } catch (e) { return null; } }
+
+// ---------- Sistem Kokurikulum (kokurikulum-sekolah-tinta, repo PAJSK2027new): coordinator kokurikulum meluluskan ----------
+/**
+ * Permintaan Sir Akmal (30 Dis 2026): sijil DIRILIS "terus masuk" ke sistem Kokurikulum, dan coordinator kokurikulum meluluskannya di sana.
+ * Aktif bila Script Property SUKAN_RAHSIA ada (Sir jana dengan pasangSukan() dalam Apps Script Koko dan salin sendiri; JANGAN dalam repo, LOG, Telegram).
+ * Setiap sijil DIRILIS murid Tahun 4 ke atas (layakPajsk_) dihantar pelayan ke pelayan (UrlFetchApp, aksi sijilSukan) → rekod MENUNGGU di Koko.
+ * Rekod terus ke tab REKOD (rekodPajsk_) berhenti; rekod lama yang sudah masuk terus (LAMA) tidak dihantar lagi, dan dibatalkan seperti dahulu bila sijil BATAL.
+ * PDF sijil (Drive, lajur FAIL DRIVE) dihantar bersama; belum ada selepas KOKO_TUNGGU_PDF minit → dihantar tanpa PDF.
+ * Tab HANTAR KOKURIKULUM (Sheet Admin, satu baris setiap sijil). STATUS: BELUM, HANTAR SEMULA, MENUNGGU, LULUS, DITOLAK, GAGAL (tidak disimpan di Koko; baca SEBAB),
+ * BATAL, PERLU BATAL (sijil dibatalkan tetapi Koko sudah LULUS: coordinator perlu menolaknya sendiri), LAMA.
+ * Sijil BATAL → rekod MENUNGGU dibatalkan di Koko. Status MENUNGGU disemak setiap KOKO_SEMAK minit. Admin › Sijil: Hantar semula (GAGAL; DITOLAK = rujukan baharu -v2, -v3…).
+ * Rujukan = kod sijil + 6 aksara token (cth HS27/05-3fa2b1): unik walaupun nombor sijil bermula semula selepas Reset data ujian.
+ */
+const TAB_KOKO = 'HANTAR KOKURIKULUM';
+const LAJUR_KOKO = ['KOD SIJIL', 'KUNCI', 'RUJUKAN', 'NAMA', 'KELAS', 'ACARA', 'KEDUDUKAN', 'STATUS', 'SEBAB', 'DIHANTAR', 'DISEMAK', 'PDF'];
+// Web App Koko (sama dengan docs/config.js repo PAJSK2027new, bukan rahsia). Script Property KOKO_URL menggantikannya jika deployment bertukar.
+const URL_KOKO = 'https://script.google.com/macros/s/AKfycbwv8Y7ss8ZAGtNlOgEUyFb29d4pB9cLPXdtE8Qf3ooFReKFl6lf7KUCZ4CXvzJB8Ww6WQ/exec';
+const KOKO_HAD = 25, KOKO_HAD_PDF = 5, KOKO_PDF_MAKS = 5 * 1024 * 1024, KOKO_TUNGGU_PDF = 60, KOKO_SEMAK = 15;   // sijil / permintaan, bait, minit
+const ST_KOKO = { BELUM: 'BELUM', SEMULA: 'HANTAR SEMULA', MENUNGGU: 'MENUNGGU', LULUS: 'LULUS', DITOLAK: 'DITOLAK', GAGAL: 'GAGAL', BATAL: 'BATAL', PERLU: 'PERLU BATAL', LAMA: 'LAMA' };
+const SEBAB_PERLU_BATAL = 'Sijil dibatalkan di web Hari Sukan tetapi sudah diluluskan di sistem Kokurikulum. Minta coordinator kokurikulum menolak rekod ini.';
+
+function kokoAktif_() { return !!prop_('SUKAN_RAHSIA'); }
+function urlKoko_() {
+  const u = prop_('KOKO_URL') || URL_KOKO;
+  if (!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]{20,}\/exec$/.test(u)) throw ralat_('KOKO_URL mesti URL Web App Apps Script yang berakhir dengan /exec.');
+  return u;
+}
+function tabKoko_() {
+  const ss = admin_();
+  let sh = ss.getSheetByName(TAB_KOKO);
+  if (!sh) {
+    sh = ss.insertSheet(TAB_KOKO);
+    sh.getRange(1, 1, sh.getMaxRows(), LAJUR_KOKO.length).setNumberFormat('@');
+    sh.getRange(1, 1, 1, LAJUR_KOKO.length).setValues([LAJUR_KOKO]);
+    sh.setFrozenRows(1);
+  }
+  return sh;
+}
+function bacaKoko_() {
+  const sh = tabKoko_(), n = sh.getLastRow() - 1;
+  if (n < 1) return [];
+  return sh.getRange(2, 1, n, LAJUR_KOKO.length).getDisplayValues().map(r => ({
+    kod: r[0], kunci: r[1], rujukan: r[2], nama: r[3], kelas: r[4], acara: r[5], kedudukan: r[6], status: r[7], sebab: r[8], dihantar: r[9], disemak: r[10], pdf: r[11]
+  })).filter(r => r.kunci);
+}
+/** Tulis semula semua baris (tab kecil: satu baris setiap sijil). Baris tidak pernah dipadam. */
+function tulisKoko_(rows) {
+  if (!rows.length) return;
+  const sh = tabKoko_(), lebih = rows.length + 1 - sh.getMaxRows();
+  if (lebih > 0) sh.insertRowsAfter(sh.getMaxRows(), lebih);
+  sh.getRange(2, 1, rows.length, LAJUR_KOKO.length).setNumberFormat('@').setValues(rows.map(r =>
+    [r.kod, r.kunci, r.rujukan, r.nama, r.kelas, r.acara, r.kedudukan, r.status, r.sebab, r.dihantar, r.disemak, r.pdf].map(x => String(x == null ? '' : x))));
+}
+function kunciKoko_(s) { return s.t.slice(0, 8); }
+function rujukanKoko_(s) { return s.kod.replace(/[^\w.\/-]/g, '') + '-' + s.t.slice(0, 6); }
+/** Masa sijil DIRILIS (lulus terakhir antara Penyelaras Sukan & Principal), ms. */
+function dirilisPada_(s) { return Math.max(Date.parse(s.penyelaras.split('#')[0]) || 0, Date.parse(s.principal.split('#')[0]) || 0); }
+/** Satu permintaan ke Web App Koko. Kunci tidak pernah masuk ke mesej ralat atau log. */
+function panggilKoko_(data) {
+  const r = UrlFetchApp.fetch(urlKoko_(), { method: 'post', contentType: 'text/plain', followRedirects: true, muteHttpExceptions: true,
+    payload: JSON.stringify({ aksi: 'sijilSukan', data: Object.assign({ rahsia: prop_('SUKAN_RAHSIA') }, data) }) });
+  const kod = r.getResponseCode();
+  let o = null;
+  try { o = JSON.parse(r.getContentText()); } catch (e) { o = null; }
+  if (kod !== 200 || !o) throw ralat_('Sistem Kokurikulum tidak menjawab (HTTP ' + kod + '). Semak KOKO_URL dan deployment Web App Koko (Who has access: Anyone).');
+  if (!o.ok) throw ralat_(/Tidak dibenarkan/.test(String(o.mesej)) ? 'Kunci SUKAN_RAHSIA tidak sepadan dengan sistem Kokurikulum. Salin semula nilainya dari Apps Script Koko.'
+    : 'Sistem Kokurikulum: ' + String(o.mesej || 'ralat').slice(0, 200));
+  if (!Array.isArray(o.data)) throw ralat_('Jawapan sistem Kokurikulum tidak dikenali.');
+  const ikut = {}; o.data.forEach(x => { if (x && x.rujukan) ikut[x.rujukan] = x; });
+  return ikut;
+}
+/** Medan untuk Koko (satu murid). null = tarikh tidak sah. */
+function dataKoko_(r, tetap, tu, peta) {
+  const s = r.s, tarikh = tetap.tarikh || s.tarikh || tu;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(tarikh)) return null;
+  return { rujukan: r.rujukan, nama: s.nama, kelas: s.kelas, rumah: s.rumah, kedudukan: s.kedudukan, program: 'Hari Sukan 2027',
+    acara: tajuk_({ nama: s.acara, jantina: s.jantina, kategori: s.kategori }).slice(0, 80), tarikh: tarikh,
+    tempat: ((peta[s.no] && peta[s.no].tempat) || 'Sekolah Tinta').slice(0, 80), penganjur: 'Sekolah Tinta' };
+}
+/** PDF sijil dari Drive sebagai base64 (tanpa awalan data:). null = tiada / terlalu besar / tidak dapat dibaca. */
+function pdfKoko_(id) {
+  try {
+    const b = DriveApp.getFileById(id).getBlob(), bait = b.getBytes();
+    return bait.length && bait.length <= KOKO_PDF_MAKS ? Utilities.base64Encode(bait) : null;
+  } catch (e) { console.warn('PDF sijil untuk Koko: ' + e.message); return null; }
+}
+/** "• Acara 5 100M LELAKI (C): 2" ikut acara, tanpa nama murid (mesej Telegram group). */
+function ringkasKoko_(rows) {
+  const n = {}; rows.forEach(r => { n[r.acara] = (n[r.acara] || 0) + 1; });
+  const k = Object.keys(n);
+  return k.slice(0, 20).map(x => '• ' + esc_(x) + ': ' + n[x]).join('\n') + (k.length > 20 ? '\n• dan ' + (k.length - 20) + ' acara lagi' : '');
+}
+
+/** Setiap minit (tiapMinit, dalam kunci keputusan). Bekerja bila PAJSK_SEMAK = 1 (sijil dirilis / batal / PDF baharu) atau tiba masa semak status. */
+function hantarKoko_() {
+  if (!tetapan_().rekodPajsk) return;
+  const cache = CacheService.getScriptCache();
+  if (cache.get('koko_ralat')) return;   // gagal tadi: cuba semula selepas 10 minit
+  const kerja = prop_('PAJSK_SEMAK') === '1', semak = prop_('KOKO_MENUNGGU') === '1' && !cache.get('koko_semak');
+  if (!kerja && !semak) return;
+  if (kerja && statusPajskLama_()) { try { rekodPajsk_(true); } catch (e) { console.error('rekodPajsk_ (lama): ' + e.stack); } }
+  const kini = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm');
+  let rows = null, semua = null, ikut = {}, hidup = [], hantar = 0, bakiBatal = false;
+  const tg = { ditolak: [], perlu: [], gagal: [] };
+  try {
+    semua = bacaSijil_(); rows = bacaKoko_();
+    rows.forEach(r => { ikut[r.kunci] = r; });
+    hidup = semua.filter(s => s.status === ST_SIJIL.SIAP && layakPajsk_(s));
+    const lama = !!statusPajskLama_(), ada = {};
+    hidup.forEach(s => {
+      const k = kunciKoko_(s);
+      let r = ikut[k];
+      if (!r) {
+        const terus = lama && !!s.masuk;   // sudah masuk terus ke tab REKOD melalui cara lama: jangan hantar dua kali
+        r = { kod: s.kod, kunci: k, rujukan: rujukanKoko_(s), nama: s.nama, kelas: s.kelas, acara: tajukSijil_(s), kedudukan: String(s.kedudukan),
+          status: terus ? ST_KOKO.LAMA : ST_KOKO.BELUM, sebab: terus ? 'Sudah masuk terus ke rekod kokurikulum sebelum kelulusan coordinator.' : '', dihantar: '', disemak: '', pdf: '' };
+        rows.push(r); ikut[k] = r;
+      }
+      r.s = s; ada[k] = 1;
+    });
+
+    // 1. Sijil yang dibatalkan (atau bukan lagi Tahun 4 ke atas)
+    const batal = [];
+    rows.forEach(r => {
+      if (ada[r.kunci] || r.status === ST_KOKO.BATAL || r.status === ST_KOKO.PERLU) return;
+      if (r.status === ST_KOKO.MENUNGGU) batal.push(r);
+      else if (r.status === ST_KOKO.LULUS) { r.status = ST_KOKO.PERLU; r.sebab = SEBAB_PERLU_BATAL; tg.perlu.push(r); }
+      else { r.status = ST_KOKO.BATAL; r.sebab = 'Sijil dibatalkan di web Hari Sukan.'; }
+    });
+    if (batal.length) {
+      const pilih = batal.slice(0, 200), h = panggilKoko_({ mod: 'batal', rujukan: pilih.map(r => r.rujukan), sebab: 'Keputusan atau nama dipinda di web Hari Sukan.' });
+      pilih.forEach(r => {
+        const x = h[r.rujukan] || {};
+        r.disemak = kini;
+        if (x.status === 'LULUS') { r.status = ST_KOKO.PERLU; r.sebab = SEBAB_PERLU_BATAL; tg.perlu.push(r); return; }
+        if (x.status === 'MENUNGGU') return;   // tidak dibatalkan: cuba lagi
+        r.status = ST_KOKO.BATAL; r.sebab = x.status === 'TIADA' ? 'Sijil dibatalkan. Rekod tiada di sistem Kokurikulum.' : 'Sijil dibatalkan. Rekod di sistem Kokurikulum turut dibatalkan.';
+      });
+      bakiBatal = batal.length > pilih.length || pilih.some(r => r.status === ST_KOKO.MENUNGGU);
+    }
+
+    // 2. Hantar: PDF sudah ada dalam Drive, atau sudah menunggu PDF KOKO_TUNGGU_PDF minit; HANTAR SEMULA terus
+    const tetap = sijilTetap_(), tu = tarikhUtama_(), peta = petaAcara_(senaraiAcara_()), had = Date.now() - KOKO_TUNGGU_PDF * 60000;
+    const sedia = rows.filter(r => r.s && (r.status === ST_KOKO.SEMULA || (r.status === ST_KOKO.BELUM && (r.s.fail || dirilisPada_(r.s) < had))));
+    const pakej = [];
+    let bilPdf = 0;
+    for (let i = 0; i < sedia.length && pakej.length < KOKO_HAD; i++) {
+      const r = sedia[i], o = dataKoko_(r, tetap, tu, peta);
+      if (!o) { r.status = ST_KOKO.GAGAL; r.sebab = 'Tarikh acara belum ditetapkan (SENARAI ACARA, INFO atau tarikh sijil).'; tg.gagal.push(r); continue; }
+      if (r.s.fail) {
+        if (bilPdf >= KOKO_HAD_PDF) continue;   // minit seterusnya
+        const pdf = pdfKoko_(r.s.fail);
+        if (pdf) { o.pdf = pdf; bilPdf++; }
+      }
+      pakej.push({ r: r, o: o });
+    }
+    if (pakej.length) {
+      const h = panggilKoko_({ mod: 'hantar', sijil: pakej.map(p => p.o) });
+      pakej.forEach(p => {
+        const r = p.r, x = h[r.rujukan] || {};
+        r.status = [ST_KOKO.MENUNGGU, ST_KOKO.LULUS, ST_KOKO.DITOLAK].indexOf(x.status) >= 0 ? x.status : ST_KOKO.GAGAL;
+        r.sebab = String(x.sebab || (r.status === ST_KOKO.GAGAL ? 'Tiada jawapan bagi sijil ini daripada sistem Kokurikulum.' : '')).slice(0, 200);
+        r.dihantar = kini; r.pdf = p.o.pdf ? 'YA' : 'TIDAK'; r.nama = r.s.nama; r.kelas = r.s.kelas;
+        if (r.status === ST_KOKO.GAGAL) tg.gagal.push(r); else if (r.status === ST_KOKO.DITOLAK) tg.ditolak.push(r); else hantar++;
+      });
+    }
+
+    // 3. Semak status rekod MENUNGGU (keputusan coordinator kokurikulum), paling lama disemak dahulu
+    if (semak || kerja && !cache.get('koko_semak')) {
+      const tanya = rows.filter(r => r.status === ST_KOKO.MENUNGGU && r.dihantar !== kini).sort((a, b) => (a.disemak || '') < (b.disemak || '') ? -1 : 1).slice(0, 200);
+      if (tanya.length) {
+        const h = panggilKoko_({ mod: 'status', rujukan: tanya.map(r => r.rujukan) });
+        tanya.forEach(r => {
+          const x = h[r.rujukan] || {};
+          r.disemak = kini;
+          if (x.status === 'LULUS') { r.status = ST_KOKO.LULUS; r.sebab = ''; }
+          else if (x.status === 'DITOLAK') { r.status = ST_KOKO.DITOLAK; r.sebab = String(x.sebab || 'Ditolak coordinator kokurikulum.').slice(0, 200); tg.ditolak.push(r); }
+          else if (x.status === 'TIADA') { r.status = ST_KOKO.GAGAL; r.sebab = 'Rekod tiada di sistem Kokurikulum (mungkin dipadam). Tekan Hantar semula.'; tg.gagal.push(r); }
+        });
+      }
+      cache.put('koko_semak', '1', KOKO_SEMAK * 60);
+    }
+
+    const kira = st => rows.filter(r => r.s && r.status === st).length;
+    const o = { koko: true, jumlah: hidup.length, masuk: kira(ST_KOKO.MENUNGGU) + kira(ST_KOKO.LULUS) + kira(ST_KOKO.LAMA), lulus: kira(ST_KOKO.LULUS) + kira(ST_KOKO.LAMA),
+      menunggu: kira(ST_KOKO.MENUNGGU), ditolak: kira(ST_KOKO.DITOLAK), gagal: kira(ST_KOKO.GAGAL), belum: kira(ST_KOKO.BELUM) + kira(ST_KOKO.SEMULA),
+      perluBatal: rows.filter(r => r.status === ST_KOKO.PERLU).length };
+    setProp_('KOKO_STATUS', JSON.stringify(o));
+    setProp_('KOKO_MENUNGGU', o.menunggu ? '1' : '0');
+    if (!o.belum && !bakiBatal) setProp_('PAJSK_SEMAK', '0');
+    const mesej = [];
+    if (hantar && !o.belum) mesej.push('📚 <b>Rekod kokurikulum</b>: ' + o.masuk + '/' + o.jumlah + ' pencapaian Hari Sukan sudah di sistem Kokurikulum (' + o.menunggu + ' menunggu kelulusan coordinator kokurikulum).');
+    if (tg.ditolak.length) mesej.push('❌ <b>Ditolak coordinator kokurikulum</b>\n' + ringkasKoko_(tg.ditolak) + '\nLihat sebab di web admin › Sijil, betulkan, kemudian tekan Hantar semula.');
+    if (tg.gagal.length) mesej.push('⚠️ <b>Tidak diterima sistem Kokurikulum</b>\n' + ringkasKoko_(tg.gagal) + '\nLihat sebab di web admin › Sijil.');
+    if (tg.perlu.length) mesej.push('⚠️ <b>Sijil dibatalkan tetapi sudah diluluskan di sistem Kokurikulum</b>\n' + ringkasKoko_(tg.perlu) + '\nMinta coordinator kokurikulum menolak rekod itu (rujukan dalam tab ' + TAB_KOKO + ').');
+    if (mesej.length) tgHantar_(mesej.join('\n\n'));
+    if (hantar || tg.ditolak.length || tg.gagal.length || tg.perlu.length)
+      log_('SISTEM', 'Rekod kokurikulum (Koko)', hantar + ' dihantar, ' + tg.ditolak.length + ' ditolak, ' + tg.gagal.length + ' gagal, ' + tg.perlu.length + ' perlu dibatalkan coordinator');
+  } catch (e) {
+    cache.put('koko_ralat', '1', 600);
+    const lama = statusPajsk_() || {};
+    setProp_('KOKO_STATUS', JSON.stringify(Object.assign({ koko: true, jumlah: hidup.length, masuk: 0 }, lama, { ralat: String(e.message).slice(0, 200) })));
+    throw e;
+  } finally {
+    if (rows) {
+      tulisKoko_(rows);
+      const boleh = { MENUNGGU: 1, LULUS: 1, LAMA: 1 };
+      tandaMasuk_(semua, s => { const r = ikut[kunciKoko_(s)]; return !!r && r.s === s && boleh[r.status] === 1; }, kini);
+    }
+  }
+}
+/** Admin › Sijil: hantar semula satu sijil (t = token) atau semua (t = "semua") yang GAGAL / DITOLAK. DITOLAK → rujukan baharu (-v2, -v3…). */
+function sijilKoko_(b) {
+  if (!kokoAktif_()) throw ralat_('Sistem Kokurikulum belum disambung. Salin SUKAN_RAHSIA ke Script Properties dahulu.');
+  const semua = b.t === 'semua', k = String(b.t || '').slice(0, 8);
+  if (!semua && !/^[a-f0-9]{8}$/.test(k)) throw ralat_('Sijil tidak sah.');
+  const lock = kunciKeputusan_();
+  if (!lock.tryLock(20000)) throw ralat_('Sistem sibuk. Cuba lagi.');
+  let kena = [];
+  try {
+    const rows = bacaKoko_();
+    kena = rows.filter(r => (semua || r.kunci === k) && (r.status === ST_KOKO.GAGAL || r.status === ST_KOKO.DITOLAK));
+    if (!kena.length) throw ralat_(semua ? 'Tiada sijil yang gagal atau ditolak.' : 'Sijil ini tidak boleh dihantar semula sekarang. Muat semula halaman.');
+    kena.forEach(r => {
+      if (r.status === ST_KOKO.DITOLAK) {   // rekod DITOLAK kekal di Koko: hantar dengan rujukan baharu
+        const m = r.rujukan.match(/^(.*)-v(\d+)$/);
+        r.rujukan = m ? m[1] + '-v' + (Number(m[2]) + 1) : r.rujukan + '-v2';
+      }
+      r.status = ST_KOKO.SEMULA; r.sebab = '';
+    });
+    tulisKoko_(rows);
+    setProp_('PAJSK_SEMAK', '1');
+    CacheService.getScriptCache().remove('koko_ralat');
+  } finally { lock.releaseLock(); }
+  log_('ADMIN (web)', 'Hantar semula ke sistem Kokurikulum', kena.map(r => r.kod).join(', ').slice(0, 1000));
+  const o = sijilAdmin_(); o.mesej = kena.length + ' sijil akan dihantar semula ke sistem Kokurikulum dalam 1 minit.';
+  return o;
+}
 
 function sijilAdmin_() {
   const tetap = sijilTetap_(), tu = tarikhUtama_(), peta = petaAcara_(senaraiAcara_());
-  const semua = bacaSijil_(), ada = {};
+  const semua = bacaSijil_(), ada = {}, koko = kokoAktif_(), rk = {}, perlu = [];
+  if (koko) bacaKoko_().forEach(r => { rk[r.kunci] = r; if (r.status === ST_KOKO.PERLU) perlu.push({ kod: r.kod, rujukan: r.rujukan, nama: r.nama, acara: r.acara }); });
   const senarai = semua.filter(s => s.status !== ST_SIJIL.BATAL).map(s => {
     ada[s.no + '|' + s.kedudukan + '|' + s.rumah] = 1;
-    return Object.assign(sijilKeluar_(s, tetap, tu), { status: s.status, sebab: s.sebab, drive: !!s.fail, masuk: !!s.masuk });
+    const o = Object.assign(sijilKeluar_(s, tetap, tu), { status: s.status, sebab: s.sebab, drive: !!s.fail, masuk: !!s.masuk });
+    if (koko && s.status === ST_SIJIL.SIAP) { const r = rk[kunciKoko_(s)]; o.koko = r ? { status: r.status, sebab: r.sebab, rujukan: r.rujukan } : { status: ST_KOKO.BELUM, sebab: '' }; }
+    return o;
   });
   // Tempat RASMI yang tiada penerima (nama kosong / tiada ahli pasukan yang Sah)
   const kurang = bacaKeputusan_().filter(k => k.status === 'RASMI' && !k.dikunci && peta[k.no] && peta[k.no].jenis !== 'perbarisan' &&
     k.kedudukan <= 4 && !ada[k.no + '|' + k.kedudukan + '|' + k.rumah]).map(k => ({ no: k.no, kedudukan: k.kedudukan, rumah: k.rumah }));
   const pl = {}, emel = emelPelulus_();
   Object.keys(PELULUS).forEach(p => { const o = bacaPelulus_(p); pl[p] = { nama: tetap[p], ttd: o.ttd || '', aktif: !!o.hash, kod: !!o.kod && Date.now() < o.tamat, emel: emel[p] || '' }; });
-  return { ok: true, sijil: senarai, batal: semua.length - senarai.length, kurang: kurang, tetap: tetap, pelulus: pl, cap: petaCap_(semua.filter(s => s.status !== ST_SIJIL.BATAL), tetap), folder: pautanFolderSijil_(), pajsk: statusPajsk_() };
+  return { ok: true, sijil: senarai, batal: semua.length - senarai.length, kurang: kurang, tetap: tetap, pelulus: pl, cap: petaCap_(semua.filter(s => s.status !== ST_SIJIL.BATAL), tetap), folder: pautanFolderSijil_(), pajsk: statusPajsk_(), kokoPerlu: perlu };
 }
 function sijilTetapkan_(b) {
   semakGod_(b.godMaster);

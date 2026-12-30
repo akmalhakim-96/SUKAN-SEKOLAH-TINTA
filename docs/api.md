@@ -25,6 +25,8 @@ Semua jawapan JSON. Ralat: `{ "ralat": "mesej untuk pengguna" }`.
 | `VAPID_PRIVATE`, `VAPID_PUBLIC` | Kunci amaran ibu bapa, dijana automatik oleh `pasang()` (`sediaAmaran`). Jangan salin ke repo |
 | `GALERI_FOLDER` | Diisi oleh `pasangGaleri()`: ID folder Drive "Galeri Sukan 2027" (dikongsi *Anyone with the link · Viewer*) |
 | `VAPID_SUBJEK` | Pilihan: alamat `https://…` atau `mailto:…` untuk pelayan push (lalai: URL Web App) |
+| `SUKAN_RAHSIA` | Pilihan: kunci sistem Kokurikulum (dijana `pasangSukan()` dalam Apps Script Koko, disalin oleh Sir). Ada = sijil dihantar ke Koko (`hantarKoko_`) |
+| `KOKO_URL` | Pilihan: URL Web App Koko jika bukan yang dalam kod (`URL_KOKO`) |
 
 Kunci lain (`TG_OFFSET`, `TG_MSG_<no>`, `LENGKAP_<no>`, `ADA_SEMENTARA`, `SEMAK_MULA`, `TERAKHIR_SEMAK`) diurus oleh skrip.
 
@@ -195,4 +197,6 @@ Status: `MENUNGGU PENYELARAS` → `MENUNGGU PRINCIPAL` → `DIRILIS`; `DITOLAK`;
 - `POST sijilFail {sesi | kod, t, pdf}` (pdf = base64): simpan sijil DIRILIS ke Drive ikut kelas. `lulusData.simpan` / `sijilAdmin.sijil[].drive === false` = belum disimpan.
 - Olahragawan (sulit): `kod` admin: `tokohAdmin`, `tokohPilih {kata, pilih:{L,P}, ttd}`, `tokohNotis {kumpulan, ulang}`, `tokohBatal {kumpulan, godMaster}`; sesi Penyelaras Sukan: `tokohPutus {sesi, tindakan, pilih:{kumpulan: pilihPada}, ttd | sebab}`.
 - `POST` dengan `kod` admin: `sijilAdmin`, `sijilJana {no}`; tambah `godMaster`: `sijilTetap {tarikh}`, `lulusKod {peranan}` → kod sekali guna (dipapar sekali).
+- `POST` dengan `kod` admin: `sijilKoko {t}` (`t` = token sijil, atau `semua`) → hantar semula sijil GAGAL / DITOLAK ke sistem Kokurikulum (DITOLAK dapat rujukan baharu `-v2`). `sijilAdmin.sijil[].koko = {status, sebab, rujukan}` bila SUKAN_RAHSIA ada; `sijilAdmin.kokoPerlu` = rekod yang perlu ditolak coordinator.
+- Ke sistem Koko (pelayan sahaja, `hantarKoko_`): `POST <URL Koko> {aksi:'sijilSukan', data:{rahsia, mod:'hantar'|'status'|'batal', …}}`. Status dalam tab HANTAR KOKURIKULUM: BELUM, HANTAR SEMULA, MENUNGGU, LULUS, DITOLAK, GAGAL, BATAL, PERLU BATAL, LAMA.
 - `POST` dengan `kod` admin: `lulusEmel {peranan, kodSekali, emel}` → emel kod yang masih sah kepada pelulus; alamat diingat dalam Script Properties `SIJIL_EMEL`.

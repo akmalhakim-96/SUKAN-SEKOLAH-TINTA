@@ -166,6 +166,12 @@ token Telegram. Semua dalam Apps Script Script Properties. Data contoh mesti nam
   dalam tab REKOD Sheet "PAJSK 2027 - DATABASE" (dicari ikut nama dalam Drive akaun Sir; ID disimpan PAJSK_DB). Sijil BATAL → rekod DITOLAK. rekodPajsk_ (Kod.gs), 25 rekod seminit.
   Tempat 1–3 = Juara 1–3; tempat 4 = "Tempat Keempat" (5 markah untuk acara INDIVIDU sahaja, berpasukan 0: garis panduan PAJSK KPM). Lajur MASUK KOKURIKULUM tab SIJIL → "✓ Sudah masuk kokurikulum" di admin › Sijil & `/lulus`. Acara ibu bapa/guru tidak direkod.
   PAJSK untuk Tahun 4, 5, 6 & menengah SAHAJA (keputusan Sir Akmal, 29 Dis 2026): LT–Tahun 3 dapat sijil biasa tanpa baris PAJSK dan tanpa rekod. Ikut KATEGORI murid di master list + kelas (layakPajsk_), bukan kategori acara. TETAPAN "REKOD KOKURIKULUM" = TIDAK untuk tutup.
+  Sistem Kokurikulum (permintaan Sir Akmal, 30 Dis 2026; branch claude/sijil-ke-koko, belum digabung): bila Script Property SUKAN_RAHSIA ada, sijil DIRILIS
+  (layakPajsk_) DIHANTAR ke Web App sistem Koko (aksi sijilSukan, pelayan ke pelayan) sebagai rekod MENUNGGU, dan coordinator kokurikulum meluluskannya di sana.
+  rekodPajsk_ berhenti merekod terus (hanya batalkan rekod lama). hantarKoko_ (Kod.gs, setiap minit): tab HANTAR KOKURIKULUM (Sheet Admin) satu baris setiap sijil
+  dengan RUJUKAN (kod-6 aksara token; -v2 selepas ditolak), STATUS, SEBAB. PDF dari Drive dihantar bersama (tunggu 60 minit). Sijil BATAL → rekod MENUNGGU dibatalkan;
+  rekod LULUS → PERLU BATAL (coordinator tolak sendiri). Status MENUNGGU disemak setiap 15 minit. Admin › Sijil: status setiap sijil + Hantar semula (sijilKoko).
+  JANGAN tulis SUKAN_RAHSIA dalam repo, LOG atau Telegram. Ujian: stub sahaja, jangan hantar ke Koko sebenar.
   Jika lajur tab REKOD diubah di repo itu, semak WAJIB_PAJSK.
 
 - Olahragawan & Olahragawati (permintaan Sir Akmal, 29 Dis 2026): web admin › Olahragawan (tokoh.js; seksyen 12 Kod.gs). 3 teratas lelaki & perempuan ikut pingat (RASMI sahaja,
