@@ -2767,3 +2767,57 @@ button.hero-detik:focus-visible { outline: 3px solid #fff; outline-offset: 3px; 
 .hitung[open] .hitung-isi { animation: hitungMasuk .35s cubic-bezier(.2,.8,.2,1); }
 @keyframes hitungMasuk { from { transform: scale(.9); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .hitung[open] .hitung-isi { animation: none; } }
+
+/* =========================================================
+   Olahragawan & Olahragawati: admin › Olahragawan dan kad di /lulus
+   ========================================================= */
+.tk-butang { display: flex; align-items: center; gap: 14px; width: 100%; margin: 0 0 14px; padding: 14px 18px; border: 0; border-radius: 18px; background: #F2BC2B; color: #2A1A00; text-align: start; font: inherit; cursor: pointer; }
+.tk-butang:hover, .tk-butang:focus-visible { background: #FFCE4A; }
+.tk-butang > span:first-child { font-size: 30px; line-height: 1; }
+.tk-butang strong { display: block; font-family: var(--font-head); font-size: 18px; }
+.tk-butang small { display: block; font-size: 13.5px; font-weight: 500; }
+.tk-maju { height: 8px; margin: 12px 0 8px; border-radius: 8px; background: var(--line); overflow: hidden; }
+.tk-maju i { display: block; height: 100%; border-radius: 8px; background: var(--brand); transition: width .5s ease; }
+.tk-grid { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 14px; align-items: start; }
+.tk-grid .card { margin: 0; }
+.tk-grid + .card, .tk-grid + .lulus-bar { margin-top: 14px; }
+.tk-calon, .tk-acara, .tk-ringkas { list-style: none; margin: 0; padding: 0; }
+.tk-calon { display: grid; gap: 10px; margin: 12px 0; }
+.tk-calon > li { padding: 12px; border: 2px solid var(--line); border-radius: 14px; }
+.tk-calon > li.dipilih { border-color: var(--brand); background: var(--brand-soft); }
+.tk-calon label { display: grid; grid-template-columns: 28px minmax(0, 1fr) 24px; align-items: center; gap: 4px 10px; min-height: 44px; cursor: pointer; }
+.tk-calon label > .tk-pingat, .tk-calon label > .tk-jenis { grid-column: 2; grid-row: 2; }
+.tk-jenis { display: grid; grid-template-columns: auto auto; justify-content: start; align-items: center; gap: 4px 12px; }
+.tk-jenis small { color: var(--muted); font-size: 13px; font-weight: 600; }
+.tk-calon input { grid-column: 3; grid-row: 1; width: 24px; height: 24px; margin: 0; accent-color: var(--brand); }
+.tk-siapa strong { display: block; color: var(--ink); font-size: 16px; line-height: 1.25; overflow-wrap: anywhere; }
+.tk-siapa small { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin-top: 2px; font-size: 13px; color: var(--muted); }
+.tk-siapa img { width: 18px; height: 18px; }
+.tk-pingat { display: flex; gap: 14px; }
+.tk-pingat b { display: inline-flex; align-items: center; gap: 4px; font-family: var(--font-head); font-size: 18px; font-variant-numeric: tabular-nums; }
+.tk-pingat i { font-style: normal; font-size: 17px; }
+.tk-pingat .kosong { opacity: .4; }
+.tk-acara { margin-top: 8px; }
+.tk-acara li { display: flex; align-items: center; gap: 10px; padding: 7px 0; border-top: 1px solid var(--line); }
+.tk-acara .lulus-no { width: 24px; height: 24px; font-size: 12.5px; }
+.tk-acara strong { display: block; font-size: 14px; line-height: 1.25; }
+.tk-acara small { display: block; font-size: 12.5px; color: var(--muted); }
+.tk-status { margin-top: 10px; }
+.tk-pilihan { margin: 10px 0; padding: 14px; border-radius: 14px; background: var(--brand-soft); }
+.tk-gelar { margin: 0 0 4px; font-weight: 700; font-size: 14px; color: var(--brand-ink); }
+.tk-kepala { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 14px; }
+.tk-dua { display: flex; flex-wrap: wrap; gap: 10px; }
+.tk-ttd { flex: 1 1 130px; max-width: 240px; margin-top: 10px; text-align: center; }
+.tk-ttd svg { display: block; width: 100%; height: 56px; }
+.tk-ttd path { fill: none; stroke: #12235A; stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
+.tk-ttd strong { display: block; padding-top: 4px; border-top: 1px solid currentColor; font-size: 12.5px; overflow-wrap: anywhere; }
+.tk-ttd span { display: block; font-size: 12px; color: var(--muted); }
+.tk-dialog { width: min(560px, calc(100vw - 24px)); }
+.tk-ringkas { margin: 0 0 12px; }
+.tk-ringkas li { padding: 10px 0; border-top: 1px solid var(--line); }
+.tk-ringkas small { display: block; color: var(--muted); font-size: 13px; }
+.tk-ringkas strong { font-size: 17px; }
+.tk-dialog .actions, .tk-lulus .actions { margin-top: 14px; }
+#admin-app:has(> .tk-grid) { columns: auto; }
+#admin-app > .tk-grid { display: grid; }
+#admin-app:has(> .tk-grid) > * { animation: none; }   /* dikemas kini sendiri setiap 20 saat: jangan berkelip */

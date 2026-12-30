@@ -92,7 +92,7 @@
   function viewSenarai() {
     var k = D.kira, lain = koku() ? 'Menunggu Penyelaras Sukan: ' + k.penyelaras + ' · Menunggu Principal: ' + k.principal
       : (k.koku ? 'Menunggu Ketua Hakim: ' + k.koku + ' · ' : '') + (peranan === 'PRINCIPAL' ? 'Menunggu Penyelaras Sukan: ' + k.penyelaras : 'Menunggu Principal: ' + k.principal);
-    var html = viewKeputusan() + '<p id="lulus-drive" class="flash flash-ok" role="status"' + (teksDrive ? '' : ' hidden') + '>' + esc(teksDrive) + '</p><div class="card"><h2>' + (D.menunggu.length ? D.menunggu.length + (koku() ? ' sijil menunggu tandatangan anda' : ' sijil menunggu kelulusan anda') : 'Tiada sijil menunggu') + '</h2>' +
+    var html = viewTokoh() + viewKeputusan() + '<p id="lulus-drive" class="flash flash-ok" role="status"' + (teksDrive ? '' : ' hidden') + '>' + esc(teksDrive) + '</p><div class="card"><h2>' + (D.menunggu.length ? D.menunggu.length + (koku() ? ' sijil menunggu tandatangan anda' : ' sijil menunggu kelulusan anda') : 'Tiada sijil menunggu') + '</h2>' +
       '<p class="note">' + lain + ' · Dirilis: ' + k.dirilis + (k.ditolak ? ' · Ditolak: ' + k.ditolak : '') + '</p>' +
       '<div class="actions">' + (D.menunggu.length ? '<button type="button" class="btn btn-ghost btn-sm" data-semua>' + (dipilih().length === D.menunggu.length ? 'Buang semua pilihan' : 'Pilih semua') + '</button>' : '') +
       '<button type="button" class="btn btn-ghost btn-sm" data-segar>Muat semula</button><button type="button" class="btn btn-ghost btn-sm" data-ttd-ubah>Tukar nama atau tandatangan</button></div></div>';
@@ -122,6 +122,34 @@
           (k.auto ? '<p class="note">Lulus sendiri pada ' + esc(k.auto) + ' jika tiada tindakan.</p>' : '') +
           '<div class="actions"><button type="button" class="btn btn-dark" data-kep="' + i + '" data-putus="LULUS"' + (sibuk ? ' disabled' : '') + '>Lulus</button><button type="button" class="btn btn-tolak" data-kep="' + i + '" data-putus="GAGAL"' + (sibuk ? ' disabled' : '') + '>Gagal</button></div></section>';
       }).join('');
+  }
+  // Penyelaras Sukan: Olahragawan & Olahragawati yang dipilih oleh Ketua Hakim
+  function viewTokoh() {
+    var l = D.tokoh || [];
+    if (!l.length) return '';
+    return '<section class="card tk-lulus"><h2>Olahragawan & Olahragawati</h2><p class="note">Dipilih oleh Ketua Hakim. Sulit: jangan maklumkan kepada sesiapa sebelum majlis.</p>' +
+      l.map(function (x) { return window.Tokoh.kad(x, false); }).join('') +
+      '<p class="note">Selepas lulus, setiap pemenang menambah ' + esc(l[0].mata) + ' mata kepada rumahnya.</p>' +
+      '<div class="actions"><button type="button" class="btn btn-dark" data-tokoh-lulus>Lulus & tandatangan</button><button type="button" class="btn btn-tolak" data-tokoh-tolak>Tolak</button></div></section>';
+  }
+  function popupTokoh(lulus) {
+    var d = $('#lulus-dialog');
+    garis = [];
+    d.innerHTML = '<h2 class="mb-s">' + (lulus ? 'Luluskan pilihan ini?' : 'Tolak pilihan ini?') + '</h2><ul class="tk-ringkas">' + D.tokoh.map(function (x) {
+      return '<li><small>' + esc(x.tajuk) + '</small><strong data-asal>' + esc(J.namaOrang(x.nama)) + '</strong></li>'; }).join('') + '</ul>' +
+      (lulus ? '<p class="lbl">Tandatangan dalam kotak ini</p><canvas id="ttd" class="ttd-kotak" width="800" height="260" aria-label="Kotak tandatangan"></canvas><p class="note"><b data-asal>' + esc(D.nama) + '</b></p>'
+        : '<label for="tk-sebab" class="lbl">Sebab ditolak</label><input id="tk-sebab" class="fld" maxlength="200">') + '<p id="ttd-ralat" class="sj-sebab" role="alert"></p>' +
+      '<div class="actions">' + (lulus ? '<button type="button" class="btn btn-dark" data-tokoh-hantar="LULUS">Sahkan & luluskan</button><button type="button" class="btn btn-ghost" data-ttd-padam>Padam</button>'
+        : '<button type="button" class="btn btn-tolak" data-tokoh-hantar="TOLAK">Tolak</button>') + '<button type="button" class="btn btn-ghost" data-tutup>Batal</button></div>';
+    d.showModal(); if (lulus) sediaTtd();
+  }
+  function hantarTokoh(b) {
+    var t = b.getAttribute('data-tokoh-hantar'), l = t === 'LULUS' ? ringkasTtd() : '', sebab = t === 'TOLAK' ? $('#tk-sebab').value.trim() : '', pilih = {};
+    if (t === 'LULUS' && !l) { $('#ttd-ralat').textContent = 'Kotak tandatangan masih kosong.'; return; }
+    if (t === 'TOLAK' && !sebab) { $('#ttd-ralat').textContent = 'Tulis sebab ditolak.'; return; }
+    D.tokoh.forEach(function (x) { pilih[x.id] = x.pilihPada; });
+    b.disabled = true; b.textContent = 'Menyimpan…';
+    API.tokohPutus(sesi, t, pilih, sebab, l).then(function (r) { mesej = ['ok', r.mesej]; return muat(); }).then(function () { window.scrollTo(0, 0); }).catch(ralat).then(function () { $('#lulus-dialog').close(); });
   }
   function rumahKep(r) { var h = S.rumah(r); return '<span class="kep-rumah"><img src="' + h.logo + '" alt="">' + esc(h.permata) + '</span>'; }
   function viewSiap() {
@@ -217,6 +245,8 @@
     else if (ada('lihat')) lihat(b.getAttribute('data-lihat'));
     else if (ada('tutup')) $('#lulus-dialog').close();
     else if (ada('kep')) putusKeputusan(b);
+    else if (ada('tokoh-lulus') || ada('tokoh-tolak')) popupTokoh(ada('tokoh-lulus'));
+    else if (ada('tokoh-hantar')) hantarTokoh(b);
     else if (ada('ttd-lulus')) {
       var l = ringkasTtd(); if (!l) { $('#ttd-ralat').textContent = 'Kotak tandatangan masih kosong.'; return; }
       $('#lulus-dialog').close(); putus('LULUS', '', l);

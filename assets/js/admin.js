@@ -17,7 +17,7 @@
 
   var TABS = [
     ['ringkasan', 'Ringkasan'], ['keputusan', 'Keputusan'], ['penyertaan', 'Penyertaan'],
-    ['bracket', 'Bracket & liga'], ['pengadil', 'Pengadil'], ['undian', 'Undian'], ['perbarisan', 'Perbarisan'], ['galeri', 'Galeri'], ['sijil', 'Sijil'], ['tirai', 'Coming soon'], ['tetapan', 'Tetapan']
+    ['bracket', 'Bracket & liga'], ['pengadil', 'Pengadil'], ['undian', 'Undian'], ['perbarisan', 'Perbarisan'], ['galeri', 'Galeri'], ['sijil', 'Sijil'], ['tokoh', 'Olahragawan'], ['tirai', 'Coming soon'], ['tetapan', 'Tetapan']
   ];
   // Undian bracket mesyuarat: Penyelaras Sukan sahaja (password undian, disimpan dalam sesi tab ini)
   var UD = null, udKod = '', udSibuk = false, udUbah = false, udMemuat = false, udDraf = { no: null, r: [] };
@@ -97,6 +97,7 @@
     else if (tab === 'perbarisan') html += viewPerbarisan();
     else if (tab === 'galeri') html += viewGaleri();
     else if (tab === 'sijil') html += viewSijil();
+    else if (tab === 'tokoh') html += window.Tokoh.view();
     else if (tab === 'bracket') html += viewBracket();
     else if (tab === 'pengadil') html += viewPengadil();
     else if (tab === 'undian') html += viewUndian();
@@ -813,6 +814,7 @@
 
     var html = '<div class="card adm-tv"><div><h2>Paparan TV / projektor</h2><p class="note">Papan markah besar untuk skrin di padang. Dikemas kini sendiri, mata naik turun beranimasi.</p></div>' +
       '<button type="button" class="btn btn-dark" data-buka-tv><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 21h8M12 17v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Buka paparan TV</button></div>';
+    html += '<button type="button" class="tk-butang" data-tab="tokoh"><span aria-hidden="true">🏆</span><span><strong>Olahragawan & Olahragawati</strong><small>3 teratas lelaki dan perempuan, dikemas kini sendiri</small></span></button>';
     html += '<div class="card"><div class="card-head"><h2>Papan Markah</h2><span class="updated">' + esc(S.jamKemaskini(DATA.dikemaskini)) + '</span></div>' +
       '<div class="sb-kepala" aria-hidden="true"><span>Rumah</span><span class="sb-pg"><i title="Emas">🥇</i><i title="Perak">🥈</i><i title="Gangsa">🥉</i></span><span>Mata</span></div><ol class="scoreboard sb-pingat">' + S.papanMarkahHTML(DATA.rumah, DATA.acara) + '</ol>' +
       '<p class="note sb-notis">ℹ Kedudukan rumah sukan ditentukan oleh jumlah mata terkumpul, bukan bilangan pingat.</p>' +
@@ -1307,12 +1309,12 @@
       try { sessionStorage.removeItem(KUNCI_SESI); } catch (x) { /* abaikan */ }
       renderLogin(); return;
     }
-    if (t.hasAttribute('data-tab')) { tab = t.getAttribute('data-tab'); edit = null; KOD_LIHAT = null; if (tab === 'sijil' && !sjSibuk) SJ = null; sjKod = null; render(); window.scrollTo(0, 0);
+    if (t.hasAttribute('data-tab')) { tab = t.getAttribute('data-tab'); edit = null; KOD_LIHAT = null; if (tab === 'tokoh') window.Tokoh.segar(); if (tab === 'sijil' && !sjSibuk) SJ = null; sjKod = null; render(); window.scrollTo(0, 0);
       if (tab === 'bracket') muat().then(function () { if (tab === 'bracket' && !brDraf && !Object.keys(brTimer).length) render(); }).catch(function () { /* kekal data tadi */ });   // skor pengadil terkini
       return; }
     if (brKlik(t) || pgaKlik(t)) return;
     if (udKlik(t)) return;
-    if (sjKlik(t)) return;
+    if (sjKlik(t) || window.Tokoh.klik(t)) return;
     if (t.hasAttribute('data-buang')) { buangGambar(t); return; }
     if (t.hasAttribute('data-gl-segar')) { GALERI_ADM = null; render(); return; }
     if (t.hasAttribute('data-gl-lagi')) { galeriHad += 60; render(); return; }
@@ -1488,6 +1490,8 @@
   });
 
   // ---------- Mula ----------
+  window.Tokoh.pasang({ kod: function () { return kod; }, aktif: function () { return !!kod && tab === 'tokoh'; }, render: function (jenis, teks) { if (teks) setFlash(jenis, teks); render(); },
+    markah: function () { return muat(); } });
   if (API.demo) $('#demo-bar').hidden = false;
   if (/^#galeri/.test(location.hash)) tab = 'galeri';
   var simpanan = null;
