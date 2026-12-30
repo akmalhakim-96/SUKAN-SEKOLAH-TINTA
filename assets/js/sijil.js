@@ -229,7 +229,7 @@
     tulis(c, 'Scan to verify', 1015, 737, '400 12px ' + ARC, KELABU);
     tulis(c, s.kod, 1015, 753, '400 12px ' + ARC, KELABU);
     c.textAlign = 'left';
-    if (!s.bukanMurid && !s.tiadaPajsk) tulis(c, '* This achievement can be claimed for PAJSK.', 492, 777, 'italic 400 12px ' + ARC, KELABU);   // PAJSK: Tahun 4 ke atas sahaja
+    if (!s.bukanMurid && !s.tiadaPajsk) tulis(c, '* This achievement can be claimed for PAJSK.', 492, 777, 'italic 400 12px ' + ARC, KELABU);   // PAJSK: Tahun 4 hingga Tingkatan 4 sahaja
     return canvas;
   }
 

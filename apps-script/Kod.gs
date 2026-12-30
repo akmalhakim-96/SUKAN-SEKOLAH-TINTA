@@ -4238,7 +4238,7 @@ function noTanpaMata_() {
 }
 let PETA_PAJSK_ = null;
 /**
- * PAJSK hanya untuk Tahun 4, 5, 6 dan menengah (keputusan Sir Akmal, 29 Dis 2026). LT–Tahun 3 & acara ibu bapa/guru: sijil sahaja, tiada rekod.
+ * PAJSK hanya untuk Tahun 4 hingga Tingkatan 4 (keputusan Sir Akmal, 29 & 30 Dis 2026). LT–Tahun 3 & acara ibu bapa/guru: sijil sahaja, tiada rekod.
  * Ikut KATEGORI murid dalam master list (bukan kategori acara), kerana "3 …" wujud di Tahun 3 dan di menengah: C, D = ya; B = kelas "4 …" sahaja.
  */
 function layakPajsk_(s) {
@@ -4249,7 +4249,9 @@ function layakPajsk_(s) {
   }
   const m = PETA_PAJSK_.murid[bersih_(s.nama) + '|' + s.rumah], kelas = bersih_(m ? m.kelas : s.kelas);
   const kat = m ? m.kategori : PETA_PAJSK_.kelas[kelas] || kategoriDari_(s.kategori);
-  return kat === 'C' || kat === 'D' || (kat === 'B' && /^(Y|TAHUN|DARJAH)?\s*4\b/.test(kelas));
+  // Sistem Kokurikulum: Tahun 4 hingga Tingkatan 4 sahaja (Sir Akmal, 30 Dis 2026). Menengah (D) "5 …" = Tingkatan 5.
+  if (/^(FORM|F|TINGKATAN|TING)\s*\.?\s*[5-6]\b/.test(kelas) || (kat === 'D' && /^[5-6]\b/.test(kelas))) return false;
+  return kat === 'C' || kat === 'D' || (kat === 'B' && /^(Y|YEAR|TAHUN|DARJAH)?\s*4\b/.test(kelas));
 }
 /** Untuk paparan: master list tidak dapat dibaca → jangan halang sijil daripada dibuka. */
 function tiadaPajsk_(s) { try { return !layakPajsk_(s); } catch (e) { return true; } }
@@ -4686,7 +4688,7 @@ function rekodPajsk_(hanyaBatal) {
       if (!m) return;
       ada[m[1]] = { baris: i + 2, dokumen: r[c('DOKUMEN')] };
       if (hidup[m[1]] || r[c('STATUS')] === 'DITOLAK') return;
-      sh.getRange(i + 2, c('SEBAB') + 1).setValue('Sijil dibatalkan dalam sistem Hari Sukan, atau murid bukan Tahun 4 ke atas.');
+      sh.getRange(i + 2, c('SEBAB') + 1).setValue('Sijil dibatalkan dalam sistem Hari Sukan, atau murid bukan Tahun 4 hingga Tingkatan 4.');
       sh.getRange(i + 2, c('STATUS') + 1).setValue('DITOLAK');
       batal++;
     });
@@ -4742,7 +4744,7 @@ function statusPajskLama_() { try { return JSON.parse(prop_('PAJSK_STATUS') || '
 /**
  * Permintaan Sir Akmal (30 Dis 2026): sijil DIRILIS "terus masuk" ke sistem Kokurikulum, dan coordinator kokurikulum meluluskannya di sana.
  * Aktif bila Script Property SUKAN_RAHSIA ada (Sir jana dengan pasangSukan() dalam Apps Script Koko dan salin sendiri; JANGAN dalam repo, LOG, Telegram).
- * Setiap sijil DIRILIS murid Tahun 4 ke atas (layakPajsk_) dihantar pelayan ke pelayan (UrlFetchApp, aksi sijilSukan) → rekod MENUNGGU di Koko.
+ * Setiap sijil DIRILIS murid Tahun 4 hingga Tingkatan 4 (layakPajsk_; murid lain tiada baris, bukan gagal) dihantar pelayan ke pelayan (UrlFetchApp, aksi sijilSukan) → rekod MENUNGGU di Koko.
  * Rekod terus ke tab REKOD (rekodPajsk_) berhenti; rekod lama yang sudah masuk terus (LAMA) tidak dihantar lagi, dan dibatalkan seperti dahulu bila sijil BATAL.
  * PDF sijil (Drive, lajur FAIL DRIVE) dihantar bersama; belum ada selepas KOKO_TUNGGU_PDF minit → dihantar tanpa PDF.
  * Tab HANTAR KOKURIKULUM (Sheet Admin, satu baris setiap sijil). STATUS: BELUM, HANTAR SEMULA, MENUNGGU, LULUS, DITOLAK, GAGAL (tidak disimpan di Koko; baca SEBAB),
@@ -4858,7 +4860,7 @@ function hantarKoko_() {
       r.s = s; ada[k] = 1;
     });
 
-    // 1. Sijil yang dibatalkan (atau bukan lagi Tahun 4 ke atas)
+    // 1. Sijil yang dibatalkan (atau murid bukan lagi Tahun 4 hingga Tingkatan 4)
     const batal = [];
     rows.forEach(r => {
       if (ada[r.kunci] || r.status === ST_KOKO.BATAL || r.status === ST_KOKO.PERLU) return;

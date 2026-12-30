@@ -352,7 +352,7 @@ akaun Sir sendiri) → baru deploy versi baharu. Jika deploy dahulu tanpa Allow,
 
 ## Sambung ke sistem Kokurikulum (kelulusan coordinator kokurikulum)
 
-Sijil tempat 1–4 yang sudah **DIRILIS** (murid Tahun 4, 5, 6 dan menengah) dihantar sendiri ke sistem Kokurikulum
+Sijil tempat 1–4 yang sudah **DIRILIS** (murid Tahun 4 hingga Tingkatan 4; murid lain tidak dihantar, dan itu bukan kegagalan) dihantar sendiri ke sistem Kokurikulum
 sekolah. Di sana rekodnya **MENUNGGU** sehingga coordinator kokurikulum meluluskan atau menolaknya.
 
 1. Dalam Apps Script **sistem Koko**: deploy versi yang ada `sijilSukan`, kemudian jalankan `pasangSukan()` sekali.

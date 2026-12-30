@@ -1113,7 +1113,7 @@
   /** Status rekod kokurikulum satu sijil dirilis. */
   function sjRekodHTML(s) {
     if (s.status !== 'DIRILIS' || s.bukanMurid || s.masuk === undefined) return '';
-    if (s.tiadaPajsk) return '<small>Tiada rekod kokurikulum (Tahun 4 ke atas sahaja)</small>';
+    if (s.tiadaPajsk) return '<small>Tiada rekod kokurikulum (Tahun 4 hingga Tingkatan 4 sahaja)</small>';
     if (!s.koko) return '<small class="' + (s.masuk ? 'sj-masuk' : '') + '">' + (s.masuk ? '✓ Sudah masuk kokurikulum' : '⏳ Belum masuk kokurikulum') + '</small>';
     var k = s.koko, ok = k.status === 'LULUS' || k.status === 'LAMA', buruk = k.status === 'DITOLAK' || k.status === 'GAGAL';
     return '<small class="' + (ok ? 'sj-masuk' : buruk ? 'sj-sebab' : '') + '">' + (SJ_KOKO[k.status] || esc(k.status)) + '</small>' +
