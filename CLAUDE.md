@@ -87,6 +87,8 @@ token Telegram. Semua dalam Apps Script Script Properties. Data contoh mesti nam
 - Bracket kalah mati pra-acara (ganti Challonge, permintaan Sir Akmal): web admin › Bracket. Format tetap 4 rumah:
   separuh akhir 1 & 2 → penentuan tempat ketiga + akhir. Skor LIVE di web ibu bapa/guru/TV. Akhir & T3 tamat →
   keputusan 1–4 terus SEMENTARA → Telegram Sir. Ubah selepas keputusan / padam → God Master.
+  Di bawah pilihan acara (permintaan Sir Akmal, 31 Dis 2026): "Semua perlawanan ikut tarikh" = semua acara liga & kalah mati, siapa lawan siapa, masa, gelanggang, skor
+  (brSemuaHTML, admin.js; masa & gelanggang dari API pengadilAdmin). Tekan nama acara = buka acara itu. Senarai pilihan (dropdown) kekal.
 - Guru rumah sukan dipapar kepada umum (permintaan Sir Akmal): dibaca live dari master list tab "RUMAH SUKAN 2027".
 - Jawatankuasa Hari Sukan di SEMUA web (ibu bapa › Info, guru, admin › Ringkasan): blok "COMMITTEE 2027"
   (NO | NAMA | JAWATAN) tab yang sama, dibaca live (info.ajk). Jawatan "a/b" dipapar sebagai tag berasingan.

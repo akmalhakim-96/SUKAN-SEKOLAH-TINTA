@@ -430,6 +430,14 @@
     'Tiada pengadil yang memegang perlawanan ini.': 'No referee is holding this match.',
     'Court Bola Jaring': 'Netball Court',
     'Gelanggang Bola Tampar': 'Volleyball Court',
+    'Semua perlawanan ikut tarikh': 'All matches by date',
+    'Tekan nama acara untuk buka dan kemas kini skornya. Pasangan kalah mati keluar selepas undian disimpan.': 'Tap an event name to open it and update its scores. Knockout pairings appear once the draw is saved.',
+    'Masa dan gelanggang setiap perlawanan tidak dapat dimuatkan. Cuba buka tab ini semula.': 'Match times and courts could not be loaded. Try opening this tab again.',
+    'Menunggu undian': 'Waiting for the draw', 'Tarikh belum ditetapkan': 'Date not set',
+    'Tiada acara liga atau kalah mati.': 'No league or knockout events.',
+    'Jadual liga sedang dipasang.': 'The league schedule is being set up.',
+    'Kalah separuh akhir 1': 'Loser of semi-final 1', 'Kalah separuh akhir 2': 'Loser of semi-final 2',
+    'Menang separuh akhir 1': 'Winner of semi-final 1', 'Menang separuh akhir 2': 'Winner of semi-final 2',
     'Bahagian ini tidak tersedia dalam mod contoh.': 'This part is not available in sample mode.',
 
     // ---------- Olahragawan & Olahragawati ----------

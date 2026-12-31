@@ -173,7 +173,7 @@
       .catch(function (e) {
         var teks = e.message === 'Tindakan tidak dikenali.' ? 'Ruang pengadil sedang dipasang. Cuba lagi dalam 10 minit.' : e.message;
         if (o) setFlash('bad', teks); else pgaRalat = teks;
-      }).then(function () { pgaMuat = false; if (tab === 'pengadil' && (o || !pgaMenaip())) render(); });
+      }).then(function () { pgaMuat = false; if (tab === 'bracket') brSemuaSegar(); else if (tab === 'pengadil' && (o || !pgaMenaip())) render(); });
   }
   function pgaMenaip() { var a = document.activeElement; return !!a && a.id === 'pga-kod'; }   // jangan tutup papan kekunci telefon
   setInterval(function () { if (kod && tab === 'pengadil' && !document.hidden && !pgaSah && !pgaMenaip()) muatPengadil(); }, 10000);
@@ -482,8 +482,56 @@
         return px - py || S.ikutMasa(x, y);
       });
   }
+  function brPilih(no) {
+    brNo = no || null; brDraf = null; brGodPaksa = false;
+    Object.keys(brEdit).forEach(function (k) { if (!brTimer[k]) delete brEdit[k]; });
+    render();
+  }
   function brPerluGod(a) { return a.keputusan && a.keputusan.length && !a.dikunci; }
-  function viewBracket() {
+  function viewBracket() { return viewBracketAcara() + '<div class="card" id="br-semua">' + brSemuaHTML() + '</div>'; }
+  // ---- Semua acara liga & kalah mati ikut tarikh: siapa lawan siapa, masa, gelanggang dan skor ----
+  var brTutup = {};   // tarikh yang dilipat oleh admin (kekal bila skrin dikemas kini)
+  function brSemuaHTML() {
+    var semua = (DATA && DATA.acara) || [], undi = S.undiLalai(semua), slot = {}, hari = [], ikut = {};
+    ((PGA && PGA.perlawanan) || []).forEach(function (x) { slot[x.no + x.kod] = x; });   // masa & gelanggang dari tab JADUAL PERLAWANAN
+    semua.filter(function (a) { return a.jenis !== 'perbarisan' && (S.liga(a) || a.bracket || undi.indexOf(a.no) >= 0); }).sort(S.ikutMasa).forEach(function (a) {
+      var h = S.hariAcara(a) || '-';
+      if (!ikut[h]) { ikut[h] = []; hari.push(h); }
+      ikut[h].push(a);
+    });
+    return '<h2>Semua perlawanan ikut tarikh</h2><p class="muted">Tekan nama acara untuk buka dan kemas kini skornya. Pasangan kalah mati keluar selepas undian disimpan.</p>' +
+      (pgaRalat && !PGA ? '<p class="note">Masa dan gelanggang setiap perlawanan tidak dapat dimuatkan. Cuba buka tab ini semula.</p>' : '') +
+      (hari.length ? hari.map(function (h) {
+        return '<details class="jp-hari" data-jp-hari="' + esc(h) + '"' + (brTutup[h] ? '' : ' open') + '><summary><b>' + (S.tarikhPapar(h) || 'Tarikh belum ditetapkan') + '</b><span class="updated">' + ikut[h].length + ' acara</span></summary>' +
+          ikut[h].map(function (a) { return brAcaraHTML(a, slot); }).join('') + '</details>';
+      }).join('') : '<p class="empty">Tiada acara liga atau kalah mati.</p>');
+  }
+  function brAcaraHTML(a, slot) {
+    var x = a.liga || a.bracket, l = x ? x.perlawanan.map(function (m) { return { m: m, s: slot[a.no + m.kod] || {} }; }) : [];
+    var tempat = l.length && l.every(function (y) { return y.s.tempat && y.s.tempat === l[0].s.tempat; }) ? l[0].s.tempat : '';   // satu gelanggang: tulis sekali sahaja
+    if (l.every(function (y) { return S.minit(y.s.masa) < 9999; })) l.sort(function (p, q) { return S.minit(p.s.masa) - S.minit(q.s.masa); });
+    return '<section class="jp-acara"><button type="button" class="jp-nama" data-jp-buka="' + esc(a.no) + '"><span><b>' + esc(S.tajukAcara(a)) + ' · ' + esc(S.katPendek(a.kategori)) + '</b><small><span>Acara ' + esc(a.no) + '</span> · <span>' + (S.liga(a) ? 'Liga' : 'Kalah mati') + '</span>' +
+      (tempat || !l.length ? [l.length ? '' : S.masaPapar(a.masa), tempat || S.tempatAcara(a)].filter(Boolean).map(function (t) { return ' · <span>' + esc(t) + '</span>'; }).join('') : '') + '</small></span><i aria-hidden="true">›</i></button>' +
+      (l.length ? l.map(function (y) { return brBarisHTML(y.m, y.s, tempat); }).join('') : '<p class="jp-undi">' + (S.liga(a) ? 'Jadual liga sedang dipasang.' : 'Menunggu undian') + '</p>') + '</section>';
+  }
+  function brBarisHTML(m, s, tempat) {
+    var ada = m.status !== 'akan' && m.skorA !== '' && m.skorA != null, nanti = m.kod === 'T3' ? 'Kalah separuh akhir ' : 'Menang separuh akhir ';
+    var sisi = function (k, n) {
+      var r = m[k], kalah = m.status === 'tamat' && ada && Number(m[k === 'a' ? 'skorA' : 'skorB']) < Number(m[k === 'a' ? 'skorB' : 'skorA']);
+      return r ? '<span class="jp-r' + (kalah ? ' kalah' : '') + '"><img src="' + S.rumah(r).logo + '" alt=""><b>' + esc(S.rumah(r).permata) + '</b></span>' : '<span class="jp-r jp-nanti">' + nanti + n + '</span>';
+    };
+    var info = [NAMA_M[m.kod] || '', s.tempat && !tempat ? s.tempat : '', ada && m.catatan ? m.catatan : ''].filter(Boolean);
+    return '<div class="jp-baris' + (m.status === 'live' ? ' sedang' : '') + '"><span class="jp-masa">' + (s.masa ? esc(S.masaPapar(s.masa)) : '') + '</span><div class="jp-lawan">' + sisi('a', 1) +
+      '<strong>' + (ada ? S.skorLiga(m.skorA) + ' : ' + S.skorLiga(m.skorB) : '<small>lwn</small>') + '</strong>' + sisi('b', 2) + '</div>' +
+      (info.length || m.status !== 'akan' ? '<p class="jp-info">' + info.map(function (t) { return '<span>' + esc(t) + '</span>'; }).join(' · ') +
+        (m.status === 'live' ? '<span class="br-live"><span class="dot" aria-hidden="true"></span>LIVE</span>' : m.status === 'tamat' ? '<span class="br-tamat">Tamat</span>' : '') + '</p>' : '') + '</div>';
+  }
+  function brSemuaSegar() { var el = $('#br-semua'); if (el && tab === 'bracket') el.innerHTML = brSemuaHTML(); }
+  document.addEventListener('toggle', function (e) {
+    var h = e.target.getAttribute && e.target.getAttribute('data-jp-hari');
+    if (h) brTutup[h] = !e.target.open;
+  }, true);
+  function viewBracketAcara() {
     var calon = brCalon();
     if (brNo == null) { var ada = calon.filter(function (a) { return a.bracket; })[0]; brNo = ada ? ada.no : null; }
     var a = cariAcara(brNo);
@@ -700,6 +748,11 @@
     return false;
   }
   function brKlik(t) {
+    if (t.hasAttribute('data-jp-buka')) {
+      brPilih(t.getAttribute('data-jp-buka'));
+      var kotak = $('#br-acara'); if (kotak) kotak.closest('.card').scrollIntoView({ block: 'start' });
+      return true;
+    }
     if (lgKlik(t)) return true;
     if (t.hasAttribute('data-br-skor')) {
       var p = t.getAttribute('data-br-skor').split('|'), no = p[0], km = p[1], k = p[2], d = Number(p[3]);
@@ -1310,6 +1363,7 @@
       renderLogin(); return;
     }
     if (t.hasAttribute('data-tab')) { tab = t.getAttribute('data-tab'); edit = null; KOD_LIHAT = null; if (tab === 'tokoh') window.Tokoh.segar(); if (tab === 'sijil' && !sjSibuk) SJ = null; sjKod = null; render(); window.scrollTo(0, 0);
+      if (tab === 'bracket') muatPengadil();   // masa & gelanggang setiap perlawanan
       if (tab === 'bracket') muat().then(function () { if (tab === 'bracket' && !brDraf && !Object.keys(brTimer).length) render(); }).catch(function () { /* kekal data tadi */ });   // skor pengadil terkini
       return; }
     if (brKlik(t) || pgaKlik(t)) return;
@@ -1434,7 +1488,7 @@
     }
   });
   document.addEventListener('change', function (e) {
-    if (e.target.hasAttribute('data-br-acara')) { brNo = e.target.value || null; brDraf = null; Object.keys(brEdit).forEach(function (k) { if (!brTimer[k]) delete brEdit[k]; }); brGodPaksa = false; render(); return; }
+    if (e.target.hasAttribute('data-br-acara')) { brPilih(e.target.value); return; }
     if (e.target.hasAttribute('data-br-draf')) { brDraf[+e.target.getAttribute('data-br-draf')] = e.target.value; return; }
     var el = e.target;
     if (edit && el.tagName === 'SELECT' && el.hasAttribute('data-fld')) edit.baris[+el.getAttribute('data-pos')].nama = el.value;
