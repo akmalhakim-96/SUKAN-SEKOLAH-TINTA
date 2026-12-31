@@ -2821,3 +2821,20 @@ button.hero-detik:focus-visible { outline: 3px solid #fff; outline-offset: 3px; 
 #admin-app:has(> .tk-grid) { columns: auto; }
 #admin-app > .tk-grid { display: grid; }
 #admin-app:has(> .tk-grid) > * { animation: none; }   /* dikemas kini sendiri setiap 20 saat: jangan berkelip */
+
+/* ---------- Admin › Bracket & liga: semua perlawanan ikut tarikh ---------- */
+.jp-hari { margin-top: 14px; border-top: 1px solid var(--line); }
+.jp-hari > summary { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 48px; cursor: pointer; font-size: 17px; color: var(--brand-ink); }
+.jp-acara { margin-bottom: 14px; border: 1px solid var(--line); border-radius: 16px; background: #fff; overflow: hidden; }
+.jp-nama { display: flex; justify-content: space-between; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 9px 12px; border: 0; background: var(--brand-soft); color: var(--brand-ink); font: inherit; text-align: start; cursor: pointer; }
+.jp-nama b { display: block; font-size: 15px; } .jp-nama small { font-size: 13px; color: var(--muted); } .jp-nama i { font-style: normal; font-size: 22px; }
+.jp-baris { display: grid; grid-template-columns: 62px minmax(0, 1fr); column-gap: 6px; align-items: center; padding: 9px 10px; border-top: 1px solid var(--line); }
+.jp-baris.sedang { background: #FFF1F4; }
+.jp-masa { font-size: 13px; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; }
+.jp-lawan { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 4px; align-items: center; }
+.jp-lawan strong { min-width: 34px; text-align: center; font-size: 16px; font-variant-numeric: tabular-nums; white-space: nowrap; } .jp-lawan strong small { font-weight: 600; color: var(--muted); }
+.jp-r { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 13px; } .jp-r:last-child { flex-direction: row-reverse; text-align: end; } .jp-r img { width: 22px; height: 22px; flex: none; }
+.jp-r.kalah { opacity: .55; } .jp-nanti { color: var(--muted); }
+.jp-info { grid-column: 2; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 2px 6px; margin: 3px 0 0; font-size: 13px; color: var(--muted); }
+.jp-undi { margin: 0; padding: 7px 12px; font-size: 14px; color: var(--muted); }
+@media (max-width: 385px) { .jp-baris { grid-template-columns: 50px minmax(0, 1fr); padding-inline: 8px; } .jp-masa, .jp-r { font-size: 12px; } .jp-r { gap: 4px; } .jp-r img { width: 18px; height: 18px; } .jp-lawan strong { min-width: 28px; font-size: 14px; } }

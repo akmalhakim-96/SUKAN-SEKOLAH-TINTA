@@ -488,7 +488,7 @@
     permataKecil: permataKecil, ikonSedia: ikonSedia, ikonLoceng: ikonLoceng,
     katSenarai: katSenarai, katPendek: katPendek, katNama: katNama, katAda: katAda,
     $: $, $$: $$, esc: esc, rumah: rumah, hv: hv, namaRumah: namaRumah,
-    masaPapar: masaPapar, masaHTML: masaHTML, jamKemaskini: jamKemaskini,
+    masaPapar: masaPapar, minit: minit, masaHTML: masaHTML, jamKemaskini: jamKemaskini,
     tajukAcara: tajukAcara, subAcara: subAcara, tempatAcara: tempatAcara, ikutMasa: ikutMasa, liga: liga, undiLalai: undiLalai, chevron: chevron,
     setTarikhUtama: setTarikhUtama, hariAcara: hariAcara, hariIni: hariIni, tarikhPapar: tarikhPapar,
     ligaHTML: ligaHTML, ligaMula: ligaMula, ligaAktif: ligaAktif, ligaKadHTML: ligaKadHTML, skorLiga: skorLiga, adaPerlawananLive: adaPerlawananLive,
