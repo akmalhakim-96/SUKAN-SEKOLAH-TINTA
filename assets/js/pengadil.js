@@ -9,6 +9,7 @@
   var skor = {};        // skor telefon ini: { 'no|kod': { p, ct, log, kotor, m } }
   var aktif = {}, pemasa = {}, giliran = Promise.resolve(), garis = [], lampu = null;
   try { siapa = JSON.parse(localStorage.getItem(KUNCI) || 'null'); skor = JSON.parse(localStorage.getItem(KUNCI_SKOR) || '{}') || {}; } catch (e) { /* abaikan */ }
+  if (siapa && siapa.kodP) { siapa.masuk = true; delete siapa.kodP; }   // log masuk lama, semasa masih ada kod
 
   function ingat() { try { localStorage.setItem(KUNCI_SKOR, JSON.stringify(skor)); } catch (e) { /* abaikan */ } }
   function telefon() {
@@ -71,8 +72,7 @@
   }
   function ralat(e) {
     var m = e.message;
-    if (m === 'Kod pengadil salah.') { L = null; mesej = ['bad', m]; siapa.kodP = ''; }
-    else mesej = ['bad', m === 'Tindakan tidak dikenali.' ? 'Ruang pengadil sedang dipasang. Cuba lagi dalam 10 minit.' : /fetch|network|load failed/i.test(m) ? 'Tiada internet. Cuba lagi.' : m];
+    mesej = ['bad', m === 'Tindakan tidak dikenali.' || /^Kod pengadil/.test(m) ? 'Ruang pengadil sedang dipasang. Cuba lagi dalam 10 minit.' : /fetch|network|load failed/i.test(m) ? 'Tiada internet. Cuba lagi.' : m];
     sibuk = ''; render();
   }
   // Semasa memegang skor, muat semula tidak melukis semula skrin (elak tekanan + / − terlepas) kecuali keadaan berubah
@@ -83,8 +83,8 @@
       if (!$('#pg-ttd').open && !sibuk && !(sebelum && y && y.saya && sebelum === y.st + JSON.stringify(y.p) && !mesej)) render();
     });
   }
-  setInterval(function () { if (siapa && siapa.kodP && L && !sibuk && !document.hidden) segar().catch(function () { /* cuba lagi 8 saat kemudian */ }); }, 8000);
-  document.addEventListener('visibilitychange', function () { if (!document.hidden && siapa && siapa.kodP && L && !sibuk) { segar().catch(function () { /* abaikan */ }); terang(); } });
+  setInterval(function () { if (siapa && siapa.masuk && L && !sibuk && !document.hidden) segar().catch(function () { /* cuba lagi 8 saat kemudian */ }); }, 8000);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && siapa && siapa.masuk && L && !sibuk) { segar().catch(function () { /* abaikan */ }); terang(); } });
 
   // Skor dihantar 0.5 saat selepas tekanan terakhir, satu demi satu. Gagal → cuba lagi sehingga berjaya.
   function nanti(id, ms) { clearTimeout(pemasa[id]); pemasa[id] = setTimeout(function () { hantarSkor(id); }, ms); }
@@ -123,9 +123,8 @@
   // ---------- Paparan ----------
   function flash() { var m = mesej; mesej = null; return m ? '<div class="flash flash-' + m[0] + '" role="status">' + esc(m[1]) + '</div>' : ''; }
   function viewMasuk() {
-    return '<div class="card"><form id="pg-masuk" class="login"><div class="login-head">' + S.permataKecil() + '<div><h2>Masuk sebagai pengadil</h2><p>Satu link dan satu kod untuk semua pengadil</p></div></div>' +
+    return '<div class="card"><form id="pg-masuk" class="login"><div class="login-head">' + S.permataKecil() + '<div><h2>Masuk sebagai pengadil</h2><p>Taip nama anda sahaja. Tiada kod atau password.</p></div></div>' +
       '<label for="pg-nama">Nama anda</label><input id="pg-nama" maxlength="40" autocomplete="name" required value="' + esc((siapa && siapa.nama) || '') + '">' +
-      '<label for="pg-kod">Kod pengadil</label><input id="pg-kod" autocomplete="off" autocapitalize="off" spellcheck="false" required>' +
       '<button type="submit" class="btn btn-dark"' + (sibuk ? ' disabled' : '') + '>' + (sibuk ? 'Sebentar…' : 'Masuk') + '</button></form></div>';
   }
   function kad(x) {
@@ -211,10 +210,10 @@
       bhg + (x.a && x.b ? '<div class="rf-papan">' + sisi(x.a, 0) + sisi(x.b, 1) + '</div>' : '') + (main ? '<p id="rf-simpan" class="rf-simpan" role="status">' + esc(simpan) + '</p>' : '') + b + '</div>';
   }
   function render() {
-    var ada = !!(siapa && siapa.kodP && L), x = ada && buka ? cari(buka) : null;
+    var ada = !!(siapa && siapa.masuk && L), x = ada && buka ? cari(buka) : null;
     $('#pg-keluar').hidden = !ada;
     if (buka && ada && !x) buka = '';
-    $('#pg-app').innerHTML = flash() + (!siapa || !siapa.kodP ? viewMasuk() : !L ? '<div class="card"><p class="empty">Memuatkan…</p>' + (sibuk ? '' : '<button type="button" class="btn btn-dark" data-semula>Cuba lagi</button>') + '</div>'
+    $('#pg-app').innerHTML = flash() + (!siapa || !siapa.masuk ? viewMasuk() : !L ? '<div class="card"><p class="empty">Memuatkan…</p>' + (sibuk ? '' : '<button type="button" class="btn btn-dark" data-semula>Cuba lagi</button>') + '</div>'
       : x ? viewSkor(x) : '<p class="rf-hai"><span>Pengadil:</span> <b data-asal>' + esc(siapa.nama) + '</b></p>' + viewSenarai());
     terang();
   }
@@ -277,7 +276,7 @@
     var x = cari(buka), id = buka, ada = function (n) { return t.hasAttribute('data-' + n); }, v;
     if (t.id === 'pg-keluar') {
       if (Object.keys(skor).length && !window.confirm(SukanBahasa.t('Anda masih memegang satu perlawanan. Log keluar juga?'))) return;
-      siapa.kodP = ''; L = null; buka = ''; try { localStorage.setItem(KUNCI, JSON.stringify(siapa)); } catch (z) { /* abaikan */ } render(); return;
+      siapa.masuk = false; L = null; buka = ''; try { localStorage.setItem(KUNCI, JSON.stringify(siapa)); } catch (z) { /* abaikan */ } render(); return;
     }
     if (ada('semula')) { mula(); return; }
     if (ada('hari')) { hari = t.getAttribute('data-hari'); render(); return; }
@@ -316,11 +315,11 @@
   document.addEventListener('submit', function (e) {
     e.preventDefault();
     if (e.target.id !== 'pg-masuk') return;
-    siapa = { nama: $('#pg-nama').value.trim(), kodP: $('#pg-kod').value.trim(), alat: telefon() };
+    siapa = { nama: $('#pg-nama').value.trim(), masuk: true, alat: telefon() };
     mula();
   });
   function mula() {
-    if (!siapa || !siapa.kodP) { render(); return; }
+    if (!siapa || !siapa.masuk) { render(); return; }
     siapa.alat = telefon(); sibuk = 'Memuatkan…'; render();
     muat().then(function () {
       sibuk = ''; try { localStorage.setItem(KUNCI, JSON.stringify(siapa)); } catch (x) { /* abaikan */ }
